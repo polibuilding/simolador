@@ -4,7 +4,7 @@
 import { type Catalog, type PieceDef } from "./catalog";
 import { addConnector, boardsOf, directionFrom, dot, norm, rotDir, UP, type Model, type Vec3 } from "./model";
 import { frameRadAt } from "./boards";
-import { validateConnector, type Check } from "./rules";
+import { validateConnector, type Check, type ConnectorSpec } from "./rules";
 import { barPair } from "./pairs";
 import { angleStep, KIT_X_COLOR, rcCode } from "./userPieces";
 import { ADJ_RC, ensureAdjustable } from "./adjustable";
@@ -92,7 +92,11 @@ export function rcAtBase(cat: Catalog, inv: InventoryConfig, model: Model, gcId:
 }
 
 /** Um canto onde cabe uma RC (2.x, 2.0.0-beta.8): entre duas molas de uma esfera, ou entre a chapa e a mola da GC. */
-export type RcSpot = { kind: "pair"; node: string; a: string; b: string; at: Vec3 } | { kind: "base"; node: string; bar: string; side: Vec3; at: Vec3 };
+export type RcSpot = ({ kind: "pair"; node: string; a: string; b: string; at: Vec3 } | { kind: "base"; node: string; bar: string; side: Vec3; at: Vec3 }) & {
+  /** a peça que vai nesse canto (RC90 ou a RC do ângulo) e a ligação pronta */
+  code: string;
+  spec: ConnectorSpec;
+};
 
 /**
  * Todos os cantos livres onde cabe uma RC (passa em validateConnector), com um ponto para marcar na cena: na
@@ -113,17 +117,20 @@ export function rcSpots(cat: Catalog, inv: InventoryConfig, model: Model): RcSpo
         const d2 = directionFrom(model, model.members[ms[j]], node);
         const b = norm([d1[0] + d2[0], d1[1] + d2[1], d1[2] + d2[2]]);
         const p = model.nodes[node].pos;
-        out.push({ kind: "pair", node, a: ms[i], b: ms[j], at: [p[0] + b[0], p[1] + b[1], p[2] + b[2]] });
+        const c = Object.values(r.model.connectors).find((x) => !model.connectors[x.id])!;
+        out.push({ kind: "pair", node, a: ms[i], b: ms[j], at: [p[0] + b[0], p[1] + b[1], p[2] + b[2]], code: c.code, spec: { code: c.code, node, dirs: c.dirs } });
       }
     }
     if (model.nodes[node]?.kind !== "support") continue;
     for (const m of ms) {
       for (const s of baseSides(cat, model, node, m)) {
-        if (!rcAtBase(cat, U, model, node, m, s.side).model) continue;
+        const rb = rcAtBase(cat, U, model, node, m, s.side);
+        if (!rb.model) continue;
+        const c = Object.values(rb.model.connectors).find((x) => !model.connectors[x.id])!;
         const d = directionFrom(model, model.members[m], node);
         const b = norm([d[0] + s.side[0], d[1] + s.side[1], d[2] + s.side[2]]);
         const p = model.nodes[node].pos;
-        out.push({ kind: "base", node, bar: m, side: s.side, at: [p[0] + b[0] * 0.9, p[1] + 0.35 + b[1] * 0.9, p[2] + b[2] * 0.9] });
+        out.push({ kind: "base", node, bar: m, side: s.side, at: [p[0] + b[0] * 0.9, p[1] + 0.35 + b[1] * 0.9, p[2] + b[2] * 0.9], code: c.code, spec: { code: c.code, node, dirs: c.dirs, base: true } });
       }
     }
   }

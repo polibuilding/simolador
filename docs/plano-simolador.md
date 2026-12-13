@@ -287,7 +287,7 @@ Objetivo: o siMOLAdor pode ser **baixado no site da equipe** e usado sem interne
 
 O número aparece no rodapé, depois das logos; o histórico fica em `CHANGELOG.md` e cada versão tem uma etiqueta no Git (`v1.0.0`, `v1.8.2`…).
 
-- **1.x — geométrica** (atual: oficial 1.10.9; BETA 2.0.0-beta.8): montar com as peças e regras reais do kit e gerar as pranchas.
+- **1.x — geométrica** (atual: oficial 1.10.9; BETA 2.0.0-beta.9): montar com as peças e regras reais do kit e gerar as pranchas.
 - **2.x — arquitetônica**: flexibilidade, ajustabilidade e criação de peças próprias para representar e simular estruturas que fogem das limitações das peças atuais do kit. O instrumento é o **Kit X** (barra, placa e RC de qualquer ângulo, catálogo próprio e arquivo `.kit`, §11).
 - **3.x — de engenharia**: deformação, estaticidade e estabilidade.
 
@@ -584,7 +584,8 @@ Outro produto da Mola vendido à parte (embalagem, foto da equipe): **esferas de
 | Pranchas da 2.x | ✅ 2.0.0-beta.5 (F2, F21): título = nome da estrutura, peças variáveis escuras, massa estimada e kits mínimos na capa (abaixo da lista de peças desde a beta.6) |
 | Kit X no Estoque | ❌ não aparece (equipe 17/11): só os catálogos de `.kit` e os kits extras à venda (reguláveis, LC) |
 | `.kit`, salvar no catálogo, × apagar, bolinhas pretas | **próxima BETA** (2.0.0-beta.8) |
-| Placa côncava | depois |
+| Placa côncava | não entra por enquanto (equipe 13/12) |
+| Peças criadas encontram onde encaixar | ✅ 2.0.0-beta.9: P5 nos vãos com o mesmo formato; RC72.5 nos cantos com o mesmo ângulo |
 
 ### 11.9 Formas e geodésicas: o que mais dá para fazer (17/11/2026)
 

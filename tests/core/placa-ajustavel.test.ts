@@ -109,3 +109,43 @@ describe("onde cabem placas e RC (2.0.0-beta.8)", () => {
     expect(spots.filter((s) => s.kind === "pair").length).toBeGreaterThan(20);
   });
 });
+
+import { allCandidates } from "../../src/core/snapping";
+
+describe("peças criadas encontram onde encaixar (2.0.0-beta.9)", () => {
+  it("P5 criada: o outro pentágono igual aparece como candidata; um maior não", () => {
+    const cat = fresh();
+    const a = pentagon(cat, 6, 3);
+    let m = a.m;
+    for (let i = 0; i < 5; i++) m = addMember(m, "B6", a.ids[i], m.nodes[a.ids[(i + 1) % 5]].pos).model;
+    m = addPolyPlate(cat, m, a.ids).model!; // cria a P5
+    // segundo pentágono igual, em outro plano (z = 9), com molas
+    const R = 6 / (2 * Math.sin(Math.PI / 5));
+    const pts: Vec3[] = Array.from({ length: 5 }, (_, i) => {
+      const t = Math.PI / 2 + (2 * Math.PI * i) / 5;
+      return [9 + R * Math.cos(t), 8 + R * Math.sin(t), 9].map((v) => Math.round(v * 1e4) / 1e4) as Vec3;
+    });
+    for (const p of pts) m = { ...m, nextId: m.nextId + 1, nodes: { ...m.nodes, [`w${m.nextId}`]: { id: `w${m.nextId}`, kind: "sphere", pos: p } } };
+    const ids = pts.map((p) => findNodeAt(m, p)!.id);
+    for (let i = 0; i < 5; i++) m = addMember(m, "B6", ids[i], pts[(i + 1) % 5]).model;
+    const c = allCandidates(cat, { kits: {}, unlimited: true }, m, "P5");
+    expect(c).toHaveLength(1);
+    expect(c[0].check.ok).toBe(true);
+  });
+
+  it("RC120 criada: os cantos de 120° aparecem, os de 90° não", () => {
+    const cat = fresh();
+    let m = emptyModel();
+    m = addSupport(m, [6, 0, 6]).model;
+    m = addMember(m, "B6", findNodeAt(m, [6, 0, 6])!.id, [6, 6, 6]).model;
+    const t = (120 * Math.PI) / 180;
+    m = addMember(m, "B6", findNodeAt(m, [6, 6, 6])!.id, [6 + 6 * Math.sin(t), 6 - 6 * Math.cos(t), 6].map((v) => Math.round(v * 1e4) / 1e4) as Vec3).model;
+    m = addMember(m, "B6", findNodeAt(m, [6, 6, 6])!.id, [6, 6, 12]).model; // 90° com o pilar
+    const inv = { kits: {}, unlimited: true };
+    allCandidates(cat, inv, m, "RC90"); // só para garantir que não quebra
+    rcSpots(cat, inv, m); // registra as RC dos ângulos encontrados
+    const c = allCandidates(cat, inv, m, "RC120");
+    expect(c.length).toBeGreaterThanOrEqual(1);
+    expect(c.every((x) => x.kind === "connector" && x.spec.code === "RC120")).toBe(true);
+  });
+});

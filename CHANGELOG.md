@@ -26,6 +26,10 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 A linha 2.x é desenvolvida na **BETA** (https://polibuilding.github.io/simolador/beta/), aberta pelo botão **BETA** no canto de baixo à direita. A versão oficial continua a 1.10.9 até a equipe decidir que a BETA vira a oficial.
 
+### 2.0.0-beta.9 — Peças criadas encontram onde encaixar · 13/12/2026
+- Escolher na paleta uma **placa criada** (P5, P5-2…) mostra, como pontos verdes, os vãos de molas com o mesmo formato dela, em qualquer posição e plano. Um clique põe a placa, sem clicar esfera por esfera.
+- O mesmo para a **RC criada** (RC72.5…): os cantos com o mesmo ângulo, entre molas ou na base, aparecem para ela.
+
 ### 2.0.0-beta.8 — RC na base em qualquer ângulo e pontos verdes para placas e RC · 13/12/2026
 - **RC na base**: com o RCX, clique na GC e depois na mola que sai dela. A RC fica entre a chapa e a mola, do lado mais perto do cursor. Mola em pé: RC90 do kit, em qualquer dos 4 lados; mola inclinada: a RC do ângulo dela com a chapa (ex.: RC60 do lado para onde ela tomba, RC120 do outro).
 - **Pontos verdes do Kit X**: com a PX na mão, cada vão fechado de molas onde cabe uma placa ganha um ponto verde no centro; com o RCX, cada canto livre. Passe o cursor num ponto para ver a peça e clique para pôr, sem escolher esfera por esfera. Escolher à mão continua valendo.

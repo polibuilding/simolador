@@ -421,7 +421,8 @@ export function validateMember(
 // ---------------- Placas ----------------
 
 export interface PlateGeom {
-  corners: [Vec3, Vec3, Vec3, Vec3]; // origem, origem+u·a, origem+u·a+v·b, origem+v·b
+  /** retângulo do kit: origem, origem+u·a, origem+u·a+v·b, origem+v·b; placa criada (2.x): N cantos em ordem */
+  corners: Vec3[];
   normal: Vec3;
 }
 

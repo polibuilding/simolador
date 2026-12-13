@@ -158,7 +158,7 @@ function candidateModel(base: Model, c: Candidate): { model: Model } {
   }
   if (c.kind === "plate") {
     c.geom.corners.forEach((p, i) => node(p, `g${i}`));
-    m.plates.g = { id: "g", code: c.code, corners: ["g0", "g1", "g2", "g3"] };
+    m.plates.g = { id: "g", code: c.code, corners: c.geom.corners.map((_, i) => `g${i}`) };
   }
   if (c.kind === "connector") {
     node(base.nodes[c.spec.node].pos, "gn");

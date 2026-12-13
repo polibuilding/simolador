@@ -1,5 +1,8 @@
 // Posições candidatas (encaixe) para cada tipo de peça, já validadas.
 import type { Catalog } from "./catalog";
+import { plateFaces, sameShape } from "./adjustPlate";
+import { rcSpots } from "./adjustRc";
+import { polyNormal, polyTo2D } from "./geom";
 import type { InventoryConfig } from "./inventory";
 import { boardAt, boardSize, frameRadAt, fromBoardLocal, nearestBoard, toBoardLocal } from "./boards";
 import {
@@ -7,7 +10,7 @@ import {
   findNodeAt, len, membersAt, directionFrom, norm, plateKey, rotDir, samePos, scale, sidesAround, sub, toDisp,
 } from "./model";
 import {
-  inclineStep, validateConnector, validateMember, validatePlate, validateSupport,
+  inclineStep, validateConnector, validateMember, validatePlate, validatePolyPlate, validateSupport,
   type Check, type ConnectorSpec, type PlateGeom,
 } from "./rules";
 
@@ -40,7 +43,7 @@ export function applyCandidate(model: Model, c: Candidate): Model {
     case "support": return addSupport(model, c.pos).model;
     case "member": return addMember(model, c.code, c.fromId, c.toPos).model;
     case "plate": {
-      const ids = c.geom.corners.map((p) => findNodeAt(model, p)!.id) as [string, string, string, string];
+      const ids = c.geom.corners.map((p) => findNodeAt(model, p)!.id);
       return addPlate(model, c.code, ids).model;
     }
     case "connector": return addConnector(model, c.spec).model;
@@ -316,10 +319,27 @@ export function allCandidates(cat: Catalog, inv: InventoryConfig, model: Model, 
     }
     return out;
   }
+  // peças criadas na 2.x (2.0.0-beta.9): a placa vai nos vãos com o mesmo formato; a RC, nos cantos com o mesmo ângulo
+  if (cat.pieces[code]?.origin === "user" && t === "plate") return userPlateCandidates(cat, model, code);
+  if (cat.pieces[code]?.origin === "user" && t === "connector") {
+    return rcSpots(cat, inv, model).filter((s) => s.code === code).map((s) => ({ kind: "connector" as const, spec: s.spec, check: { ok: true, errors: [], warnings: [] } }));
+  }
   if (t === "plate") return plateCandidates(cat, inv, model, code);
   const ids = Object.keys(model.nodes);
   if (t === "connector") return ids.flatMap((id) => connectorCandidates(cat, inv, model, code, id));
   return ids.flatMap((id) => memberCandidates(cat, inv, model, code, id, opts));
+}
+
+/** Placa criada (P5, P5-2…): os vãos fechados de molas com o mesmo formato dela (girado, espelhado, em qualquer plano). */
+function userPlateCandidates(cat: Catalog, model: Model, code: string): Candidate[] {
+  const outline = cat.pieces[code]?.outline;
+  if (!outline) return [];
+  return plateFaces(cat, model)
+    .filter((ids) => ids.length === outline.length && sameShape(outline, polyTo2D(ids.map((id) => model.nodes[id].pos)).pts))
+    .map((ids) => {
+      const corners = ids.map((id) => model.nodes[id].pos);
+      return { kind: "plate" as const, code, geom: { corners, normal: polyNormal(corners) }, check: validatePolyPlate(cat, model, ids) };
+    });
 }
 
 /**
