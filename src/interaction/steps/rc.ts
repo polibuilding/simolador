@@ -1,12 +1,16 @@
-// RC de qualquer ângulo (2.x): clique numa mola e depois em outra que sai da mesma esfera; a ligação rígida nasce no
-// ângulo das duas (a 90°, é a RC90 do kit). A primeira mola fica na store (`rcFrom`); a sob o cursor, no comando.
+// RC de qualquer ângulo (2.x, L11). Entre duas molas: clique numa mola e depois em outra que sai da mesma esfera.
+// Na base: clique na GC e depois na mola que sai dela (ou na mola e depois na GC); o lado da RC é o mais perto do
+// cursor. A ligação nasce no ângulo das peças (a 90°, é a RC90 do kit). As escolhas ficam na store (`rcFrom`, `rcGc`);
+// o que está sob o cursor, no comando (`rcPick`, `rcGcPick`).
 import { catalog } from "../../core/catalog";
-import { rcBetween } from "../../core/adjustRc";
+import { baseSides, rcAtBase, rcBetween } from "../../core/adjustRc";
 import type { InventoryConfig } from "../../core/inventory";
-import type { Model } from "../../core/model";
+import { add, scale, type Model } from "../../core/model";
 import { useApp } from "../../ui/store";
 import { toWorld } from "../../render/units";
 import type { Ctx } from "../ctx";
+import { rcSpotsFor } from "../queries";
+import { sphereUnder } from "./bars";
 
 /** A mola (barra) sob o cursor, perto do meio dela (como o enrijecedor). */
 function barUnder(ctx: Ctx, ev: PointerEvent, rect: DOMRect, model: Model): string | null {
@@ -24,34 +28,95 @@ function barUnder(ctx: Ctx, ev: PointerEvent, rect: DOMRect, model: Model): stri
   return best?.id ?? null;
 }
 
-export function rcStep(ctx: Ctx, ev: PointerEvent, rect: DOMRect, model: Model, inv: InventoryConfig) {
-  const st = useApp.getState();
-  const on = barUnder(ctx, ev, rect, model);
-  ctx.markHover(on);
-  const from = st.rcFrom && model.members[st.rcFrom] ? st.rcFrom : null;
-  if (!from) {
-    if (on) ctx.cmd.rcPick = on;
-    return st.setGhost(null, on ? "Clique para escolher esta mola; depois, outra mola da mesma esfera." : "RC ajustável: clique numa mola e depois em outra que sai da mesma esfera.");
-  }
-  if (!on || on === from) {
-    if (on) ctx.cmd.rcPick = on; // de novo na primeira: cancela
-    return st.setGhost(null, "Agora clique na outra mola, da mesma esfera: a RC fica no ângulo das duas (na mesma mola, cancela).");
-  }
-  const r = rcBetween(catalog, inv, model, from, on);
-  if (!r.model) return st.setGhost(null, r.check.errors[0]);
-  const id = Object.keys(r.model.connectors).find((k) => !model.connectors[k])!;
-  const c = r.model.connectors[id];
-  const ms = [model.members[from], model.members[on]];
+/** Fantasma da RC posta (só as peças em volta dela). */
+function showRc(model: Model, next: Model, barIds: string[], hint: string) {
+  const id = Object.keys(next.connectors).find((k) => !model.connectors[k])!;
+  const ms = barIds.map((b) => model.members[b]);
   const part: Model = {
-    ...r.model,
-    nodes: Object.fromEntries([...new Set(ms.flatMap((m) => [m.a, m.b]))].map((k) => [k, r.model!.nodes[k]])),
+    ...next,
+    nodes: Object.fromEntries([...new Set(ms.flatMap((m) => [m.a, m.b]))].map((k) => [k, next.nodes[k]])),
     members: Object.fromEntries(ms.map((m) => [m.id, m])),
     plates: {},
-    connectors: { [id]: c },
+    connectors: { [id]: next.connectors[id] },
   };
-  const deg = String(r.angle).replace(".", ",");
-  st.setGhost(
-    { kind: "group", model: r.model, ids: new Set(), part, keep: true, check: { ok: true, errors: [], warnings: [] } },
-    r.piece!.code === "RC90" ? "As molas estão a 90°: vai a RC90 do kit. Clique para pôr." : `${r.piece!.code}: RC de ${deg}° · fabricar. Clique para pôr.`,
-  );
+  useApp.getState().setGhost({ kind: "group", model: next, ids: new Set(), part, keep: true, check: { ok: true, errors: [], warnings: [] } }, hint);
+}
+
+const label = (code: string, angle?: number, base = false) =>
+  code === "RC90"
+    ? `${base ? "Pilar em pé" : "As molas estão a 90°"}: vai a RC90 do kit. Clique para pôr.`
+    : `${code}: RC de ${String(angle).replace(".", ",")}°${base ? " na base" : ""} · fabricar. Clique para pôr.`;
+
+/** RC na base entre a GC e a mola, no lado mais perto do cursor. */
+function baseGhost(ctx: Ctx, ev: PointerEvent, rect: DOMRect, model: Model, inv: InventoryConfig, gc: string, bar: string) {
+  const sides = baseSides(catalog, model, gc, bar);
+  if (!sides.length) return useApp.getState().setGhost(null, "Essa mola não sai dessa GC.");
+  const at = model.nodes[gc].pos;
+  const o = ctx.toScreen(toWorld(at), rect);
+  const best = sides
+    .map((s) => {
+      const q = ctx.toScreen(toWorld(add(at, scale(s.side, 3))), rect);
+      const len = Math.hypot(q.x - o.x, q.y - o.y) || 1;
+      // o lado cuja direção na tela aponta mais para o cursor
+      return { s, score: ((q.x - o.x) * (ev.clientX - o.x) + (q.y - o.y) * (ev.clientY - o.y)) / len };
+    })
+    .sort((a, b) => b.score - a.score)[0].s;
+  const r = rcAtBase(catalog, inv, model, gc, bar, best.side);
+  if (!r.model) return useApp.getState().setGhost(null, r.check.errors[0]);
+  showRc(model, r.model, [bar], `${label(r.piece!.code, r.angle, true)}${sides.length > 1 ? " Leve o cursor para o outro lado para trocar o lado." : ""}`);
+}
+
+export function rcStep(ctx: Ctx, ev: PointerEvent, rect: DOMRect, model: Model, inv: InventoryConfig) {
+  const st = useApp.getState();
+  const cmd = ctx.cmd;
+  const onBar = barUnder(ctx, ev, rect, model);
+  const n = sphereUnder(ctx, ev, rect, model, true);
+  const onGc = n && model.nodes[n].kind === "support" ? n : null;
+  ctx.markHover(onGc ?? onBar);
+  const gc = st.rcGc && model.nodes[st.rcGc] ? st.rcGc : null;
+  const from = st.rcFrom && model.members[st.rcFrom] ? st.rcFrom : null;
+  // nada escolhido ainda: perto de um ponto verde (canto livre), a RC já pronta (2.0.0-beta.8)
+  if (!gc && !from) {
+    let best: { s: ReturnType<typeof rcSpotsFor>[number]; d: number } | null = null;
+    for (const s of rcSpotsFor(model, inv)) {
+      const c = ctx.toScreen(toWorld(s.at), rect);
+      if (c.z > 1) continue;
+      const d = Math.hypot(c.x - ev.clientX, c.y - ev.clientY);
+      if (d < 12 && (!best || d < best.d)) best = { s, d };
+    }
+    if (best) {
+      const s = best.s;
+      const r = s.kind === "pair" ? rcBetween(catalog, inv, model, s.a, s.b) : rcAtBase(catalog, inv, model, s.node, s.bar, s.side);
+      if (!r.model) return st.setGhost(null, r.check.errors[0]);
+      return showRc(model, r.model, s.kind === "pair" ? [s.a, s.b] : [s.bar], label(r.piece!.code, r.angle, s.kind === "base"));
+    }
+  }
+  if (gc) {
+    if (onGc === gc) {
+      cmd.rcGcPick = gc; // de novo na GC: cancela
+      return st.setGhost(null, "Clique de novo na GC para cancelar.");
+    }
+    if (!onBar) return st.setGhost(null, "Agora clique na mola que sai dessa GC: a RC fica entre a chapa e a mola.");
+    return baseGhost(ctx, ev, rect, model, inv, gc, onBar);
+  }
+  if (!from) {
+    if (onGc) {
+      cmd.rcGcPick = onGc;
+      return st.setGhost(null, "Clique para escolher esta GC; depois, a mola que sai dela.");
+    }
+    if (onBar) cmd.rcPick = onBar;
+    return st.setGhost(null, onBar ? "Clique para escolher esta mola; depois, outra da mesma esfera (ou a GC dela)." : "RC ajustável: leve o cursor a um ponto verde (cantos onde ela cabe), ou clique numa mola e em outra da mesma esfera, ou numa GC e na mola dela.");
+  }
+  if (onGc) {
+    const m = model.members[from];
+    if (m.a === onGc || m.b === onGc) return baseGhost(ctx, ev, rect, model, inv, onGc, from);
+    return st.setGhost(null, "Essa mola não sai dessa GC.");
+  }
+  if (!onBar || onBar === from) {
+    if (onBar) cmd.rcPick = onBar; // de novo na primeira: cancela
+    return st.setGhost(null, "Agora clique na outra mola, da mesma esfera (ou na GC dela): a RC fica no ângulo das duas.");
+  }
+  const r = rcBetween(catalog, inv, model, from, onBar);
+  if (!r.model) return st.setGhost(null, r.check.errors[0]);
+  showRc(model, r.model, [from, onBar], label(r.piece!.code, r.angle));
 }

@@ -75,6 +75,7 @@ export function Placement() {
       cmd.ballPick = null;
       cmd.platePick = null;
       cmd.rcPick = null;
+      cmd.rcGcPick = null;
       const st = useApp.getState();
       const rect = el.getBoundingClientRect();
       if (st.ballHover && !(st.tool.kind === "place" && catalog.pieces[st.tool.code]?.type === "rope")) useApp.setState({ ballHover: null });
@@ -117,7 +118,7 @@ export function Placement() {
       if (code === LIGHT_BALL) return ballStep(ctx, ev, rect, model);
       // ---- 2.x: barra e tirante ajustáveis (clique numa esfera e depois em outra) ----
       if (isAdjustTool(code)) return adjustStep(ctx, ev, rect, model, code);
-      if (code === ADJ_PLATE) return plateStep(ctx, ev, rect, model);
+      if (code === ADJ_PLATE) return plateStep(ctx, ev, rect, model, inv);
       if (code === ADJ_RC) return rcStep(ctx, ev, rect, model, inv);
       if (code === "RING-P" || code === "RING-M") return ringStep(ctx, ev, rect, model, code, inv);
       if (code === "MCLIP-C") return mclipStep(ctx, ev, rect, model, inv);
@@ -218,7 +219,13 @@ export function Placement() {
       }
       if (cmd.rcPick) {
         const cur = useApp.getState().rcFrom;
-        useApp.setState({ rcFrom: cur === cmd.rcPick ? null : cmd.rcPick });
+        useApp.setState({ rcFrom: cur === cmd.rcPick ? null : cmd.rcPick, rcGc: null });
+        update(ev);
+        return;
+      }
+      if (cmd.rcGcPick) {
+        const cur = useApp.getState().rcGc;
+        useApp.setState({ rcGc: cur === cmd.rcGcPick ? null : cmd.rcGcPick, rcFrom: null });
         update(ev);
         return;
       }
@@ -240,7 +247,7 @@ export function Placement() {
       const ok = useApp.getState().commitGhost();
       if (ok && (wasLink || useApp.getState().linkFrom || useApp.getState().ropeBall)) useApp.setState({ linkFrom: null, ropeBall: null });
       if (ok && useApp.getState().plateFrom.length) useApp.setState({ plateFrom: [] });
-      if (ok && useApp.getState().rcFrom) useApp.setState({ rcFrom: null });
+      if (ok && (useApp.getState().rcFrom || useApp.getState().rcGc)) useApp.setState({ rcFrom: null, rcGc: null });
       // depois de colocar, recalcula o fantasma no mesmo lugar
       update(ev);
       if (ok && wasLink) {
@@ -328,6 +335,7 @@ export function Placement() {
         if (s.linkFrom || s.ropeBall) Object.assign(patch, { linkFrom: null, ropeBall: null });
         if (s.plateFrom.length) patch.plateFrom = [];
         if (s.rcFrom) patch.rcFrom = null;
+        if (s.rcGc) patch.rcGc = null;
       }
       // cada ligação nova de duas esferas começa com "só a segunda anda"
       if (!s.linkFrom && s.linkMode !== "second") patch.linkMode = "second";
@@ -346,7 +354,7 @@ export function Placement() {
         cmd.freeHold = s.history !== p.history && lastEv ? { x: lastEv.clientX, y: lastEv.clientY } : null;
       }
       if (Object.keys(patch).length) useApp.setState(patch);
-      if (lastEv && (s.linkFrom !== p.linkFrom || s.plateFrom !== p.plateFrom || s.rcFrom !== p.rcFrom || s.linkMode !== p.linkMode || s.ropeBall !== p.ropeBall || s.rotIndex !== p.rotIndex || s.barMode !== p.barMode || (toolChanged && s.tool.kind === "paste") || s.snapCycle !== p.snapCycle || s.guides !== p.guides || inclineOn(s) !== inclineOn(p) || (s.tool.kind === "moveGroup" && p.tool.kind === "moveGroup" && s.tool.turns !== p.tool.turns) || s.history !== p.history || s.snap !== p.snap || s.ringY !== p.ringY)) {
+      if (lastEv && (s.linkFrom !== p.linkFrom || s.plateFrom !== p.plateFrom || s.rcFrom !== p.rcFrom || s.rcGc !== p.rcGc || s.linkMode !== p.linkMode || s.ropeBall !== p.ropeBall || s.rotIndex !== p.rotIndex || s.barMode !== p.barMode || (toolChanged && s.tool.kind === "paste") || s.snapCycle !== p.snapCycle || s.guides !== p.guides || inclineOn(s) !== inclineOn(p) || (s.tool.kind === "moveGroup" && p.tool.kind === "moveGroup" && s.tool.turns !== p.tool.turns) || s.history !== p.history || s.snap !== p.snap || s.ringY !== p.ringY)) {
         safeUpdate(lastEv);
       }
     });

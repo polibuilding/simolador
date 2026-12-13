@@ -62,3 +62,50 @@ describe("placa ajustável de N lados (2.0.0-beta.7)", () => {
     expect(sameShape(sq, [[0, 0], [2, 0], [2, 2], [0, 2]])).toBe(false);
   });
 });
+
+import { plateFaces, kitPlateFor } from "../../src/core/adjustPlate";
+import { rcSpots } from "../../src/core/adjustRc";
+
+describe("onde cabem placas e RC (2.0.0-beta.8)", () => {
+  /** caixa de 2 andares de B6 (4 pilares em GCs, vigas a 6 e a 12) */
+  function box(): Model {
+    let m = emptyModel();
+    const xs = [3, 9];
+    const zs = [3, 9];
+    for (const x of xs) for (const z of zs) m = addSupport(m, [x, 0, z]).model;
+    const id = (p: Vec3) => findNodeAt(m, p)!.id;
+    for (const y of [6, 12]) {
+      for (const x of xs) for (const z of zs) m = addMember(m, "B6", id([x, y - 6, z]), [x, y, z]).model;
+      m = addMember(m, "B6", id([3, y, 3]), [9, y, 3]).model;
+      m = addMember(m, "B6", id([9, y, 3]), [9, y, 9]).model;
+      m = addMember(m, "B6", id([9, y, 9]), [3, y, 9]).model;
+      m = addMember(m, "B6", id([3, y, 9]), [3, y, 3]).model;
+    }
+    return m;
+  }
+
+  it("caixa de 2 andares: 6 vãos (2 lajes e as 4 paredes de cima), e cada um vira a P6x6 do kit", () => {
+    const cat = fresh();
+    const m = box();
+    const faces = plateFaces(cat, m);
+    expect(faces).toHaveLength(6);
+    for (const f of faces) expect(kitPlateFor(cat, { kits: { 1: 1, 2: 1 }, unlimited: false }, m, f.map((id) => m.nodes[id].pos))?.code).toBe("P6x6");
+  });
+
+  it("pentágono de molas: o vão aparece; com a placa posta, some", () => {
+    const cat = fresh();
+    const { m: m0, ids } = pentagon(cat);
+    let m = m0;
+    for (let i = 0; i < 5; i++) m = addMember(m, "B6", ids[i], m.nodes[ids[(i + 1) % 5]].pos).model;
+    expect(plateFaces(cat, m)).toHaveLength(1);
+    const withPlate = addPolyPlate(cat, m, plateFaces(cat, m)[0]).model!;
+    expect(plateFaces(cat, withPlate)).toHaveLength(0);
+  });
+
+  it("cantos de RC: na caixa, todos os cantos entre molas e as bases dos pilares", () => {
+    const cat = fresh();
+    const spots = rcSpots(cat, { kits: {}, unlimited: true }, box());
+    expect(spots.filter((s) => s.kind === "base")).toHaveLength(16); // 4 GCs × 4 lados
+    expect(spots.filter((s) => s.kind === "pair").length).toBeGreaterThan(20);
+  });
+});

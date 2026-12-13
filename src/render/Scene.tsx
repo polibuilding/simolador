@@ -1,4 +1,6 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { plateSpotsFor, rcSpotsFor } from "../interaction/queries";
+import { ADJ_PLATE, ADJ_RC } from "../core/adjustable";
 import { Billboard, Environment, GizmoHelper, GizmoViewport, Lightformer, Line, OrbitControls } from "@react-three/drei";
 import { GizmoHelper as CubeHelperRaw } from "./gizmo/CubeHelper";
 import { GizmoViewcube as ViewCubeRaw } from "./gizmo/ViewCube";
@@ -448,6 +450,33 @@ function LinkMark() {
       <sphereGeometry args={[12, 24, 16]} />
       <meshBasicMaterial color={COLORS.select} transparent opacity={0.35} depthWrite={false} />
     </mesh>
+  );
+}
+
+/**
+ * Kit X (2.0.0-beta.8): com a placa ajustável ou a RC ajustável na mão, pontos verdes onde elas cabem (centro dos vãos
+ * fechados de molas; cantos livres entre molas e na base). Somem quando a escolha manual começa.
+ */
+function KitXSpots() {
+  const tool = useApp((s) => s.tool);
+  const inv = useApp((s) => s.inventory);
+  const model = useApp((s) => s.history.present);
+  const busy = useApp((s) => s.plateFrom.length > 0 || !!s.rcFrom || !!s.rcGc);
+  const code = tool.kind === "place" && !tool.moving ? tool.code : null;
+  const pts = useMemo(() => {
+    if (busy || (code !== ADJ_PLATE && code !== ADJ_RC)) return [];
+    return (code === ADJ_PLATE ? plateSpotsFor(model, inv) : rcSpotsFor(model, inv)).map((s) => toWorld(s.at));
+  }, [busy, code, model, inv]);
+  if (!pts.length) return null;
+  return (
+    <group raycast={() => null}>
+      {pts.map((p, i) => (
+        <mesh key={i} position={p} renderOrder={6}>
+          <sphereGeometry args={[code === ADJ_PLATE ? 3.2 : 2.4, 12, 8]} />
+          <meshBasicMaterial color={COLORS.valid} transparent opacity={0.85} depthTest={false} />
+        </mesh>
+      ))}
+    </group>
   );
 }
 
@@ -954,6 +983,7 @@ export function Scene() {
       <Markers />
       <LinkMark />
       <PlateMarks />
+      <KitXSpots />
       <RopeMarks />
       <ScopeMark />
       <TurningJoints />

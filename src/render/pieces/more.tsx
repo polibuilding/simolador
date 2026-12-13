@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import * as THREE from "three";
 import { catalog } from "../../core/catalog";
 import { continuousOutline, continuousSize } from "../../core/shapes";
-import { insetPolygon2, isRectangle, polyTo2D, rcFrame, rcPoints2 } from "../../core/geom";
+import { insetPolygon2, isRectangle, polyTo2D, rcBaseFrame, rcBasePoints2, rcFrame, rcPoints2 } from "../../core/geom";
 import type { Vec3 } from "../../core/model";
 import { COLORS } from "../units";
 import { resolvedTheme } from "../../ui/prefs";
@@ -303,7 +303,8 @@ export function RigidConnector({
     const a = BAR_R;
     if (base) {
       const top = s.gc_altura_mm - s.gc_centro_esfera_mm; // topo da GC em relação ao centro da esfera
-      return { matrix: basis(at, v3(dirs[1]), v3(dirs[0])), geom: extruded([[a, top], [a + leg, top], [a, top + leg]], t) };
+      const f = rcBaseFrame(dirs); // mola em pé (RC90) ou inclinada (RC de qualquer ângulo, 2.x)
+      return { matrix: basis(at, v3(f.u), v3(f.v)), geom: extruded(rcBasePoints2(a, top, leg, f.c, f.s), t) };
     }
     const f = rcFrame(dirs[0], dirs[1]);
     return { matrix: basis(at, v3(f.u), v3(f.w)), geom: extruded(rcPoints2(SPHERE_R, a, leg, f.cos, f.sin), t) };

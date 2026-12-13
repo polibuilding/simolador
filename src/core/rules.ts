@@ -3,7 +3,7 @@
 import type { Catalog } from "./catalog";
 import { available, remaining, type InventoryConfig } from "./inventory";
 import { boardAt, frameRadAt } from "./boards";
-import { isConvex2, isPlanar, isRectangle, isSimple2, pointSegDist, polyCenter, polygonsCross, polyNormal, polyTo2D, rc90Outline, segmentHitsPolygon, segSegDist } from "./geom";
+import { inside2D, isConvex2, isPlanar, isRectangle, isSimple2, pointSegDist, polyCenter, polygonsCross, polyNormal, polyTo2D, rc90Outline, segmentHitsPolygon, segSegDist } from "./geom";
 import { kit3Usage, nodeEnd, ropeEndAt, ropeInfo, ropeMinMm, ropePlan, ROPE, ROPE_CLIP, ROPE_CONN, ROPE_MCLIP, stiffenerFor, ballsPerRoll, ropeSpec, type RopeEnd } from "./rope";
 import {
   DIR_TOL, EPS, UP, type Model, boardsOf, type Vec3, type Member, add, chainOf, cross, dot, findNodeAt, len, membersAt,
@@ -543,6 +543,14 @@ export function validatePolyPlate(cat: Catalog, model: Model, ids: string[]): Ch
   if (!isConvex2(pts)) return result(["Por enquanto a placa ajustável precisa ser convexa (sem cantos para dentro)."]);
   if (ps.some((p) => p[1] < -EPS)) errors.push("A placa iria para baixo da chapa.");
   if (onGround(...ps)) errors.push("Nada pode ficar deitado na chapa."); // G6
+  // uma esfera no meio do vão (no plano da placa) ficaria dentro dela
+  const f2 = polyTo2D(ps);
+  const inner = Object.values(model.nodes).find((nd) => {
+    if (ids.includes(nd.id)) return false;
+    const d = sub(nd.pos, f2.origin);
+    return Math.abs(dot(d, f2.n)) < 0.3 && inside2D(pts, [dot(d, f2.ex), dot(d, f2.ey)]);
+  });
+  if (inner) errors.push("Há uma esfera dentro desse vão: a placa passaria por ela.");
   const key = plateKey(ids);
   for (const p of Object.values(model.plates)) {
     if (plateKey(p.corners) === key) {
@@ -608,8 +616,15 @@ export function validateConnector(cat: Catalog, inv: InventoryConfig, model: Mod
     const want = spec.code === "RC90" ? 90 : Number(cat.pieces[spec.code]?.geometry?.angleDeg);
     const got = spec.dirs.length === 2 ? (Math.acos(Math.max(-1, Math.min(1, dot(norm(spec.dirs[0]), norm(spec.dirs[1]))))) * 180) / Math.PI : NaN;
     if (spec.base) {
-      if (spec.code !== "RC90") errors.push("Na ligação de base, só a RC90 do kit (por enquanto)."); // L3
-      else if (n.kind !== "support" || !barAlong(UP)) errors.push("Na ligação de base, a RC90 precisa de um pilar subindo."); // L3
+      // L3/L11: entre a chapa (o lado da RC, na horizontal) e a mola que sai da GC, no ângulo da peça
+      const d = spec.dirs[0] ?? UP;
+      const side = spec.dirs[1];
+      const atPlate = side ? (Math.acos(Math.max(-1, Math.min(1, dot(norm(d), norm(side))))) * 180) / Math.PI : NaN;
+      if (n.kind !== "support" || !barAlong(d)) errors.push(spec.code === "RC90" ? "Na ligação de base, a RC90 precisa de um pilar subindo." : `Na ligação de base, a ${spec.code} precisa de uma mola saindo da GC.`);
+      else if (!side || Math.abs(side[1]) > 1e-6 || Math.abs(dot(norm(side), cross(UP, d))) > 1e-3) errors.push("A RC na base fica no plano da mola, de um lado dela.");
+      else if (!(Math.abs(atPlate - want) <= (spec.code === "RC90" ? 0.5 : 0.06))) {
+        errors.push(spec.code === "RC90" ? "A RC90 na base precisa do pilar a 90° da chapa (em pé)." : `A ${spec.code} é de ${String(want).replace(".", ",")}°; a mola faz ${atPlate.toFixed(1).replace(".", ",")}° com a chapa desse lado.`);
+      }
     } else if (spec.dirs.length !== 2 || !spec.dirs.every(barAlong)) {
       errors.push(`A ${spec.code} vai no canto entre duas barras.`); // L1
     } else if (!(Math.abs(got - want) <= (spec.code === "RC90" ? 0.5 : 0.06))) {

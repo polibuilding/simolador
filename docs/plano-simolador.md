@@ -287,7 +287,7 @@ Objetivo: o siMOLAdor pode ser **baixado no site da equipe** e usado sem interne
 
 O número aparece no rodapé, depois das logos; o histórico fica em `CHANGELOG.md` e cada versão tem uma etiqueta no Git (`v1.0.0`, `v1.8.2`…).
 
-- **1.x — geométrica** (atual: oficial 1.10.9; BETA 2.0.0-beta.7): montar com as peças e regras reais do kit e gerar as pranchas.
+- **1.x — geométrica** (atual: oficial 1.10.9; BETA 2.0.0-beta.8): montar com as peças e regras reais do kit e gerar as pranchas.
 - **2.x — arquitetônica**: flexibilidade, ajustabilidade e criação de peças próprias para representar e simular estruturas que fogem das limitações das peças atuais do kit. O instrumento é o **Kit X** (barra, placa e RC de qualquer ângulo, catálogo próprio e arquivo `.kit`, §11).
 - **3.x — de engenharia**: deformação, estaticidade e estabilidade.
 
@@ -428,6 +428,27 @@ A ordem segue o que dá mais retorno com menos dado. A 3.0 não precisa de nenhu
 | Expectativa de precisão | o próprio kit varia ≈ 10 % (CV do TFG); o programa mostra valores arredondados e "≈" |
 | Mudança de comportamento na montagem (1.x) | nenhuma: a simulação só lê o modelo; não muda as regras de encaixe |
 
+### 10.7 Modelo estrutural: barras + condições (proposta de 13/12/2026)
+
+Pergunta da equipe: o programa deveria ver a estrutura como um **sistema de barras**, com as outras peças como **condições aplicadas às barras**, com matrizes que leiam as relações entre elas? Isso deixaria as ferramentas mais coerentes e a 3.x compatível com a análise matricial e o MEF.
+
+**O que já existe.** O `.mola` já é um grafo de barras: esferas são nós, molas são barras, e RC, CC, CC90 e placas são guardadas como ligações presas a um nó e a direções de barra (não como malhas). O `mechanism.ts` já monta, a partir dele, uma matriz de vínculos (a matriz de compatibilidade da análise matricial) e tira os graus de liberdade do núcleo dela. Ou seja, metade do caminho está feito.
+
+**O que falta, e a proposta.** Um **modelo estrutural derivado** do grafo, montado num lugar só (`src/core/struct/`), que todo o resto lê:
+
+| Camada | O que guarda | Quem usa |
+|---|---|---|
+| **Topologia** (`topology.ts`) | incidência nó × barra, barras em cada nó e os pares (ângulos), ciclos planos de barras (vãos), cantos livres; em cache pela identidade do modelo | sugestões de encaixe (os pontos verdes de placas e RC da 2.0.0-beta.8 viram consultas dela), regras, pranchas |
+| **Elementos e condições** | barra = elemento com duas **pontas** (cada ponta com as rotações próprias); esfera = nó só de translação (rótula); RC = mola de rotação entre as duas pontas, no plano dela; CC = continuidade da rotação; RC na base = mola de rotação para a chapa; placa = diafragma (corpo rígido) e, depois, casca; diagonal e cabo = barra só de tração | mecanismo (graus de liberdade), 3.0 (estaticidade), 3.1 em diante (rigidez) |
+| **Matrizes** | numeração dos graus de liberdade; matriz de equilíbrio/compatibilidade **B** (posto → hipostática, isostática, hiperestática); depois **K** = Σ kₑ (pórtico espacial), **M** e **K_G** | 3.0 a 3.4 (§10.3) |
+
+**Recomendação: fazer aos poucos, sem trocar o modelo de uma vez.**
+1. **Agora (2.x):** criar a camada de topologia e mudar para ela as consultas que já existem (vãos e cantos, pares de molas, `barPair`). É barato, deixa as sugestões mais rápidas e coerentes, e não mexe no `.mola` nem nas regras.
+2. **3.0:** montar os elementos e as condições e a matriz **B**. O `mechanism.ts` passa a ser montado a partir dela (as mesmas contas de hoje, num formato de análise matricial). Daí sai a estaticidade.
+3. **3.1:** montar **K** a partir dos mesmos elementos (o EI medido, as molas de rotação das ligações) e resolver a estática linear.
+
+Trocar o grafo inteiro por matrizes agora seria arriscado: a interação e as regras dependem dele, e as matrizes só rendem quando há conta de esforço (3.x). Com o modelo derivado, o grafo continua sendo o que se salva e se edita, e as matrizes saem dele sempre iguais.
+
 ## 11. Linha 2.x — Kit X, o kit ajustável (ideias da equipe, 07/11/2026; decisões e esclarecimentos de 08/11/2026)
 
 A 2.x continua a **arquitetônica**: o conceito junta flexibilidade, ajustabilidade e criação de peças específicas, para representar e simular estruturas que fogem das limitações das peças atuais do kit (equipe, 08/11). O **Kit X** é um kit variável: ao escolhê-lo no estoque, o usuário tem **peças sem limite** de quatro famílias ajustáveis e pode guardar as peças que criar num catálogo próprio. As peças do Kit X são **pretas**; as criadas e guardadas no catálogo, **cinza-escuro** (mais escuro que as peças de hoje). O preto identifica o Kit X em toda a interface.
@@ -556,13 +577,14 @@ Outro produto da Mola vendido à parte (embalagem, foto da equipe): **esferas de
 | Barra ajustável (BX) | ✅ 2.0.0-beta.2: dois cliques entre esferas; código B5.12; regulável ou fabricar; pacotes de reguláveis no Estoque (regra B6) |
 | Tirante ajustável (TX) | ✅ 2.0.0-beta.2: dois cliques; código T7.81; fabricar |
 | Placa de N lados (P5, P5-2…) | ✅ 2.0.0-beta.7 (regra P6): botão PX, clicar as esferas do contorno e fechar na primeira; plana e convexa (côncava depois) |
-| RC de qualquer ângulo (RC45.2…) | ✅ 2.0.0-beta.7 (regra L11): botão RCX, duas molas da mesma esfera; a 90° vira a RC90 do kit; na base, ainda só a RC90 |
+| RC de qualquer ângulo (RC45.2…) | ✅ 2.0.0-beta.7 (regra L11): botão RCX, duas molas da mesma esfera; a 90° vira a RC90 do kit. ✅ 2.0.0-beta.8: também na base (GC e mola, em pé ou inclinada) |
+| Pontos verdes do Kit X | ✅ 2.0.0-beta.8: com PX ou RCX na mão, os vãos fechados de molas e os cantos livres aparecem; um clique põe a peça (o retângulo do kit vira a P6x6/P6x12 do kit) |
 | Edição por pares e polígono regular de GCs | ✅ 2.0.0-beta.3 (regra E16): ângulo entre duas molas, distância e ângulo entre duas GCs, completar polígono regular |
 | Tab na ligação de duas esferas | ✅ 2.0.0-beta.4 (regra E17): só a segunda → as duas por igual → só a primeira |
 | Pranchas da 2.x | ✅ 2.0.0-beta.5 (F2, F21): título = nome da estrutura, peças variáveis escuras, massa estimada e kits mínimos na capa (abaixo da lista de peças desde a beta.6) |
 | Kit X no Estoque | ❌ não aparece (equipe 17/11): só os catálogos de `.kit` e os kits extras à venda (reguláveis, LC) |
 | `.kit`, salvar no catálogo, × apagar, bolinhas pretas | **próxima BETA** (2.0.0-beta.8) |
-| Placa côncava; RC na ligação de base em qualquer ângulo | depois |
+| Placa côncava | depois |
 
 ### 11.9 Formas e geodésicas: o que mais dá para fazer (17/11/2026)
 

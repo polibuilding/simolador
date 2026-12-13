@@ -59,3 +59,41 @@ describe("RC de qualquer ângulo (2.0.0-beta.7)", () => {
     expect(rcBetween(cat, inv, once, col, beam).check.errors[0]).toMatch(/já tem uma RC110/);
   });
 });
+
+import { baseSides, rcAtBase } from "../../src/core/adjustRc";
+
+describe("RC na base em qualquer ângulo (2.0.0-beta.8)", () => {
+  /** GC com uma B6 inclinada `deg` em relação à chapa, tombando para +x */
+  function leaning(deg: number): { m: Model; gc: string; bar: string } {
+    let m = emptyModel();
+    m = addSupport(m, [6, 0, 6]).model;
+    const t = (deg * Math.PI) / 180;
+    const tip = [6 + 6 * Math.cos(t), 6 * Math.sin(t), 6].map((v) => Math.round(v * 1e4) / 1e4) as Vec3;
+    m = addMember(m, "B6", findNodeAt(m, [6, 0, 6])!.id, tip).model;
+    return { m, gc: findNodeAt(m, [6, 0, 6])!.id, bar: Object.keys(m.members)[0] };
+  }
+
+  it("mola a 60° da chapa: lado agudo RC60 e obtuso RC120; a RC trava o tombamento no plano dela", () => {
+    const cat = fresh();
+    const { m, gc, bar } = leaning(60);
+    const sides = baseSides(cat, m, gc, bar);
+    expect(sides.map((s) => Math.round(s.angle))).toEqual([60, 120]);
+    const r = rcAtBase(cat, inv, m, gc, bar, sides[0].side);
+    expect(r.check.errors).toEqual([]);
+    expect(r.piece!.code).toBe("RC60");
+    const r2 = rcAtBase(cat, inv, r.model!, gc, bar, sides[1].side);
+    expect(r2.piece!.code).toBe("RC120");
+    const mech = buildMech(cat, r.model!, new Set(Object.keys(r.model!.nodes)));
+    expect(mech.planes?.length).toBe(1);
+  });
+
+  it("pilar em pé: 4 lados e RC90 do kit", () => {
+    const cat = fresh();
+    const { m, gc, bar } = leaning(90);
+    const sides = baseSides(cat, m, gc, bar);
+    expect(sides).toHaveLength(4);
+    const r = rcAtBase(cat, inv, m, gc, bar, sides[0].side);
+    expect(r.piece!.code).toBe("RC90");
+    expect(r.check.ok).toBe(true);
+  });
+});

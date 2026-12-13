@@ -231,7 +231,7 @@ export function connectorSupported(model: Model, c: Connector): boolean {
   if (!n) return false;
   const barAlong = (d: Vec3) => !!memberAlong(model, c.node, d, (m) => isBar(m.code));
   if (isRigidConn(c.code)) {
-    if (c.base) return n.kind === "support" && barAlong(UP);
+    if (c.base) return n.kind === "support" && barAlong(c.dirs[0] ?? UP); // a mola da GC (em pé ou inclinada, 2.x)
     return c.dirs.every(barAlong);
   }
   const ax = c.dirs[0];

@@ -1,7 +1,7 @@
 // Projeção ortográfica do modelo nas plantas e vistas A–D, com os símbolos das pranchas do Desafio 2022.
 import { LIGHT_BALL, type Catalog } from "../core/catalog";
 import { continuousOutline, continuousSize } from "../core/shapes";
-import { insetPolygon2, isRectangle, polyCenter, polyTo2D, rcFrame, rcPoints2 } from "../core/geom";
+import { insetPolygon2, isRectangle, polyCenter, polyTo2D, rcBaseFrame, rcBasePoints2, rcFrame, rcPoints2 } from "../core/geom";
 import { type Model, type Vec3, cross, isRigidConn, norm, sub } from "../core/model";
 import { GRAY, PEN, type Prim, type Pt } from "./prims";
 
@@ -310,11 +310,10 @@ export function itemsFor(cat: Catalog, model: Model, pr: Projector): Item[] {
       const leg = s.rc90_cateto_mm;
       const a = s.barra_diametro_mm / 2;
       if (cn.base) {
-        const ux = cn.dirs[1];
-        const uy = cn.dirs[0];
-        n = norm(cross(ux, uy));
+        const f = rcBaseFrame(cn.dirs);
+        n = norm(cross(f.u, f.v));
         const top = s.gc_altura_mm - s.gc_centro_esfera_mm;
-        pts3 = [shift(at, ux, a, uy, top), shift(at, ux, a + leg, uy, top), shift(at, ux, a, uy, top + leg)];
+        pts3 = rcBasePoints2(a, top, leg, f.c, f.s).map(([x, y]) => shift(at, f.u, x, f.v, y));
       } else {
         // RC90 ou RC de qualquer ângulo (2.x): o contorno no plano das duas molas
         const f = rcFrame(cn.dirs[0], cn.dirs[1]);

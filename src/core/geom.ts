@@ -1,6 +1,6 @@
 // Geometria das colisões: distâncias entre segmentos e o contorno da RC90 no espaço (em módulos).
 import type { Catalog } from "./catalog";
-import { add, cross, dot, len, norm, scale, sub, UP, type Vec3 } from "./model";
+import { add, cross, dot, len, norm, scale, sub, type Vec3 } from "./model";
 
 /** Menor distância entre os segmentos p1–q1 e p2–q2. */
 export function segSegDist(p1: Vec3, q1: Vec3, p2: Vec3, q2: Vec3): number {
@@ -71,6 +71,25 @@ export function rcPoints2(R: number, a: number, leg: number, cos: number, sin: n
   return [[r0, a], [r1, a], [r1 * cos + a * sin, r1 * sin - a * cos], [r0 * cos + a * sin, r0 * sin - a * cos]];
 }
 
+/**
+ * RC na ligação de base (GC), em mm, no referencial (u = lado da RC, na horizontal; v = para cima), com a mola na
+ * direção (c, s) desse plano: um triângulo apoiado no topo da GC (y = `top`) e encostado na mola (afastado `a`).
+ * Com a mola em pé (c = 0, s = 1) é a RC90 na base de sempre; inclinada, a RC de qualquer ângulo (2.x).
+ */
+export function rcBasePoints2(a: number, top: number, leg: number, c: number, s: number): [number, number][] {
+  const t = (top + a * c) / (s || 1e-9); // onde a reta da mola (afastada `a` para o lado da RC) corta o topo da GC
+  const p0: [number, number] = [t * c + a * s, t * s - a * c];
+  return [p0, [p0[0] + leg, p0[1]], [p0[0] + leg * c, p0[1] + leg * s]];
+}
+
+/** Referencial da RC na base: u = lado (horizontal), v = para cima, e a mola (dirs[0]) em (c, s). */
+export function rcBaseFrame(dirs: Vec3[]): { u: Vec3; v: Vec3; c: number; s: number } {
+  const u = norm(dirs[1]);
+  const v: Vec3 = [0, 1, 0];
+  const d = norm(dirs[0] ?? v);
+  return { u, v, c: dot(d, u), s: dot(d, v) };
+}
+
 export function rc90Outline(cat: Catalog, at: Vec3, dirs: Vec3[], base?: boolean): Vec3[] {
   const s = cat.settings;
   const M = s.modulo_mm;
@@ -78,11 +97,9 @@ export function rc90Outline(cat: Catalog, at: Vec3, dirs: Vec3[], base?: boolean
   const a = s.barra_diametro_mm / 2;
   const leg = s.rc90_cateto_mm;
   if (base) {
-    const u = dirs[1];
-    const v = dirs[0] ?? UP;
+    const f = rcBaseFrame(dirs);
     const top = s.gc_altura_mm - s.gc_centro_esfera_mm;
-    const pts: [number, number][] = [[a, top], [a + leg, top], [a, top + leg]];
-    return pts.map(([x, y]) => add(at, add(scale(u, x / M), scale(v, y / M))));
+    return rcBasePoints2(a, top, leg, f.c, f.s).map(([x, y]) => add(at, add(scale(f.u, x / M), scale(f.v, y / M))));
   }
   const f = rcFrame(dirs[0], dirs[1]);
   return rcPoints2(R, a, leg, f.cos, f.sin).map(([x, y]) => add(at, add(scale(f.u, x / M), scale(f.w, y / M))));
@@ -126,7 +143,7 @@ function overlap2D(A: [number, number][], B: [number, number][]): boolean {
 }
 
 /** O ponto (no plano) está dentro do polígono convexo 2D? */
-function inside2D(P: [number, number][], q: [number, number]): boolean {
+export function inside2D(P: [number, number][], q: [number, number]): boolean {
   let sign = 0;
   for (let i = 0; i < P.length; i++) {
     const [x1, y1] = P[i];

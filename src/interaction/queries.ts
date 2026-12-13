@@ -1,6 +1,8 @@
 // Consultas com cache usadas pelo posicionamento (Placement e steps/): candidatas de encaixe, guias, caminhos e
 // referências do Tab. Tudo indexado pela identidade do modelo: muda o modelo, recalcula.
 import { catalog } from "../core/catalog";
+import { plateFaces } from "../core/adjustPlate";
+import { rcSpots, type RcSpot } from "../core/adjustRc";
 import { alignStops, connectReach, locusCirclePoint, locusSpherePoint, locusStatus, nearestOnRing, nodeMoveOptions, sphereMeridianLimits, sphereRings, type LinkMode, type LocusCircle, type LocusStatus, type NodeMove, type NodeMoveSet } from "../core/edit";
 import { type GlobalMove } from "../core/globalMove";
 import { supportReach, type ReachGuide } from "../core/reach";
@@ -245,3 +247,27 @@ function pathStops(model: Model, tool: Tool, set: NodeMoveSet, key: string, towa
 export const GUIDE_PX = 18;
 /** com a grade desligada, os pontos azuis/amarelos puxam a GC de mais longe */
 export const EXCLUSIVE_PX = 90;
+
+// ---- Kit X (2.0.0-beta.8): onde cabem placas ajustáveis e RC de qualquer ângulo ----
+const faceCache = new WeakMap<Model, { inv: unknown; faces: { ids: string[]; at: Vec3 }[] }>();
+/** Vãos fechados de molas onde cabe uma placa (com o centro, para marcar na cena). */
+export function plateSpotsFor(model: Model, inv: ReturnType<typeof useApp.getState>["inventory"]) {
+  const c = faceCache.get(model);
+  if (c && c.inv === inv) return c.faces;
+  const faces = plateFaces(catalog, model).map((ids) => {
+    const ps = ids.map((id) => model.nodes[id].pos);
+    const at = ps.reduce((a, p) => [a[0] + p[0] / ps.length, a[1] + p[1] / ps.length, a[2] + p[2] / ps.length] as Vec3, [0, 0, 0] as Vec3);
+    return { ids, at };
+  });
+  faceCache.set(model, { inv, faces });
+  return faces;
+}
+const rcCache = new WeakMap<Model, { inv: unknown; spots: RcSpot[] }>();
+/** Cantos livres onde cabe uma RC (entre molas ou na base). */
+export function rcSpotsFor(model: Model, inv: ReturnType<typeof useApp.getState>["inventory"]) {
+  const c = rcCache.get(model);
+  if (c && c.inv === inv) return c.spots;
+  const spots = rcSpots(catalog, inv, model);
+  rcCache.set(model, { inv, spots });
+  return spots;
+}

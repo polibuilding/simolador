@@ -726,3 +726,22 @@ Na ligação de base, só a RC90 do kit (por enquanto).	On the ground connection
 A {1} vai no canto entre duas barras.	The {1} goes in the corner between two bars.	La {1} va en la esquina entre dos barras.
 A {1} é de {2}°; as barras estão a {3}°.	The {1} is {2}°; the bars are at {3}°.	La {1} es de {2}°; las barras están a {3}°.
 {1}° · fabricar	{1}° · to fabricate	{1}° · fabricar
+RC ajustável: leve o cursor a um ponto verde (cantos onde ela cabe), ou clique numa mola e em outra da mesma esfera, ou numa GC e na mola dela.	Adjustable RC: move the cursor to a green point (corners where it fits), or click a bar and another of the same sphere, or a GC and its bar.	RC ajustable: lleva el cursor a un punto verde (esquinas donde cabe), o haz clic en una barra y en otra de la misma esfera, o en una GC y su barra.
+Placa ajustável: leve o cursor a um dos {1} pontos verdes (vãos onde ela cabe), ou clique nas esferas do contorno e feche na primeira.	Adjustable plate: move the cursor to one of the {1} green points (spans where it fits), or click the outline spheres and close on the first.	Placa ajustable: lleva el cursor a uno de los {1} puntos verdes (vanos donde cabe), o haz clic en las esferas del contorno y cierra en la primera.
+{1}: a placa do kit cabe aqui. Clique para pôr.	{1}: the kit plate fits here. Click to place.	{1}: la placa del kit cabe aquí. Haz clic para poner.
+Há uma esfera dentro desse vão: a placa passaria por ela.	There is a sphere inside this span: the plate would go through it.	Hay una esfera dentro de ese vano: la placa la atravesaría.
+Clique de novo na GC para cancelar.	Click the GC again to cancel.	Haz clic de nuevo en la GC para cancelar.
+Agora clique na mola que sai dessa GC: a RC fica entre a chapa e a mola.	Now click the bar coming out of this GC: the RC goes between the base plate and the bar.	Ahora haz clic en la barra que sale de esa GC: la RC queda entre la placa base y la barra.
+Clique para escolher esta GC; depois, a mola que sai dela.	Click to choose this GC; then the bar coming out of it.	Haz clic para elegir esta GC; luego, la barra que sale de ella.
+Clique para escolher esta mola; depois, outra da mesma esfera (ou a GC dela).	Click to choose this bar; then another of the same sphere (or its GC).	Haz clic para elegir esta barra; luego, otra de la misma esfera (o su GC).
+Agora clique na outra mola, da mesma esfera (ou na GC dela): a RC fica no ângulo das duas.	Now click the other bar, of the same sphere (or its GC): the RC takes the angle of the two.	Ahora haz clic en la otra barra, de la misma esfera (o en su GC): la RC queda en el ángulo de las dos.
+Essa mola não sai dessa GC.	This bar does not come out of this GC.	Esa barra no sale de esa GC.
+Pilar em pé: vai a RC90 do kit. Clique para pôr.	Upright column: the kit RC90 goes in. Click to place.	Pilar vertical: va la RC90 del kit. Haz clic para poner.
+{1}: RC de {2}° na base · fabricar. Clique para pôr.	{1}: {2}° RC at the base · to fabricate. Click to place.	{1}: RC de {2}° en la base · fabricar. Haz clic para poner.
+{1} Leve o cursor para o outro lado para trocar o lado.	{1} Move the cursor to the other side to switch sides.	{1} Lleva el cursor al otro lado para cambiar de lado.
+Escolha uma mola que sai dessa GC.	Choose a bar coming out of this GC.	Elige una barra que sale de esa GC.
+A RC na base vai entre a chapa e uma mola (não uma diagonal ou cabo).	The base RC goes between the base plate and a bar (not a diagonal or cable).	La RC en la base va entre la placa base y una barra (no una diagonal o cable).
+Na ligação de base, a {1} precisa de uma mola saindo da GC.	On the ground connection, the {1} needs a bar coming out of the GC.	En la conexión de base, la {1} necesita una barra saliendo de la GC.
+A RC na base fica no plano da mola, de um lado dela.	The base RC sits in the plane of the bar, on one side of it.	La RC en la base queda en el plano de la barra, a un lado de ella.
+A RC90 na base precisa do pilar a 90° da chapa (em pé).	The base RC90 needs the column at 90° to the base plate (upright).	La RC90 en la base necesita el pilar a 90° de la placa base (vertical).
+A {1} é de {2}°; a mola faz {3}° com a chapa desse lado.	The {1} is {2}°; the bar makes {3}° with the base plate on that side.	La {1} es de {2}°; la barra forma {3}° con la placa base de ese lado.

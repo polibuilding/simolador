@@ -26,6 +26,12 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 A linha 2.x é desenvolvida na **BETA** (https://polibuilding.github.io/simolador/beta/), aberta pelo botão **BETA** no canto de baixo à direita. A versão oficial continua a 1.10.9 até a equipe decidir que a BETA vira a oficial.
 
+### 2.0.0-beta.8 — RC na base em qualquer ângulo e pontos verdes para placas e RC · 13/12/2026
+- **RC na base**: com o RCX, clique na GC e depois na mola que sai dela. A RC fica entre a chapa e a mola, do lado mais perto do cursor. Mola em pé: RC90 do kit, em qualquer dos 4 lados; mola inclinada: a RC do ângulo dela com a chapa (ex.: RC60 do lado para onde ela tomba, RC120 do outro).
+- **Pontos verdes do Kit X**: com a PX na mão, cada vão fechado de molas onde cabe uma placa ganha um ponto verde no centro; com o RCX, cada canto livre. Passe o cursor num ponto para ver a peça e clique para pôr, sem escolher esfera por esfera. Escolher à mão continua valendo.
+- Um vão retangular com as medidas de uma placa do kit (com estoque) vira a **P6x6 ou P6x12 do kit**, em vez de uma placa para fabricar.
+- A placa ajustável não aceita mais um vão com uma esfera no meio.
+
 ### 2.0.0-beta.7 — Placa de N lados, RC de qualquer ângulo e revisão do código · 13/12/2026
 - **Placa ajustável (PX)**, em Placas: clique nas esferas do contorno, em ordem, e feche clicando de novo na primeira (ou Enter). A placa é plana, de 3 ou mais lados e, por enquanto, convexa. Cada formato novo ganha um código (P5, P5-2…); outra placa igual, em qualquer posição, usa a mesma peça. Clicar na última esfera de novo (ou Backspace) a tira; Esc recomeça.
 - **RC ajustável (RCX)**, em Ligações: clique numa mola e depois em outra da mesma esfera. A ligação rígida nasce no ângulo das duas (ex.: RC72.5), preta, e trava esse ângulo como a RC90 trava o dela. A 90°, vai a RC90 do kit.

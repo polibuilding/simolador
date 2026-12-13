@@ -838,7 +838,7 @@ export function bodyMoveOptions(cat: Catalog, model: Model, ref: BodyRef): BodyM
   // RC90 na base de uma GC: trava o tombamento do pilar no plano dela (L10). O conjunto só gira em torno de um eixo
   // paralelo ao lado da RC90 (o pilar tomba no outro plano); com RC90_BASE_ENGASTA, trava sempre.
   const baseLocks = Object.values(model.connectors).filter((c) => c.base && anchors.has(c.node));
-  const baseMsg = (c: Connector) => `A RC90 na base da GC em ${fmtP(model.nodes[c.node].pos)} trava o giro nesse sentido: tire a ligação para girar o conjunto.`;
+  const baseMsg = (c: Connector) => `A ${c.code} na base da GC em ${fmtP(model.nodes[c.node].pos)} trava o giro nesse sentido: tire a ligação para girar o conjunto.`;
   if (baseLocks.length && (RC90_BASE_ENGASTA || A.length < 2)) return empty(baseMsg(baseLocks[0]));
   const P = A.map((id) => model.nodes[id].pos);
   // eixo: as GC precisam estar numa linha

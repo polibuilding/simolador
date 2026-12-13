@@ -52,6 +52,7 @@ export const useApp = create<State>((set, get) => ({
   linkFrom: null,
   plateFrom: [],
   rcFrom: null,
+  rcGc: null,
   linkMode: "second",
   ropeBall: null,
   ballHover: null,

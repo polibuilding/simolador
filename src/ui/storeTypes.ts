@@ -57,6 +57,8 @@ export interface State {
   plateFrom: string[];
   /** RC de qualquer ângulo (2.x): a primeira mola escolhida */
   rcFrom: string | null;
+  /** RC na base (2.x): a GC escolhida primeiro */
+  rcGc: string | null;
   /** ligação de duas esferas: quem anda para a mola caber (Tab troca; volta a "second" a cada ligação nova) */
   linkMode: LinkMode;
   /** cabo (K7): primeira ponta escolhida numa bolinha de outro cabo (em vez de uma esfera, `linkFrom`) */

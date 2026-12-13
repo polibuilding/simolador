@@ -78,8 +78,8 @@ function useShortcuts() {
       }
       if (e.key === "Escape" && st.helpOpen) {
         st.setHelpOpen(false);
-      } else if (e.key === "Escape" && st.rcFrom) {
-        useApp.setState({ rcFrom: null, hint: "RC cancelada." });
+      } else if (e.key === "Escape" && (st.rcFrom || st.rcGc)) {
+        useApp.setState({ rcFrom: null, rcGc: null, hint: "RC cancelada." });
       } else if (e.key === "Escape" && st.plateFrom.length) {
         // placa ajustável começada: o primeiro Esc só desfaz o contorno
         useApp.setState({ plateFrom: [], hint: "Contorno da placa cancelado." });
