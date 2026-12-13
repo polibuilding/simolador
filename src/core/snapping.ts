@@ -19,7 +19,8 @@ export type Candidate =
   /** `inclined`: barra inclinada (fora dos eixos); não ganha ponto verde, aparece ao puxar o cursor a partir da esfera */
   | { kind: "member"; code: string; fromId: string; toPos: Vec3; check: Check; inclined?: boolean }
   | { kind: "plate"; code: string; geom: PlateGeom; check: Check }
-  | { kind: "connector"; spec: ConnectorSpec; check: Check };
+  /** `at`: ponto do canto (RC criada na 2.x): o ponto verde e o clique ficam no canto, não na esfera */
+  | { kind: "connector"; spec: ConnectorSpec; check: Check; at?: Vec3 };
 
 export const candidateCode = (c: Candidate) => (c.kind === "connector" ? c.spec.code : c.code);
 
@@ -29,7 +30,7 @@ export function markerPos(model: Model, c: Candidate): Vec3 {
     case "support": return c.pos;
     case "member": return c.toPos;
     case "plate": return scale(c.geom.corners.reduce((s, p) => add(s, p), [0, 0, 0] as Vec3), 1 / c.geom.corners.length);
-    case "connector": return model.nodes[c.spec.node].pos;
+    case "connector": return c.at ?? model.nodes[c.spec.node].pos;
   }
 }
 
@@ -322,7 +323,7 @@ export function allCandidates(cat: Catalog, inv: InventoryConfig, model: Model, 
   // peças criadas na 2.x (2.0.0-beta.9): a placa vai nos vãos com o mesmo formato; a RC, nos cantos com o mesmo ângulo
   if (cat.pieces[code]?.origin === "user" && t === "plate") return userPlateCandidates(cat, model, code);
   if (cat.pieces[code]?.origin === "user" && t === "connector") {
-    return rcSpots(cat, inv, model).filter((s) => s.code === code).map((s) => ({ kind: "connector" as const, spec: s.spec, check: { ok: true, errors: [], warnings: [] } }));
+    return rcSpots(cat, inv, model).filter((s) => s.code === code).map((s) => ({ kind: "connector" as const, spec: s.spec, at: s.at, check: { ok: true, errors: [], warnings: [] } }));
   }
   if (t === "plate") return plateCandidates(cat, inv, model, code);
   const ids = Object.keys(model.nodes);

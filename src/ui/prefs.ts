@@ -22,6 +22,7 @@ export interface Profile {
 const APP_KEY = "simolador:aparencia";
 const PROFILE_KEY = "simolador:perfil";
 const TUTORIAL_KEY = "simolador:tutorial";
+const COLORS_KEY = "simolador:cores-recentes";
 
 export const DEFAULT_APPEARANCE: Appearance = { theme: "claro", plate: "auto", background: "claro", axes: true, motion: true };
 
@@ -107,4 +108,20 @@ export function profileLine(p: Profile): string | undefined {
   const name = p.name.trim();
   const team = p.team.trim();
   return name && team ? `${name} (${team})` : name || team || undefined;
+}
+
+/** Cores usadas por último nas peças criadas (2.x, S5), a mais recente primeiro; ficam neste navegador. */
+export function readRecentColors(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(COLORS_KEY) ?? "[]");
+    return Array.isArray(v) ? v.filter((c): c is string => typeof c === "string" && /^#[0-9a-f]{6}$/.test(c)).slice(0, 8) : [];
+  } catch {
+    return [];
+  }
+}
+export function pushRecentColor(hex: string): string[] {
+  const c = hex.toLowerCase();
+  const list = [c, ...readRecentColors().filter((x) => x !== c)].slice(0, 8);
+  write(COLORS_KEY, list);
+  return list;
 }

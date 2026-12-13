@@ -77,6 +77,10 @@ export interface State {
   toggleSelectedBalls: () => boolean;
   /** grava uma edição já pronta e conferida (edição por pares no painel) */
   applyModel: (model: Model, hint: string) => void;
+  /** cor de uma peça criada (2.x, S5): sobe a cada troca, para a cena, a paleta e a cópia automática acompanharem */
+  colorRev: number;
+  /** troca a cor de uma peça criada (hex #rrggbb); vale para todas as peças com esse código */
+  setPieceColor: (code: string, hex: string) => void;
   /** peças com acabamento (metal, hélice das molas, reflexos); desligado = versão simples, mais leve */
   render: boolean;
   setRender: (on: boolean) => void;

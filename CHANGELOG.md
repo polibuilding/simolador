@@ -26,6 +26,10 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 A linha 2.x é desenvolvida na **BETA** (https://polibuilding.github.io/simolador/beta/), aberta pelo botão **BETA** no canto de baixo à direita. A versão oficial continua a 1.10.9 até a equipe decidir que a BETA vira a oficial.
 
+### 2.0.0-beta.10 — Pontos verdes e cor das peças criadas · 13/12/2026
+- **Pontos verdes das peças criadas:** escolher na paleta uma placa criada (P4, P4-2, P5…) ou uma RC criada (RC60, RC72.5…) mostra bolinhas verdes, iguais às da PX e da RCX, só onde ela cabe de novo: no centro dos vãos com o mesmo formato e **no canto** com o mesmo ângulo (antes, a RC aparecia só como um halo fraco em volta da esfera). Passar o cursor mostra a peça; um clique a põe.
+- **Cor das peças criadas:** continuam pretas de saída. Com a peça escolhida na paleta, aparece a bolinha **Cor** logo abaixo; ela abre uma mini-paleta com **R, G e B**, o código da cor (#rrggbb), "mais cores" do sistema, **Preto** para voltar ao padrão e as **cores recentes**. A cor vale para todas as peças com aquele código (placas, RCs, barras e tirantes criados), aparece na cena e no símbolo da paleta, e vai no arquivo `.mola`. As pranchas continuam em tons de cinza (F21).
+
 ### 2.0.0-beta.9 — Peças criadas encontram onde encaixar · 13/12/2026
 - Escolher na paleta uma **placa criada** (P5, P5-2…) mostra, como pontos verdes, os vãos de molas com o mesmo formato dela, em qualquer posição e plano. Um clique põe a placa, sem clicar esfera por esfera.
 - O mesmo para a **RC criada** (RC72.5…): os cantos com o mesmo ângulo, entre molas ou na base, aparecem para ela.

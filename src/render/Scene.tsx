@@ -1,6 +1,5 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { plateSpotsFor, rcSpotsFor } from "../interaction/queries";
-import { ADJ_PLATE, ADJ_RC } from "../core/adjustable";
+import { kitXSpotsFor } from "../interaction/queries";
 import { Billboard, Environment, GizmoHelper, GizmoViewport, Lightformer, Line, OrbitControls } from "@react-three/drei";
 import { GizmoHelper as CubeHelperRaw } from "./gizmo/CubeHelper";
 import { GizmoViewcube as ViewCubeRaw } from "./gizmo/ViewCube";
@@ -38,6 +37,8 @@ function ModelGroup({
 }: { model: Model; lookOf: (id: string) => Look; interactive: boolean; hidden?: Set<string>; context?: Model }) {
   const { select, toggleMulti, setHover, setPendingDrag } = useApp.getState();
   const selection = useApp((s) => s.selection);
+  useApp((s) => s.colorRev); // cor de peça criada trocada (S5): redesenha com a cor nova
+  const userColor = (code: string) => (catalog.pieces[code]?.origin === "user" ? catalog.pieces[code]?.color : undefined);
   const handlers = (kind: Sel["kind"], id: string) =>
     interactive
       ? {
@@ -93,7 +94,7 @@ function ModelGroup({
       )}
       {Object.values(model.members).map((m) =>
         typeOf(m.code) === "cable" ? (
-          <Cable key={m.id} a={pos[m.a]} b={pos[m.b]} nominal={diagonalMm(m.code)} look={lookOf(m.id)} {...handlers("member", m.id)} />
+          <Cable key={m.id} a={pos[m.a]} b={pos[m.b]} nominal={diagonalMm(m.code)} color={userColor(m.code)} look={lookOf(m.id)} {...handlers("member", m.id)} />
         ) : typeOf(m.code) === "rope" ? (
           <Rope key={m.id} a={pos[m.a]} b={pos[m.b]} ends={[ropeEndAt(context, m, m.a), ropeEndAt(context, m, m.b)]} look={lookOf(m.id)} {...handlers("member", m.id)} />
         ) : (
@@ -105,7 +106,7 @@ function ModelGroup({
       ))}
       {Object.values(model.connectors).map((c) =>
         isRigidConn(c.code) ? (
-          <RigidConnector key={c.id} at={pos[c.node]} dirs={c.dirs} base={c.base} color={catalog.pieces[c.code]?.origin === "user" ? "#2b2f33" : undefined} look={lookOf(c.id)} {...handlers("connector", c.id)} />
+          <RigidConnector key={c.id} at={pos[c.node]} dirs={c.dirs} base={c.base} color={catalog.pieces[c.code]?.origin === "user" ? (userColor(c.code) ?? "#2b2f33") : undefined} look={lookOf(c.id)} {...handlers("connector", c.id)} />
         ) : (
           <ContinuousConnector key={c.id} at={pos[c.node]} axis={c.dirs[0]} side={c.side} code={c.code} look={lookOf(c.id)} {...handlers("connector", c.id)} />
         ),
@@ -271,6 +272,9 @@ function Markers() {
       return { dots, rings: [] as THREE.Vector3[] };
     }
     if (!code || !snap) return { dots: [] as THREE.Vector3[], rings: [] as THREE.Vector3[] };
+    // placa e RC criadas: os pontos verdes do Kit X (KitXSpots) mostram onde cabem
+    const pc = catalog.pieces[code];
+    if (pc?.origin === "user" && (pc.type === "plate" || pc.type === "connector") && !(tool.kind === "place" && tool.moving)) return { dots: [] as THREE.Vector3[], rings: [] as THREE.Vector3[] };
     const inv = tool.kind === "place" && tool.moving ? { ...inventory, unlimited: true } : inventory;
     const { cands } = candidatesFor(model, code, inv, inclined);
     const occupied = new Set(Object.values(model.nodes).map((n) => n.pos.join(",")));
@@ -455,7 +459,8 @@ function LinkMark() {
 
 /**
  * Kit X (2.0.0-beta.8): com a placa ajustável ou a RC ajustável na mão, pontos verdes onde elas cabem (centro dos vãos
- * fechados de molas; cantos livres entre molas e na base). Somem quando a escolha manual começa.
+ * fechados de molas; cantos livres entre molas e na base). Com uma placa ou RC criada (2.0.0-beta.10), só onde ela cabe
+ * de novo. Somem quando a escolha manual começa.
  */
 function KitXSpots() {
   const tool = useApp((s) => s.tool);
@@ -463,16 +468,13 @@ function KitXSpots() {
   const model = useApp((s) => s.history.present);
   const busy = useApp((s) => s.plateFrom.length > 0 || !!s.rcFrom || !!s.rcGc);
   const code = tool.kind === "place" && !tool.moving ? tool.code : null;
-  const pts = useMemo(() => {
-    if (busy || (code !== ADJ_PLATE && code !== ADJ_RC)) return [];
-    return (code === ADJ_PLATE ? plateSpotsFor(model, inv) : rcSpotsFor(model, inv)).map((s) => toWorld(s.at));
-  }, [busy, code, model, inv]);
+  const pts = useMemo(() => (busy || !code ? [] : kitXSpotsFor(model, inv, code)), [busy, code, model, inv]);
   if (!pts.length) return null;
   return (
     <group raycast={() => null}>
       {pts.map((p, i) => (
-        <mesh key={i} position={p} renderOrder={6}>
-          <sphereGeometry args={[code === ADJ_PLATE ? 3.2 : 2.4, 12, 8]} />
+        <mesh key={i} position={toWorld(p.at)} renderOrder={6}>
+          <sphereGeometry args={[p.big ? 3.2 : 2.4, 12, 8]} />
           <meshBasicMaterial color={COLORS.valid} transparent opacity={0.85} depthTest={false} />
         </mesh>
       ))}

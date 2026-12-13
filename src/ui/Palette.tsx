@@ -9,6 +9,8 @@ import { ADJ_BAR, ADJ_PLATE, ADJ_RC, ADJ_TIE, adjustableNeeds, isKitXTool } from
 /** peças que se colocam clicando na cena (sem arrastar da paleta) */
 const TWO_CLICKS = new Set(["CABLE", STIFF_TOOL, LIGHT_BALL, ADJ_BAR, ADJ_TIE, ADJ_PLATE, ADJ_RC]);
 import { useApp, useModel } from "./store";
+import { pushRecentColor, readRecentColors } from "./prefs";
+import { KIT_X_COLOR } from "../core/userPieces";
 
 export const GROUPS: { title: string; codes: string[] }[] = [
   { title: "Apoio", codes: ["GC"] },
@@ -88,6 +90,23 @@ export function Icon({ code }: { code: string }) {
   }
   const p = catalog.pieces[code];
   if (!p) return null;
+  // peça criada com cor própria (S5): o símbolo na cor dela; preta (o padrão) segue a cor do tema
+  const tint = p.origin === "user" && p.color && p.color !== KIT_X_COLOR ? p.color : undefined;
+  if (p.origin === "user" && p.type === "connector") {
+    // RC criada: as duas molas no ângulo dela, com a cunha entre elas
+    const a = (Number(p.geometry.angleDeg ?? 90) * Math.PI) / 180;
+    const L = Math.min(24, 16 / Math.max(0.3, Math.sin(a)));
+    const vx = Math.cos(a) < 0 ? Math.min(30, 8 - L * Math.cos(a)) : 8;
+    const [x2, y2] = [vx + L * Math.cos(a), 20 - L * Math.sin(a)];
+    const r = 8;
+    return (
+      <svg viewBox="0 0 48 24" aria-hidden>
+        <path d={`M${vx} 20 L${Math.max(vx + 14, 40)} 20 M${vx} 20 L${x2} ${y2}`} className="i-adjust" />
+        <path d={`M${vx} 20 L${vx + r} 20 L${vx + r * Math.cos(a)} ${20 - r * Math.sin(a)} Z`} className="i-adjust-plate" style={tint ? { fill: tint, stroke: tint } : undefined} />
+        <circle cx={vx} cy="20" r="2.6" className="i-steel" />
+      </svg>
+    );
+  }
   if (code === "RING-P" || code === "RING-M") {
     // anel com cabos chegando de vários lados
     const r = code === "RING-M" ? 5 : 3.6;
@@ -145,7 +164,7 @@ export function Icon({ code }: { code: string }) {
     d += ` L${x0 + w - 3} 12`;
     return (
       <svg viewBox="0 0 48 24" aria-hidden>
-        <path d={d} className="i-spring" />
+        <path d={d} className="i-spring" style={tint ? { stroke: tint } : undefined} />
         <circle cx={x0} cy="12" r="3" className="i-steel" />
         <circle cx={x0 + w} cy="12" r="3" className="i-steel" />
       </svg>
@@ -162,7 +181,7 @@ export function Icon({ code }: { code: string }) {
     const [x1, y1, x2, y2] = [24 - dx, 12 + dy, 24 + dx, 12 - dy];
     return (
       <svg viewBox="0 0 48 24" aria-hidden>
-        <path d={`M${x1} ${y1} L${x2} ${y2}`} className="i-cable" />
+        <path d={`M${x1} ${y1} L${x2} ${y2}`} className="i-cable" style={tint ? { stroke: tint } : undefined} />
         <rect x={x1 - 2.5} y={y1 - 2.5} width="5" height="5" className="i-cap" transform={`rotate(45 ${x1} ${y1})`} />
         <rect x={x2 - 2.5} y={y2 - 2.5} width="5" height="5" className="i-cap" transform={`rotate(45 ${x2} ${y2})`} />
       </svg>
@@ -178,7 +197,7 @@ export function Icon({ code }: { code: string }) {
     const pts = p.outline.map(([x, y]) => `${24 + (x - (Math.min(...xs) + w / 2)) * k},${12 - (y - (Math.min(...ys) + h / 2)) * k}`).join(" ");
     return (
       <svg viewBox="0 0 48 24" aria-hidden>
-        <polygon points={pts} className="i-user-plate" />
+        <polygon points={pts} className="i-user-plate" style={tint ? { fill: tint, stroke: tint } : undefined} />
       </svg>
     );
   }
@@ -224,6 +243,7 @@ function usePalette() {
   const inventory = useApp((s) => s.inventory);
   const tool = useApp((s) => s.tool);
   const adjustable = useApp((s) => s.adjustable);
+  useApp((s) => s.colorRev); // símbolos na cor das peças criadas (S5)
   const used = usage(model);
   const avail = (code: string) => stockCodes(code).reduce((n, c) => n + available(catalog, inventory, c), 0);
   const usedOf = (code: string) => stockCodes(code).reduce((n, c) => n + (used[c] ?? 0), 0);
@@ -358,6 +378,97 @@ function pieceHandlers(code: string, armed: boolean, empty: boolean, viaDrag: bo
   };
 }
 
+const hexOf = (rgb: number[]) => `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
+const rgbOf = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+/**
+ * Cor da peça criada (2.x, S5): com a peça escolhida na paleta, a bolinha "Cor" abre uma mini-paleta com R, G e B,
+ * o código (#rrggbb) e as cores usadas por último. A cor vale para todas as peças com esse código e vai no arquivo.
+ */
+function PieceColor({ code }: { code: string }) {
+  useApp((s) => s.colorRev);
+  const color = catalog.pieces[code]?.color ?? KIT_X_COLOR;
+  const [open, setOpen] = useState(false);
+  const [recent, setRecent] = useState<string[]>(readRecentColors);
+  const [text, setText] = useState(color);
+  const start = useRef(color);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => setText(color), [color]);
+  const apply = (hex: string) => useApp.getState().setPieceColor(code, hex);
+  const keep = (hex = catalog.pieces[code]?.color ?? KIT_X_COLOR) => setRecent(pushRecentColor(hex));
+  const close = () => {
+    setOpen(false);
+    const now = catalog.pieces[code]?.color ?? KIT_X_COLOR;
+    if (now !== start.current) {
+      keep(now);
+      useApp.setState({ hint: `${code}: cor ${now.toUpperCase()} (vale para todas as ${code} da montagem).` });
+    }
+  };
+  useEffect(() => {
+    if (!open) return;
+    const out = (e: PointerEvent) => !box.current?.contains(e.target as Node) && close();
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && (e.stopPropagation(), close());
+    document.addEventListener("pointerdown", out, true);
+    window.addEventListener("keydown", esc, true);
+    return () => {
+      document.removeEventListener("pointerdown", out, true);
+      window.removeEventListener("keydown", esc, true);
+    };
+  });
+  const rgb = rgbOf(color);
+  return (
+    <div className="piece-color" ref={box}>
+      <button
+        className="color-swatch"
+        style={{ background: color }}
+        aria-expanded={open}
+        title="Cor desta peça criada (R, G, B e cores recentes)"
+        onClick={() => (open ? close() : ((start.current = color), setRecent(readRecentColors()), setOpen(true)))}
+      />
+      <span className="piece-color-label">Cor</span>
+      {open && (
+        <div className="color-pop" role="dialog" aria-label={`Cor da ${code}`}>
+          {(["R", "G", "B"] as const).map((ch, i) => (
+            <label key={ch} className="color-chan">
+              <span>{ch}</span>
+              <input
+                type="range" min={0} max={255} value={rgb[i]}
+                style={{ accentColor: hexOf(rgb.map((_, j) => (j === i ? 255 : 0))) }}
+                onChange={(e) => apply(hexOf(rgb.map((v, j) => (j === i ? Number(e.target.value) : v))))}
+              />
+              <b>{rgb[i]}</b>
+            </label>
+          ))}
+          <div className="color-hex">
+            <input
+              value={text}
+              maxLength={7}
+              spellCheck={false}
+              aria-label="Código da cor"
+              onChange={(e) => {
+                const v = e.target.value.trim();
+                setText(v);
+                const h = v.startsWith("#") ? v : `#${v}`;
+                if (/^#[0-9a-fA-F]{6}$/.test(h)) apply(h);
+              }}
+            />
+            <input type="color" value={color} title="Mais cores" aria-label="Mais cores" onChange={(e) => apply(e.target.value)} />
+            <button className="color-reset" title="Volta ao preto do Kit X" onClick={() => apply(KIT_X_COLOR)}>Preto</button>
+          </div>
+          {recent.length > 0 && (
+            <div className="color-recent">
+              <span>Recentes</span>
+              {recent.map((c) => (
+                <button key={c} className={`color-swatch small${c === color ? " on" : ""}`} style={{ background: c }} title={c.toUpperCase()} aria-label={`Cor ${c.toUpperCase()}`} onClick={() => apply(c)} />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export const Chevrons = ({ dir }: { dir: "left" | "right" }) => (
   <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     {dir === "left" ? <path d="M8.5 4 4.5 8l4 4M12.5 4l-4 4 4 4" /> : <path d="M7.5 4l4 4-4 4M3.5 4l4 4-4 4" />}
@@ -379,7 +490,7 @@ export function Palette({ hidden = false }: { hidden?: boolean }) {
           {g.codes.map((code) => {
             if (code === LIGHT_BALL) return <LightBalls key={code} />;
             const { total, left, armed, empty, unit } = info(code);
-            return (
+            const row = (
               <button
                 key={code}
                 className={`piece${armed ? " armed" : ""}${empty ? " empty" : ""}`}
@@ -410,6 +521,14 @@ export function Palette({ hidden = false }: { hidden?: boolean }) {
                   </span>
                 )}
               </button>
+            );
+            return armed && catalog.pieces[code]?.origin === "user" ? (
+              <div key={code}>
+                {row}
+                <PieceColor code={code} />
+              </div>
+            ) : (
+              row
             );
           })}
         </section>

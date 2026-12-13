@@ -74,6 +74,13 @@ export const useApp = create<State>((set, get) => ({
     set({ history: push(s.history, r.model), ghost: null, hint: r.to === LIGHT_BALL ? "Esfera trocada por ligação super leve (LC)." : "Ligação super leve trocada de volta pela esfera C." });
   },
   applyModel: (model, hint) => set((s) => ({ history: push(s.history, model), hint })),
+  colorRev: 0,
+  setPieceColor: (code, hex) => {
+    const p = catalog.pieces[code];
+    if (p?.origin !== "user" || !/^#[0-9a-fA-F]{6}$/.test(hex) || p.color?.toLowerCase() === hex.toLowerCase()) return;
+    catalog.pieces[code] = { ...p, color: hex.toLowerCase() };
+    set((s) => ({ colorRev: s.colorRev + 1 }));
+  },
   toggleSelectedBalls: () => {
     const s = get();
     const model = s.history.present;
@@ -642,7 +649,7 @@ export const useApp = create<State>((set, get) => ({
 
 // Salvamento automático no navegador (conveniência; o arquivo .mola é o que vale).
 useApp.subscribe((s, prev) => {
-  if (s.history === prev.history && s.inventory === prev.inventory && s.name === prev.name && s.sheet === prev.sheet) return;
+  if (s.history === prev.history && s.inventory === prev.inventory && s.name === prev.name && s.sheet === prev.sheet && s.colorRev === prev.colorRev) return;
   try {
     const text = s.serialize(false);
     localStorage.setItem(STORAGE_KEY, text);

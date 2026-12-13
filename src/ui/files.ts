@@ -267,7 +267,7 @@ export function initFiles(): void {
     /* sem armazenamento */
   }
   useApp.subscribe((s, prev) => {
-    if (s.history !== prev.history || s.inventory !== prev.inventory || s.name !== prev.name || s.sheet !== prev.sheet) {
+    if (s.history !== prev.history || s.inventory !== prev.inventory || s.name !== prev.name || s.sheet !== prev.sheet || s.colorRev !== prev.colorRev) {
       if (!s.dirty) useApp.setState({ dirty: true });
     }
     if (s.fileName !== prev.fileName || s.dirty !== prev.dirty) {

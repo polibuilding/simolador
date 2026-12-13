@@ -1205,3 +1205,26 @@ dl { margin: 0 0 16px; }
 :where(:root[data-theme="dark"]) button { background-color: var(--surface); color: var(--ink); border: 1px solid var(--rule-strong); }
 :where(:root[data-theme="dark"]) button:disabled { color: var(--muted); }
 :root[data-theme="dark"] .sheet-paper { box-shadow: 0 0 0 1px #000, 0 10px 30px rgba(0, 0, 0, 0.5); }
+
+/* ---------- cor das peças criadas (2.x, S5) ---------- */
+.piece-color { position: relative; display: flex; align-items: center; gap: 8px; margin: -2px 0 6px 66px; font-size: 12px; color: var(--graphite); }
+.color-swatch { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--rule-strong); padding: 0; cursor: pointer; box-shadow: 0 0 0 2px var(--surface) inset; }
+.color-swatch:hover, .color-swatch[aria-expanded="true"] { border-color: var(--ink); }
+.color-swatch.small { width: 16px; height: 16px; }
+.color-swatch.on { border-color: var(--ink); box-shadow: 0 0 0 2px var(--surface) inset, 0 0 0 1px var(--ink); }
+.color-pop {
+  position: absolute; left: -66px; top: 24px; z-index: 30; width: 186px;
+  background: var(--surface); border: 1px solid var(--rule-strong); border-radius: 6px; padding: 10px;
+  box-shadow: 0 8px 24px rgba(var(--shadow-rgb), 0.18); display: grid; gap: 6px;
+}
+.color-chan { display: grid; grid-template-columns: 12px 1fr 26px; align-items: center; gap: 6px; }
+.color-chan span { font-weight: 700; color: var(--ink); }
+.color-chan b { text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; }
+.color-chan input { width: 100%; margin: 0; }
+.color-hex { display: flex; gap: 6px; align-items: center; margin-top: 2px; }
+.color-hex input:first-child { width: 76px; font: inherit; font-size: 12px; padding: 3px 6px; border: 1px solid var(--rule-strong); border-radius: 4px; background: var(--panel); color: var(--ink); }
+.color-hex input[type="color"] { width: 26px; height: 24px; padding: 0; border: 1px solid var(--rule-strong); border-radius: 4px; background: none; cursor: pointer; }
+.color-reset { font: inherit; font-size: 12px; padding: 3px 8px; border: 1px solid var(--rule-strong); border-radius: 4px; background: var(--panel); color: var(--ink); cursor: pointer; }
+.color-reset:hover { border-color: var(--ink); }
+.color-recent { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; border-top: 1px solid var(--rule); padding-top: 7px; }
+.color-recent span { width: 100%; font-size: 11px; color: var(--graphite); }

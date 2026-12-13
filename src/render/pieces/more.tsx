@@ -56,7 +56,7 @@ export function sagCurve(a: THREE.Vector3, b: THREE.Vector3, nominal: number, in
   return pts;
 }
 
-export function Cable({ a, b, look = "normal", nominal, ...p }: { a: THREE.Vector3; b: THREE.Vector3; look?: Look; nominal?: number } & Pickable) {
+export function Cable({ a, b, look = "normal", nominal, color, ...p }: { a: THREE.Vector3; b: THREE.Vector3; look?: Look; nominal?: number; color?: string } & Pickable) {
   const term = s.diagonal_terminal_mm;
   const r = Math.max(0.5, s.cabo_diametro_mm / 2);
   const { mid, quat, len } = useMemo(() => {
@@ -67,7 +67,8 @@ export function Cable({ a, b, look = "normal", nominal, ...p }: { a: THREE.Vecto
       len: dir.length(),
     };
   }, [a, b]);
-  const cable = useMaterial(look, DARK ? "#b4bcc1" : "#3b4146", 0.6, 0.4);
+  // tirante criado (2.x): a cor dele (S5); preto, o padrão do Kit X, segue com a cor do cabo para não sumir no escuro
+  const cable = useMaterial(look, color && color !== "#000000" ? color : DARK ? "#b4bcc1" : "#3b4146", 0.6, 0.4);
   const cap = useMaterial(look, COLORS.cap, 0.8, 0.3);
   const hit = useMemo(() => new THREE.MeshBasicMaterial({ visible: false }), []);
   const inner = len - 2 * (SPHERE_R + term);

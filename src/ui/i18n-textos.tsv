@@ -745,3 +745,13 @@ Na ligação de base, a {1} precisa de uma mola saindo da GC.	On the ground conn
 A RC na base fica no plano da mola, de um lado dela.	The base RC sits in the plane of the bar, on one side of it.	La RC en la base queda en el plano de la barra, a un lado de ella.
 A RC90 na base precisa do pilar a 90° da chapa (em pé).	The base RC90 needs the column at 90° to the base plate (upright).	La RC90 en la base necesita el pilar a 90° de la placa base (vertical).
 A {1} é de {2}°; a mola faz {3}° com a chapa desse lado.	The {1} is {2}°; the bar makes {3}° with the base plate on that side.	La {1} es de {2}°; la barra forma {3}° con la placa base de ese lado.
+Cor	Color	Color
+Recentes	Recent	Recientes
+Preto	Black	Negro
+Mais cores	More colors	Más colores
+Código da cor	Color code	Código del color
+Volta ao preto do Kit X	Back to the Kit X black	Vuelve al negro del Kit X
+Cor desta peça criada (R, G, B e cores recentes)	Color of this created piece (R, G, B and recent colors)	Color de esta pieza creada (R, G, B y colores recientes)
+Cor da {1}	Color of the {1}	Color de la {1}
+Cor {1}	Color {1}	Color {1}
+{1}: cor {2} (vale para todas as {3} da montagem).	{1}: color {2} (applies to every {3} in the model).	{1}: color {2} (vale para todas las {3} del montaje).

@@ -2,6 +2,7 @@
 // referências do Tab. Tudo indexado pela identidade do modelo: muda o modelo, recalcula.
 import { catalog } from "../core/catalog";
 import { plateFaces } from "../core/adjustPlate";
+import { ADJ_PLATE, ADJ_RC } from "../core/adjustable";
 import { rcSpots, type RcSpot } from "../core/adjustRc";
 import { alignStops, connectReach, locusCirclePoint, locusSpherePoint, locusStatus, nearestOnRing, nodeMoveOptions, sphereMeridianLimits, sphereRings, type LinkMode, type LocusCircle, type LocusStatus, type NodeMove, type NodeMoveSet } from "../core/edit";
 import { type GlobalMove } from "../core/globalMove";
@@ -10,7 +11,7 @@ import { type Clip, type PasteResult } from "../core/clipboard";
 import { dot, findNodeAt, len, sub, type Model, type Vec3 } from "../core/model";
 import { ropeRefs, type RopeRef } from "../core/rope";
 import { allCandidates, anchorPos, barTriangleGuides, markerPos, supportGuides, type BarGuide, type Candidate, type SupportGuide } from "../core/snapping";
-import { globalOf, useApp, type Tool } from "../ui/store";
+import { globalOf, inclineOn, useApp, type Tool } from "../ui/store";
 
 export const SPOT_PX = 46;
 export const CLICK_PX = 5;
@@ -262,6 +263,18 @@ export function plateSpotsFor(model: Model, inv: ReturnType<typeof useApp.getSta
   faceCache.set(model, { inv, faces });
   return faces;
 }
+/**
+ * Pontos verdes do Kit X (2.0.0-beta.10): com a PX ou a RCX na mão, todos os vãos/cantos livres; com uma placa ou RC
+ * criada na mão (P4-2, RC60…), só os que têm o mesmo formato ou o mesmo ângulo dela.
+ */
+export function kitXSpotsFor(model: Model, inv: ReturnType<typeof useApp.getState>["inventory"], code: string): { at: Vec3; big: boolean }[] {
+  if (code === ADJ_PLATE) return plateSpotsFor(model, inv).map((f) => ({ at: f.at, big: true }));
+  if (code === ADJ_RC) return rcSpotsFor(model, inv).map((s) => ({ at: s.at, big: false }));
+  const piece = catalog.pieces[code];
+  if (piece?.origin !== "user" || (piece.type !== "plate" && piece.type !== "connector")) return [];
+  return candidatesFor(model, code, inv, inclineOn(useApp.getState())).cands.filter((c) => c.check.ok).map((c) => ({ at: markerPos(model, c), big: c.kind === "plate" }));
+}
+
 const rcCache = new WeakMap<Model, { inv: unknown; spots: RcSpot[] }>();
 /** Cantos livres onde cabe uma RC (entre molas ou na base). */
 export function rcSpotsFor(model: Model, inv: ReturnType<typeof useApp.getState>["inventory"]) {
