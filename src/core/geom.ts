@@ -47,22 +47,45 @@ export function pointSegDist(p: Vec3, a: Vec3, b: Vec3): number {
 }
 
 /** Contorno da RC90 (polígono plano, em módulos), igual ao desenho 3D. */
+/**
+ * Referencial da RC entre as molas d0 e d1 (qualquer ângulo): u na 1ª mola, w perpendicular a ela no plano das duas,
+ * para o lado da 2ª; cos e sin do ângulo entre as molas.
+ */
+export function rcFrame(d0: Vec3, d1: Vec3): { u: Vec3; w: Vec3; cos: number; sin: number } {
+  const u = norm(d0);
+  const v = norm(d1);
+  const cos = Math.max(-1, Math.min(1, dot(u, v)));
+  const p = sub(v, scale(u, cos));
+  const w = len(p) < 1e-9 ? norm(cross(u, Math.abs(u[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])) : norm(p);
+  return { u, w, cos, sin: Math.sqrt(Math.max(0, 1 - cos * cos)) };
+}
+
+/**
+ * Contorno da RC no plano das duas molas, em mm, no referencial de `rcFrame`: do raio da esfera até `leg` além dele,
+ * afastado `a` (raio da mola) de cada mola. A 90° é o trapézio da RC90 de sempre; em outro ângulo, a mesma peça aberta
+ * ou fechada (RC ajustável da 2.x).
+ */
+export function rcPoints2(R: number, a: number, leg: number, cos: number, sin: number): [number, number][] {
+  const r0 = R * 0.8;
+  const r1 = R + leg;
+  return [[r0, a], [r1, a], [r1 * cos + a * sin, r1 * sin - a * cos], [r0 * cos + a * sin, r0 * sin - a * cos]];
+}
+
 export function rc90Outline(cat: Catalog, at: Vec3, dirs: Vec3[], base?: boolean): Vec3[] {
   const s = cat.settings;
   const M = s.modulo_mm;
   const R = s.esfera_diametro_mm / 2;
   const a = s.barra_diametro_mm / 2;
   const leg = s.rc90_cateto_mm;
-  const u = base ? dirs[1] : dirs[0];
-  const v = base ? dirs[0] ?? UP : dirs[1];
-  let pts: [number, number][];
   if (base) {
+    const u = dirs[1];
+    const v = dirs[0] ?? UP;
     const top = s.gc_altura_mm - s.gc_centro_esfera_mm;
-    pts = [[a, top], [a + leg, top], [a, top + leg]];
-  } else {
-    pts = [[R * 0.8, a], [R + leg, a], [a, R + leg], [a, R * 0.8]];
+    const pts: [number, number][] = [[a, top], [a + leg, top], [a, top + leg]];
+    return pts.map(([x, y]) => add(at, add(scale(u, x / M), scale(v, y / M))));
   }
-  return pts.map(([x, y]) => add(at, add(scale(u, x / M), scale(v, y / M))));
+  const f = rcFrame(dirs[0], dirs[1]);
+  return rcPoints2(R, a, leg, f.cos, f.sin).map(([x, y]) => add(at, add(scale(f.u, x / M), scale(f.w, y / M))));
 }
 
 /** Encolhe o polígono rumo ao centro (`by` em módulos): encostar não é cruzar. */

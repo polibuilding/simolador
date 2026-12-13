@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import * as THREE from "three";
 import { catalog } from "../../core/catalog";
 import { continuousOutline, continuousSize } from "../../core/shapes";
-import { insetPolygon2, isRectangle, polyTo2D } from "../../core/geom";
+import { insetPolygon2, isRectangle, polyTo2D, rcFrame, rcPoints2 } from "../../core/geom";
 import type { Vec3 } from "../../core/model";
 import { COLORS } from "../units";
 import { resolvedTheme } from "../../ui/prefs";
@@ -294,27 +294,21 @@ function extruded(points: [number, number][], depth: number) {
 }
 
 export function RigidConnector({
-  at, dirs, base, look = "normal", ...p
-}: { at: THREE.Vector3; dirs: Vec3[]; base?: boolean; look?: Look } & Pickable) {
+  at, dirs, base, color, look = "normal", ...p
+}: { at: THREE.Vector3; dirs: Vec3[]; base?: boolean; color?: string; look?: Look } & Pickable) {
   const leg = s.rc90_cateto_mm;
   const t = s.rc90_espessura_mm;
   const { matrix, geom } = useMemo(() => {
-    // base: x = lado da GC, y = para cima; normal: x = dirs[0], y = dirs[1]
-    const u = v3(base ? dirs[1] : dirs[0]);
-    const v = v3(base ? dirs[0] : dirs[1]);
+    // base: x = lado da GC, y = para cima; entre molas: x = dirs[0], y = perpendicular no plano das duas (qualquer ângulo)
     const a = BAR_R;
-    let pts: [number, number][];
     if (base) {
       const top = s.gc_altura_mm - s.gc_centro_esfera_mm; // topo da GC em relação ao centro da esfera
-      pts = [[a, top], [a + leg, top], [a, top + leg]];
-    } else {
-      const r0 = SPHERE_R * 0.8;
-      const r1 = SPHERE_R + leg;
-      pts = [[r0, a], [r1, a], [a, r1], [a, r0]];
+      return { matrix: basis(at, v3(dirs[1]), v3(dirs[0])), geom: extruded([[a, top], [a + leg, top], [a, top + leg]], t) };
     }
-    return { matrix: basis(at, u, v), geom: extruded(pts, t) };
+    const f = rcFrame(dirs[0], dirs[1]);
+    return { matrix: basis(at, v3(f.u), v3(f.w)), geom: extruded(rcPoints2(SPHERE_R, a, leg, f.cos, f.sin), t) };
   }, [at, dirs, base, leg, t]);
-  const mat = useMaterial(look, "#cfd3d6", 0.05, 0.5);
+  const mat = useMaterial(look, color ?? "#cfd3d6", 0.05, 0.5);
   return <mesh geometry={geom} material={mat} matrix={matrix} matrixAutoUpdate={false} castShadow {...pickProps(p)} />;
 }
 

@@ -5,7 +5,7 @@ import { GizmoViewcube as ViewCubeRaw } from "./gizmo/ViewCube";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { catalog } from "../core/catalog";
-import { boardsOf, componentOf, type Model, type Vec3 } from "../core/model";
+import { boardsOf, componentOf, isRigidConn, type Model, type Vec3 } from "../core/model";
 import { markerPos, type Candidate } from "../core/snapping";
 import { boardCorners } from "../core/boards";
 import { barGuidesFor, candidatesFor, globalFor, guidesFor, locusStatusFor, nodeOptionsFor, pathFor, Placement, reachFor, ropeRefsFor } from "../interaction/Placement";
@@ -102,8 +102,8 @@ function ModelGroup({
         <PlateMesh key={p.id} corners={p.corners.map((c) => pos[c])} code={p.code} look={lookOf(p.id)} {...handlers("plate", p.id)} />
       ))}
       {Object.values(model.connectors).map((c) =>
-        c.code === "RC90" ? (
-          <RigidConnector key={c.id} at={pos[c.node]} dirs={c.dirs} base={c.base} look={lookOf(c.id)} {...handlers("connector", c.id)} />
+        isRigidConn(c.code) ? (
+          <RigidConnector key={c.id} at={pos[c.node]} dirs={c.dirs} base={c.base} color={catalog.pieces[c.code]?.origin === "user" ? "#2b2f33" : undefined} look={lookOf(c.id)} {...handlers("connector", c.id)} />
         ) : (
           <ContinuousConnector key={c.id} at={pos[c.node]} axis={c.dirs[0]} side={c.side} code={c.code} look={lookOf(c.id)} {...handlers("connector", c.id)} />
         ),
@@ -448,6 +448,25 @@ function LinkMark() {
       <sphereGeometry args={[12, 24, 16]} />
       <meshBasicMaterial color={COLORS.select} transparent opacity={0.35} depthWrite={false} />
     </mesh>
+  );
+}
+
+/** Placa ajustável começada (2.x): halo nas esferas do contorno e a linha que as une, na ordem dos cliques. */
+function PlateMarks() {
+  const ids = useApp((s) => s.plateFrom);
+  const model = useApp((s) => workingModel(s));
+  const pts = ids.map((id) => model.nodes[id]?.pos).filter((p): p is Vec3 => !!p);
+  if (!pts.length) return null;
+  return (
+    <group raycast={() => null}>
+      {pts.map((p, i) => (
+        <mesh key={i} position={toWorld(p)} renderOrder={5}>
+          <sphereGeometry args={[i === 0 ? 13 : 11, 20, 14]} />
+          <meshBasicMaterial color={COLORS.select} transparent opacity={i === 0 ? 0.45 : 0.3} depthWrite={false} />
+        </mesh>
+      ))}
+      {pts.length > 1 && <Line points={pts.map((p) => toWorld(p))} color={COLORS.select} lineWidth={2} dashed dashSize={5} gapSize={3} depthTest={false} />}
+    </group>
   );
 }
 
@@ -934,6 +953,7 @@ export function Scene() {
       <GhostView />
       <Markers />
       <LinkMark />
+      <PlateMarks />
       <RopeMarks />
       <ScopeMark />
       <TurningJoints />

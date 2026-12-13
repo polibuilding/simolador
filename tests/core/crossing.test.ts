@@ -51,7 +51,7 @@ describe("cruzamentos", () => {
     } as unknown as Model["connectors"]);
     const d1: [number, number, number] = [Math.SQRT1_2, Math.SQRT1_2, 0];
     const d2: [number, number, number] = [-Math.SQRT1_2, Math.SQRT1_2, 0];
-    expect(validateConnector(catalog, inv, m3, { code: "RC90", node: "o", dirs: [d1, d2] }).errors).toContain("Essa RC90 cruzaria outra RC90.");
+    expect(validateConnector(catalog, inv, m3, { code: "RC90", node: "o", dirs: [d1, d2] }).errors).toContain("Essa RC90 cruzaria outra ligação rígida.");
   });
 
   it("os exemplos continuam válidos", () => {

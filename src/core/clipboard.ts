@@ -5,7 +5,7 @@ import type { Catalog } from "./catalog";
 import type { Sel } from "./edit";
 import { available, usage, type InventoryConfig } from "./inventory";
 import {
-  type Connector, type Member, type Model, type NodeKind, type Vec3, add, canonicalDir, chainOf, findNodeAt, membersAt, plateKey, prune, rotY, round4, samePos, sub,
+  type Connector, type Member, type Model, type NodeKind, type Vec3, add, canonicalDir, chainOf, findNodeAt, membersAt, plateKey, prune, rotY, round4, samePos, sub, isRigidConn
 } from "./model";
 import { validateConnector, validateMember, validateMovedModel, validatePlate, validateRope, validateSupport, type Check, type PlateGeom } from "./rules";
 
@@ -81,7 +81,7 @@ export function transformClip(clip: Clip, turns: number, mirrorX: boolean, mirro
     nodes: clip.nodes.map((n) => ({ ...n, rel: round4(f(n.rel)) })),
     connectors: clip.connectors.map((c) => ({
       ...c,
-      dirs: c.code === "RC90" ? c.dirs.map(f) : c.dirs.map((d) => canonicalDir(f(d))),
+      dirs: isRigidConn(c.code) ? c.dirs.map(f) : c.dirs.map((d) => canonicalDir(f(d))),
       side: c.side && f(c.side),
     })),
     size: turns % 2 ? [clip.size[2], clip.size[1], clip.size[0]] : clip.size,

@@ -78,6 +78,15 @@ function useShortcuts() {
       }
       if (e.key === "Escape" && st.helpOpen) {
         st.setHelpOpen(false);
+      } else if (e.key === "Escape" && st.rcFrom) {
+        useApp.setState({ rcFrom: null, hint: "RC cancelada." });
+      } else if (e.key === "Escape" && st.plateFrom.length) {
+        // placa ajustável começada: o primeiro Esc só desfaz o contorno
+        useApp.setState({ plateFrom: [], hint: "Contorno da placa cancelado." });
+      } else if (e.key === "Backspace" && st.plateFrom.length && !st.selection && !st.multi.length) {
+        // tira a última esfera do contorno
+        e.preventDefault();
+        useApp.setState({ plateFrom: st.plateFrom.slice(0, -1) });
       } else if (e.key === "Escape" && (st.linkFrom || st.ropeBall)) {
         // primeiro Esc: só cancela a ligação começada
         useApp.setState({ linkFrom: null, ropeBall: null, hint: "Ligação cancelada." });

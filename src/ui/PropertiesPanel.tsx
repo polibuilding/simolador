@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { pieceMobility, structureMobility, type MoveRef } from "../core/globalMove";
+import { pieceMobility, type MoveRef } from "../core/globalMove";
 import { catalog } from "../core/catalog";
 import { available, usage, structureMass } from "../core/inventory";
-import { boardsOf, componentOf, DISP_AXIS, len, nodeCode, sub, toDisp, type Model, type Vec3 } from "../core/model";
+import { boardsOf, componentOf, DISP_AXIS, isRigidConn, len, nodeCode, sub, toDisp, type Model, type Vec3 } from "../core/model";
 import { LIGHT_BALL } from "../core/lightBalls";
 import { barPair, completePolygon, gcPair, setBarAngle, setGcPair } from "../core/pairs";
 import { boardCenter, boardName, boardSelection, boardSize, boardsGap } from "../core/boards";
@@ -397,9 +397,10 @@ function Selected() {
         <dl>
           <Row k="Na esfera" v={posText(model.nodes[c.node].pos)} />
           <Row
-            k={c.code === "RC90" ? "Canto" : "Par contínuo"}
-            v={c.code === "RC90" ? (c.base ? "entre a GC e o pilar" : `${AXIS_NAME(c.dirs[0])} com ${AXIS_NAME(c.dirs[1])}`) : `molas no eixo ${AXIS_NAME(c.dirs[0])}${c.side ? `, lado ${SIDE_NAME(c.side)}` : ""} (R troca o lado)`}
+            k={isRigidConn(c.code) ? "Canto" : "Par contínuo"}
+            v={isRigidConn(c.code) ? (c.base ? "entre a GC e o pilar" : `${AXIS_NAME(c.dirs[0])} com ${AXIS_NAME(c.dirs[1])}`) : `molas no eixo ${AXIS_NAME(c.dirs[0])}${c.side ? `, lado ${SIDE_NAME(c.side)}` : ""} (R troca o lado)`}
           />
+          {p?.origin === "user" && <Row k="Ângulo" v={`${String(p.geometry?.angleDeg ?? "").replace(".", ",")}° · fabricar`} />}
         </dl>
       </Section>
       <Section title="Ligações">
@@ -567,7 +568,6 @@ function Summary() {
         </tbody>
       </table>
       <RopeSummary />
-      <Stability />
     </>
   );
 }
@@ -862,34 +862,6 @@ export function SelectionTag() {
   );
 }
 
-
-/** Graus de liberdade da estrutura (estudo de rigidez): esferas = rótulas; RC90, CC, CC90 e placas travam. */
-function Stability() {
-  const model = useModel();
-  const parts = useMemo(() => {
-    try {
-      return structureMobility(catalog, model);
-    } catch {
-      return null;
-    }
-  }, [model]);
-  if (!parts) return null;
-  const fixed = parts.filter((p) => p.supports > 0);
-  const loose = parts.filter((p) => !p.supports).length;
-  const dof = fixed.reduce((s, p) => s + p.dof, 0);
-  return (
-    <Section title="Estabilidade">
-      <dl>
-        <Row k="Graus de liberdade" v={!fixed.length ? "—" : dof === 0 ? "0: rígida (as ligações travam tudo)" : `${dof}: mecanismo`} />
-        {fixed.length > 1 && (
-          <Row k="Por parte (as GC separam)" v={fixed.map((p) => `${p.dof}`).join(" · ")} />
-        )}
-        {loose > 0 && <Row k="Soltas (sem GC)" v={`${loose} ${loose === 1 ? "parte" : "partes"}`} />}
-      </dl>
-      <p className="stab-note">Esferas giram livres; RC90, CC/CC90 e placas travam ângulos; diagonais e cabos seguram só um sentido (não entram na conta). Duplo clique numa peça mostra como ela pode mexer.</p>
-    </Section>
-  );
-}
 
 /** "travada", "1 grau de liberdade (caminho)" ou "livre, N graus" para a peça selecionada. */
 function MobilityRow({ refx }: { refx: MoveRef }) {

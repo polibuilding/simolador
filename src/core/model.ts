@@ -217,14 +217,20 @@ export function addConnector(model: Model, c: Omit<Connector, "id">): { model: M
   return { id, model: { ...model, nextId: model.nextId + 1, connectors: { ...model.connectors, [id]: { ...c, id } } } };
 }
 
-const isBar = (code: string) => /^B\d+$/.test(code);
+const isBar = (code: string) => /^B\d+(\.\d+)?$/.test(code);
+
+/**
+ * Ligação rígida entre duas molas: a RC90 do kit ou uma RC de qualquer ângulo criada na 2.x (RC45.2, X2). As duas
+ * seguram o ângulo no plano delas (L10); as direções guardadas apontam do nó para cada mola (não são eixos).
+ */
+export const isRigidConn = (code: string) => /^RC\d+(\.\d+)?$/.test(code);
 
 /** A ligação ainda tem as peças de que depende? */
 export function connectorSupported(model: Model, c: Connector): boolean {
   const n = model.nodes[c.node];
   if (!n) return false;
   const barAlong = (d: Vec3) => !!memberAlong(model, c.node, d, (m) => isBar(m.code));
-  if (c.code === "RC90") {
+  if (isRigidConn(c.code)) {
     if (c.base) return n.kind === "support" && barAlong(UP);
     return c.dirs.every(barAlong);
   }
@@ -410,7 +416,7 @@ export function rotateNodes(model: Model, ids: Set<string>, pivot: Vec3, rad: nu
     if (!ids.has(c.node)) continue;
     connectors[c.id] = {
       ...c,
-      dirs: c.dirs.map((d) => (c.code === "RC90" ? rotDir(d, rad) : canonicalDir(rotDir(d, rad)))),
+      dirs: c.dirs.map((d) => (isRigidConn(c.code) ? rotDir(d, rad) : canonicalDir(rotDir(d, rad)))),
       ...(c.side ? { side: rotDir(c.side, rad) } : {}),
     };
   }
@@ -432,7 +438,7 @@ export function transformNodes(model: Model, ids: Set<string>, pivot: Vec3, turn
       dirs: c.dirs.map((d) => {
         const r = rotY(d, turns);
         // eixos das CC ficam sempre positivos
-        return c.code === "RC90" ? r : canonicalDir(r);
+        return isRigidConn(c.code) ? r : canonicalDir(r);
       }),
       ...(c.side ? { side: rotY(c.side, turns) } : {}),
     };

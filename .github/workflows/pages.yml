@@ -39,6 +39,11 @@ jobs:
         env:
           SIMOLADOR_CANAL: beta
           SIMOLADOR_BASE: /simolador/beta/
+      - name: Testes de interface (BETA)
+        run: npx playwright install --with-deps chromium && npm run e2e
+        env:
+          SIMOLADOR_BASE: /simolador/beta/
+          E2E_CANAL: beta
       # ---- oficial: o commit de .github/oficial.txt ----
       - name: Qual é a oficial
         id: oficial

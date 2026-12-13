@@ -4,10 +4,10 @@ import { available, usage } from "../core/inventory";
 import { ropePlan, ropeSpec, STIFF_TOOL } from "../core/rope";
 import { withUserPieces } from "../core/userPieces";
 import { LIGHT_BALL, lightBallCount, lightBallPacks } from "../core/lightBalls";
-import { ADJ_BAR, ADJ_TIE, adjustableNeeds, isAdjustTool } from "../core/adjustable";
+import { ADJ_BAR, ADJ_PLATE, ADJ_RC, ADJ_TIE, adjustableNeeds, isKitXTool } from "../core/adjustable";
 
 /** peças que se colocam clicando na cena (sem arrastar da paleta) */
-const TWO_CLICKS = new Set(["CABLE", STIFF_TOOL, LIGHT_BALL, ADJ_BAR, ADJ_TIE]);
+const TWO_CLICKS = new Set(["CABLE", STIFF_TOOL, LIGHT_BALL, ADJ_BAR, ADJ_TIE, ADJ_PLATE, ADJ_RC]);
 import { useApp, useModel } from "./store";
 
 export const GROUPS: { title: string; codes: string[] }[] = [
@@ -28,6 +28,8 @@ export const paletteName = (code: string) =>
   code === STIFF_TOOL ? "Enrijecedor (B6 ou B12)"
   : code === ADJ_BAR ? "Barra ajustável (qualquer comprimento entre duas esferas)"
   : code === ADJ_TIE ? "Tirante ajustável (qualquer comprimento entre duas esferas)"
+  : code === ADJ_PLATE ? "Placa ajustável (de 3 ou mais lados, nas esferas do contorno)"
+  : code === ADJ_RC ? "RC ajustável (no ângulo de duas molas de uma esfera)"
   : catalog.pieces[code]?.name ?? code;
 
 export function Icon({ code }: { code: string }) {
@@ -47,6 +49,28 @@ export function Icon({ code }: { code: string }) {
       <svg viewBox="0 0 48 24" aria-hidden>
         <path d={code === ADJ_BAR ? d : "M8 17 L40 7"} className="i-adjust" />
         <path d="M5 19.5 H43" className="i-adjust-arrow" />
+      </svg>
+    );
+  }
+  if (code === ADJ_PLATE) {
+    // pentágono preto
+    const pts = Array.from({ length: 5 }, (_, i) => {
+      const t = -Math.PI / 2 + (2 * Math.PI * i) / 5;
+      return `${24 + 9.5 * Math.cos(t)},${12.6 + 9.5 * Math.sin(t)}`;
+    }).join(" ");
+    return (
+      <svg viewBox="0 0 48 24" aria-hidden>
+        <polygon points={pts} className="i-adjust-plate" />
+      </svg>
+    );
+  }
+  if (code === ADJ_RC) {
+    // duas molas num ângulo qualquer com a cunha preta entre elas
+    return (
+      <svg viewBox="0 0 48 24" aria-hidden>
+        <path d="M13 19 L41 19 M13 19 L33 4" className="i-adjust" />
+        <path d="M17 19 L27 19 L23.2 11.6 Z" className="i-adjust-plate" />
+        <circle cx="13" cy="19" r="3" className="i-steel" />
       </svg>
     );
   }
@@ -144,6 +168,20 @@ export function Icon({ code }: { code: string }) {
       </svg>
     );
   }
+  if (p.type === "plate" && p.outline) {
+    // placa criada (2.x): o contorno dela, cabendo no ícone, escura
+    const xs = p.outline.map((q) => q[0]);
+    const ys = p.outline.map((q) => q[1]);
+    const w = Math.max(...xs) - Math.min(...xs) || 1;
+    const h = Math.max(...ys) - Math.min(...ys) || 1;
+    const k = Math.min(34 / w, 18 / h);
+    const pts = p.outline.map(([x, y]) => `${24 + (x - (Math.min(...xs) + w / 2)) * k},${12 - (y - (Math.min(...ys) + h / 2)) * k}`).join(" ");
+    return (
+      <svg viewBox="0 0 48 24" aria-hidden>
+        <polygon points={pts} className="i-user-plate" />
+      </svg>
+    );
+  }
   if (p.type === "plate") {
     const wide = (p.spanM?.[0] ?? 6) > 6;
     return (
@@ -190,10 +228,10 @@ function usePalette() {
   const avail = (code: string) => stockCodes(code).reduce((n, c) => n + available(catalog, inventory, c), 0);
   const usedOf = (code: string) => stockCodes(code).reduce((n, c) => n + (used[c] ?? 0), 0);
   const shown = (code: string) => {
-    if (code === LIGHT_BALL || isAdjustTool(code)) return true; // já filtradas abaixo
-    // peça criada pela barra/tirante ajustável: só a que está na montagem (as outras ficaram só no catálogo da sessão)
+    if (code === LIGHT_BALL || isKitXTool(code)) return true; // já filtradas abaixo
+    // peça criada por uma ferramenta do Kit X: só a que está na montagem (as outras ficaram só no catálogo da sessão)
     const p = catalog.pieces[code];
-    if (p?.origin === "user" && isAdjustTool(p.parent ?? "")) return usedOf(code) > 0;
+    if (p?.origin === "user" && isKitXTool(p.parent ?? "")) return usedOf(code) > 0;
     return avail(code) > 0 || usedOf(code) > 0 || (code === "CABLE" && Object.values(model.members).some((m) => m.code === "CABLE"));
   };
   // 2.x (chave Ajustável): LC logo depois da GC, barra e tirante ajustáveis no fim dos grupos deles
@@ -202,6 +240,8 @@ function usePalette() {
     if (g.title === "Apoio") return { ...g, codes: [...g.codes, ...extra(LIGHT_BALL, adjustable || (used[LIGHT_BALL] ?? 0) > 0)] };
     if (g.title === "Barras") return { ...g, codes: [...g.codes, ...extra(ADJ_BAR, adjustable)] };
     if (g.title === "Diagonais") return { ...g, codes: [...g.codes, ...extra(ADJ_TIE, adjustable)] };
+    if (g.title === "Placas") return { ...g, codes: [...g.codes, ...extra(ADJ_PLATE, adjustable)] };
+    if (g.title === "Ligações") return { ...g, codes: [...g.codes, ...extra(ADJ_RC, adjustable)] };
     return g;
   });
   // peças criadas (Kit X, 2.x) entram abaixo da peça que as gerou; sem elas, os grupos de sempre
@@ -210,7 +250,7 @@ function usePalette() {
   const rope = ropePlan(catalog, model);
   const info = (code: string) => {
     const armed = tool.kind === "place" && tool.code === code;
-    if (code === LIGHT_BALL || isAdjustTool(code)) return { total: Infinity, left: Infinity, armed, empty: false, unit: "" };
+    if (code === LIGHT_BALL || isKitXTool(code)) return { total: Infinity, left: Infinity, armed, empty: false, unit: "" };
     if (code === "CABLE") {
       // cabo: em centímetros (rolos × 3,35 m menos os pedaços); a quantidade de cabos é limitada pelas ligações
       const rolls = available(catalog, inventory, code);
@@ -281,9 +321,14 @@ function LightBalls() {
   );
 }
 
-/** Barra ajustável: quantas na montagem e quantos pacotes de reguláveis; tirante: quantos (fabricados). */
+/** Barra ajustável: quantas na montagem e quantos pacotes de reguláveis; tirante, placa e RC: quantos (fabricados). */
 function AdjustCount({ code }: { code: string }) {
   const model = useModel();
+  if (code === ADJ_PLATE || code === ADJ_RC) {
+    const made = (c: string) => catalog.pieces[c]?.origin === "user" && catalog.pieces[c]?.parent === code;
+    const k = code === ADJ_PLATE ? Object.values(model.plates).filter((p) => made(p.code)).length : Object.values(model.connectors).filter((c) => made(c.code)).length;
+    return k ? <span className="piece-count" title={`${k} na montagem (fabricar)`}><b>{k}</b></span> : null;
+  }
   const n = adjustableNeeds(catalog, model);
   const count = code === ADJ_BAR ? n.bars : n.ties;
   if (!count) return null;
@@ -340,7 +385,7 @@ export function Palette({ hidden = false }: { hidden?: boolean }) {
                 className={`piece${armed ? " armed" : ""}${empty ? " empty" : ""}`}
                 aria-pressed={armed}
                 disabled={empty}
-                title={empty ? `Acabou: ${paletteName(code)}` : `${paletteName(code)} · ${code === "CABLE" || isAdjustTool(code) ? "clique numa esfera e depois em outra" : code === STIFF_TOOL ? "clique numa mola B6 ou B12" : "clique ou arraste para a cena"}`}
+                title={empty ? `Acabou: ${paletteName(code)}` : `${paletteName(code)} · ${code === ADJ_PLATE ? "clique nas esferas do contorno, em ordem, e feche na primeira" : code === ADJ_RC ? "clique numa mola e depois em outra da mesma esfera" : code === "CABLE" || isKitXTool(code) ? "clique numa esfera e depois em outra" : code === STIFF_TOOL ? "clique numa mola B6 ou B12" : "clique ou arraste para a cena"}`}
                 {...pieceHandlers(code, armed, empty, tool.kind === "place" && tool.viaDrag)}
               >
                 <Icon code={code} />
@@ -348,7 +393,7 @@ export function Palette({ hidden = false }: { hidden?: boolean }) {
                   <strong>{code}</strong>
                   <KitDots code={code} />
                 </span>
-                {isAdjustTool(code) && <AdjustCount code={code} />}
+                {isKitXTool(code) && <AdjustCount code={code} />}
                 {/* sem limite: não mostra quantidade */}
                 {Number.isFinite(total) && (
                   <span className="piece-count" title={unit ? `restam ${left} de ${total} ${unit}` : undefined}>

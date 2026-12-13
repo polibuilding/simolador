@@ -1,243 +1,25 @@
 // Estado da aplicação (zustand). O modelo vive dentro de um histórico para desfazer/refazer.
 import { create } from "zustand";
+import { IS_BETA } from "../channel";
+import { rememberBalls } from "./betaCopy";
 import { markTutorial } from "./prefs";
 import { catalog } from "../core/catalog";
-import { codeOf, moveGroup, nodeMoveNearest, nodeMoveOptions, removeMany, removeSelection, rotateSelection, selAfter, type LinkMode, type Sel } from "../core/edit";
+import { codeOf, moveGroup, nodeMoveNearest, nodeMoveOptions, removeMany, removeSelection, rotateSelection, selAfter, type Sel } from "../core/edit";
 import { globalMoveAt, globalMoveOptions, moveScopes, type GlobalMove, type MoveRef, type MoveScope } from "../core/globalMove";
-import { createHistory, push, redo, undo, type History } from "../core/history";
-import { defaultInventory, type InventoryConfig } from "../core/inventory";
-import { boardsOf, emptyModel, membersAt, rotateNodes, samePos, toDisp, type Model, type Vec3 } from "../core/model";
-import { overlappingNodes, type Check } from "../core/rules";
-import type { RopeBall } from "../core/rope";
+import { createHistory, push, redo, undo } from "../core/history";
+import { defaultInventory } from "../core/inventory";
+import { boardsOf, emptyModel, rotateNodes, samePos, toDisp, type Model, type Vec3 } from "../core/model";
 import { dropUnknownPieces, fromFile, toFile, type SheetMeta } from "../core/serialization";
 import { LIGHT_BALL, toggleBall } from "../core/lightBalls";
-import { applyCandidate, type Candidate } from "../core/snapping";
-import { cutSelection, makeClip, pasteClip, repeatClip, type Clip } from "../core/clipboard";
+import { applyCandidate } from "../core/snapping";
+import { cutSelection, makeClip, pasteClip, repeatClip } from "../core/clipboard";
 import { VERSION as APP_VERSION } from "../version";
 import { registerUserPieces, userPiecesUsed } from "../core/userPieces";
-import {
-  addBoard, boardAsModel, boardCenter, boardName, boardRad, boardSelection, filterByBoards, moveBoards, removeBoard, renameBoard,
-  rotateBoard, setBoardCenter, setBoardsGap, type Side,
-} from "../core/boards";
+import { addBoard, boardAsModel, boardCenter, boardName, boardRad, boardSelection, filterByBoards, moveBoards, removeBoard, renameBoard, rotateBoard, setBoardCenter, setBoardsGap } from "../core/boards";
+import type { State, Tool } from "./storeTypes";
+import { overlapReport, readPref, restore, STORAGE_KEY, uses2x, writePref } from "./storeSaved";
+export type { BarMode, CameraView, Ghost, Tool } from "./storeTypes";
 
-export type Tool =
-  | { kind: "select" }
-  /** colocar peça nova; `moving` = peça retirada para mudar de lugar (base = modelo sem ela) */
-  | { kind: "place"; code: string; viaDrag: boolean; moving?: { base: Model; ringId?: string } }
-  /** mover a estrutura conectada a um nó */
-  | { kind: "moveGroup"; nodeId: string; turns: number; viaDrag: boolean }
-  /** mover só um nó: as barras presas a partes fixas giram em torno da ponta fixa */
-  | { kind: "moveNode"; nodeId: string; viaDrag: boolean }
-  /**
-   * duplo clique: a peça anda e o resto da estrutura acompanha o que precisar (caminho, livre ou travado).
-   * `level`: qual etapa pode mexer (Espaço amplia: só a peça → vizinhas → pavimento → estrutura toda).
-   */
-  | { kind: "moveBody"; ref: MoveRef; viaDrag: boolean; level: number; dofMode?: number }
-  /** colar (ou mover várias peças: `moving.base` = modelo sem elas). R gira, X/Z espelha, ↑/↓ muda a altura */
-  | { kind: "paste"; clip: Clip; turns: number; mirrorX: boolean; mirrorZ: boolean; dy: number; viaDrag: false; moving?: { base: Model } };
-
-export type Ghost =
-  | { kind: "cand"; cand: Candidate }
-  /** `part`: só as peças novas (colar), para o fantasma */
-  | { kind: "group"; model: Model; ids: Set<string>; check: Check; part?: Model; keep?: boolean };
-
-export type CameraView = "fit" | "iso" | "front" | "side" | "top";
-
-interface State {
-  history: History<Model>;
-  inventory: InventoryConfig;
-  name: string;
-  /** arquivo .mola em edição (Salvar grava nele) e se há alterações que ainda não foram para ele */
-  fileName: string | null;
-  dirty: boolean;
-  /** versão nova do programa pronta (service worker) e convite de instalação do navegador disponível */
-  updateReady: boolean;
-  canInstall: boolean;
-  sheet: SheetMeta;
-  tool: Tool;
-  snap: boolean;
-  /** guias da GC ligados: azul (vão de barra) e amarelo (vértice de triângulo) */
-  guides: { blue: boolean; yellow: boolean };
-  /** esfera de onde saem os pontos amarelos de barras (triângulos) */
-  triAnchor: string | null;
-  /** primeira esfera escolhida para ligar duas esferas com a peça na mão (dois cliques) */
-  linkFrom: string | null;
-  /** ligação de duas esferas: quem anda para a mola caber (Tab troca; volta a "second" a cada ligação nova) */
-  linkMode: LinkMode;
-  /** cabo (K7): primeira ponta escolhida numa bolinha de outro cabo (em vez de uma esfera, `linkFrom`) */
-  ropeBall: RopeBall | null;
-  /** cabo (K7): bolinha sob o cursor (destaque antes de clicar) */
-  ballHover: Vec3 | null;
-  /** inércia da vista: a câmera desliza um pouco depois de soltar o mouse */
-  inertia: boolean;
-  setInertia: (on: boolean) => void;
-  /** chave Ajustável (2.x, X10): liga as peças da 2.x (por enquanto, as ligações super leves) */
-  adjustable: boolean;
-  setAdjustable: (on: boolean) => void;
-  /** troca a esfera por ligação super leve (LC) ou volta para C */
-  toggleBall: (nodeId: string) => void;
-  /** esferas selecionadas (área ou Ctrl+clique) viram LC de uma vez; se já são todas LC, voltam para C */
-  toggleSelectedBalls: () => boolean;
-  /** grava uma edição já pronta e conferida (edição por pares no painel) */
-  applyModel: (model: Model, hint: string) => void;
-  /** peças com acabamento (metal, hélice das molas, reflexos); desligado = versão simples, mais leve */
-  render: boolean;
-  setRender: (on: boolean) => void;
-  shadows: boolean;
-  setShadows: (on: boolean) => void;
-  /** vista paralela (projeção ortográfica) em vez de perspectiva */
-  ortho: boolean;
-  setOrtho: (on: boolean) => void;
-  /** paleta recolhida (menu pequeno só com os símbolos, sobre a cena) */
-  paletteMini: boolean;
-  setPaletteMini: (on: boolean) => void;
-  /** resumo da estrutura aberto (painel da direita); com algo selecionado ele abre sozinho */
-  propsOpen: boolean;
-  /** duplo clique numa peça: o resumo abre até o Esc (sem mudar a preferência de aberto/fechado) */
-  propsPeek: boolean;
-  /** peça sob o cursor com o cabo ou o enrijecedor na mão (destaque antes de clicar) */
-  toolHover: string | null;
-  setPropsOpen: (on: boolean) => void;
-  /** painel de atalhos do teclado */
-  helpOpen: boolean;
-  /** janela das configurações avançadas */
-  settingsOpen: boolean;
-  /** aba que a janela de configurações abre */
-  settingsTab?: string;
-  setHelpOpen: (on: boolean) => void;
-  /** Q/E: peça anterior/seguinte do mesmo grupo da paleta */
-  cyclePiece: (dir: 1 | -1, groups: string[][]) => void;
-  /** Tab: qual dos pontos sobrepostos perto do cursor vale */
-  snapCycle: number;
-  /** altura (módulos) em que o anel de cabo é colocado; ↑/↓ mudam */
-  ringY: number;
-  /** referências do Tab no caminho (pontos; na esfera de uma mola, também circunferências) e a escolhida */
-  nodeLimits: { pts: Vec3[]; i: number; rings?: ({ kind: "circle"; p: Vec3; h: number; e1: Vec3; e2: Vec3 } | null)[] } | null;
-  /** barras inclinadas ligadas (botão na barra de ferramentas ou tecla I) */
-  incline: boolean;
-  /** modo das barras: só eixos, passos de 15° ou livre (qualquer direção 3D, com encaixes) */
-  barMode: BarMode;
-  /** Shift pressionado: inverte a inclinação enquanto estiver apertado */
-  shiftHeld: boolean;
-  /** última peça colocada (Espaço repete) */
-  lastCode: string | null;
-  /** giros seguidos com R contam como um passo só no Desfazer */
-  rotChain: Model | null;
-  ghost: Ghost | null;
-  hint: string | null;
-  rotIndex: number;
-  selection: Sel | null;
-  /** seleção múltipla (retângulo, Shift+clique, Ctrl+A) */
-  multi: Sel[];
-  /** retângulo de seleção em andamento (coordenadas da tela) */
-  box: { x0: number; y0: number; x1: number; y1: number } | null;
-  /** momento em que um retângulo terminou: o clique que vem junto não limpa a seleção */
-  boxEndedAt: number;
-  hoverId: string | null;
-  pendingDrag: { x: number; y: number } | null;
-  camera: { view: CameraView; n: number };
-  sheetsOpen: boolean;
-  // ações
-  arm: (code: string, viaDrag?: boolean) => void;
-  disarm: () => void;
-  setGhost: (g: Ghost | null, hint?: string | null) => void;
-  commitGhost: () => boolean;
-  rotate: () => void;
-  /** Espaço: arma de novo a última peça colocada */
-  repeatLast: () => void;
-  startMove: (viaDrag: boolean) => void;
-  /** N / botão "Mover só o nó" */
-  startMoveNode: (viaDrag: boolean) => void;
-  /** duplo clique: mexer a peça com a estrutura acompanhando, começando pelo menor conjunto que mexe */
-  startMoveBody: () => void;
-  /** Tab / Shift+Tab mexendo uma peça: amplia ou reduz o conjunto que mexe junto */
-  cycleScope: (dir: 1 | -1) => void;
-  /** G no arraste livre: seguir só um modo (uma liberdade) por vez, e voltar ao livre */
-  cycleDofMode: () => void;
-  /** arrastar uma peça: leva a estrutura inteira dela (qualquer peça) */
-  startMoveStructure: (viaDrag: boolean) => void;
-  /** área de transferência (Ctrl+C) */
-  clip: Clip | null;
-  copySelection: () => void;
-  /** Ctrl+V */
-  startPaste: () => void;
-  /** M com várias peças / Ctrl+X: tira a seleção e cola em outro lugar */
-  startMoveSelection: () => void;
-  /** ↑/↓ e X/Z durante o colar */
-  pasteAdjust: (change: { dy?: number; flip?: "x" | "z" }) => void;
-  /** Repetir a seleção `times` vezes com deslocamento `step` (módulos) */
-  repeatSelection: (step: Vec3, times: number) => string | null;
-  // ---- chapas ----
-  /** chapa sob o mouse (mostra os + e o menu) */
-  hoverBoard: string | null;
-  setHoverBoard: (id: string | null) => void;
-  /** chapa selecionada (clique na chapa vazia): menu fixo até Esc; Delete apaga */
-  selectedBoard: string | null;
-  /** outras chapas selecionadas com Ctrl+clique, na ordem (a primeira é `selectedBoard`) */
-  boardExtra: string[];
-  lastNudge: string;
-  lastNudgeAt: number;
-  pinBoard: (id: string | null) => void;
-  /** Ctrl+clique numa chapa: põe ou tira da seleção */
-  toggleBoard: (id: string) => void;
-  removeSelectedBoard: () => void;
-  addBoardAt: (fromId: string, side: Side) => void;
-  removeBoardId: (id: string) => string | null;
-  /** setas: desloca as chapas selecionadas nos eixos da primeira (módulos) */
-  /** desloca as chapas selecionadas (módulos, no plano: x e z do modelo) */
-  nudgeBoards: (delta: [number, number]) => void;
-  /** gira a chapa selecionada até o próximo múltiplo de 15° (graus: + anti-horário, − horário, vistos de cima) */
-  turnSelectedBoard: (deg: number) => void;
-  setBoardCenterOf: (id: string, cx: number, cz: number) => string | null;
-  rotateBoardOf: (id: string, deg: number) => string | null;
-  /** distância (módulos) entre as chapas selecionadas, na ordem em que foram escolhidas */
-  setBoardsGapOf: (gap: number) => string | null;
-  renameBoardOf: (id: string, name: string) => void;
-  selectBoard: (id: string) => void;
-  /** a estrutura da chapa como arquivo .mola (texto) */
-  exportBoard: (id: string) => string;
-  /** cola um .mola na chapa (canto do arquivo no canto da chapa) */
-  importToBoard: (id: string, raw: unknown) => string | null;
-  /** chapas escolhidas para as pranchas (null = todas) */
-  sheetBoards: string[] | null;
-  setSheetBoards: (ids: string[] | null) => void;
-  select: (s: Sel | null) => void;
-  toggleMulti: (s: Sel) => void;
-  setMulti: (list: Sel[], add?: boolean) => void;
-  selectAll: () => void;
-  setBox: (b: State["box"]) => void;
-  setHover: (id: string | null) => void;
-  setPendingDrag: (p: { x: number; y: number } | null) => void;
-  removeSelected: () => void;
-  undo: () => void;
-  redo: () => void;
-  setSnap: (v: boolean) => void;
-  setGuides: (g: State["guides"]) => void;
-  /** leva a GC/esfera (e a estrutura ligada a ela) para a posição dada em módulos; devolve o erro, se houver */
-  moveNodeTo: (nodeId: string, target: Vec3) => string | null;
-  /** esfera: leva só o nó para o ponto possível mais perto de (x, y, z); as barras acompanham. Devolve aviso/erro */
-  moveNodeExact: (nodeId: string, target: Vec3) => { error?: string; note?: string };
-  setIncline: (v: boolean) => void;
-  setBarMode: (m: BarMode) => void;
-  setShiftHeld: (v: boolean) => void;
-  setInventory: (inv: InventoryConfig) => void;
-  setName: (n: string) => void;
-  /** cabo "sem cortar" (laço): o pedaço inteiro do membro */
-  setUncut: (memberId: string, v: boolean) => void;
-  setSheet: (s: SheetMeta) => void;
-  /** desfazer e refazer das pranchas (separado do da montagem) */
-  sheetPast: SheetMeta[];
-  sheetFuture: SheetMeta[];
-  undoSheet: () => boolean;
-  redoSheet: () => boolean;
-  setCamera: (v: CameraView) => void;
-  setSheetsOpen: (v: boolean) => void;
-  newProject: () => void;
-  load: (raw: unknown, opts?: { allowNewer?: boolean }) => void;
-  serialize: () => string;
-}
-
-const STORAGE_KEY = "simolador:autosave";
 
 /** passos guardados no desfazer das pranchas */
 const SHEET_UNDO = 100;
@@ -245,65 +27,11 @@ const SHEET_UNDO = 100;
 /** Do carimbo, só o que é preferência da equipe (título, folha, escala, o que mostrar); arranjo, cortes e posições são do projeto. */
 const sheetPrefs = ({ line1, line2, paper, custom, scale, show }: SheetMeta): SheetMeta => ({ line1, line2, paper, custom, scale, show });
 
-/** Esferas sobrepostas (modelos de antes da regra C4): seleciona a de cada par que está sobrando, para apagar com Delete. */
-function overlapReport(model: Model): Partial<Pick<State, "multi" | "hint">> {
-  const pairs = overlappingNodes(catalog, model);
-  if (!pairs.length) return {};
-  // fica a GC, depois a esfera na grade, depois a mais ligada, depois a mais antiga; sai a outra
-  const keep = (id: string) => {
-    const n = model.nodes[id];
-    return [n.kind === "support" ? 1 : 0, n.pos.every((v) => Number.isInteger(v)) ? 1 : 0, membersAt(model, id).length, -Number(id.replace(/\D/g, "") || 0)];
-  };
-  const before = (a: number[], b: number[]) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] > b[i]; return false; };
-  const extra = [...new Set(pairs.map(([a, b]) => (before(keep(a), keep(b)) ? b : a)))];
-  return {
-    multi: extra.map((id) => ({ kind: "node" as const, id })),
-    hint: `Este modelo tem ${extra.length} ${extra.length === 1 ? "esfera sobreposta" : "esferas sobrepostas"} a outra (barra que não chegou na esfera). Já está selecionada: Delete apaga junto com a barra.`,
-  };
-}
-
-/** O modelo usa peças da 2.x (ligações super leves ou peças criadas)? */
-function uses2x(model: Model): boolean {
-  return Object.values(model.nodes).some((n) => !!n.ball) || userPiecesUsed(catalog, model).length > 0;
-}
-
-function restore(): Partial<Pick<State, "history" | "inventory" | "name" | "sheet" | "multi" | "hint" | "adjustable">> {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return {};
-    const f0 = fromFile(JSON.parse(raw));
-    registerUserPieces(catalog, f0.pieces); // peças criadas (2.x) que vieram no arquivo
-    const f = { ...f0, model: dropUnknownPieces(catalog, f0.model).model };
-    const on2x = uses2x(f.model) && !readPref("simolador:ajustavel", false) ? (writePref("simolador:ajustavel", true), { adjustable: true }) : {};
-    return { history: createHistory(f.model), inventory: f.inventory, name: f.name, ...(f.sheet ? { sheet: f.sheet } : {}), ...overlapReport(f.model), ...on2x };
-  } catch {
-    return {};
-  }
-}
-
 /** Modelo sobre o qual se trabalha agora (sem a peça que está sendo movida). */
 export function workingModel(s: Pick<State, "history" | "tool">): Model {
   return (s.tool.kind === "place" || s.tool.kind === "paste") && s.tool.moving ? s.tool.moving.base : s.history.present;
 }
 
-export type BarMode = "eixos" | "passo" | "livre";
-
-/** Preferência do usuário guardada no navegador (pode faltar: janela anônima, bloqueio). */
-function readPref(key: string, fallback: boolean): boolean {
-  try {
-    const v = localStorage.getItem(key);
-    return v === null ? fallback : v === "1";
-  } catch {
-    return fallback;
-  }
-}
-function writePref(key: string, v: boolean) {
-  try {
-    localStorage.setItem(key, v ? "1" : "0");
-  } catch {
-    /* sem armazenamento: vale só nesta aba */
-  }
-}
 
 /** o resumo está aberto (pela seta ou pelo duplo clique, até o Esc) */
 export const panelOpen = (s: { propsOpen: boolean; propsPeek: boolean }) => s.propsOpen || s.propsPeek;
@@ -322,6 +50,8 @@ export const useApp = create<State>((set, get) => ({
   guides: { blue: true, yellow: true },
   triAnchor: null,
   linkFrom: null,
+  plateFrom: [],
+  rcFrom: null,
   linkMode: "second",
   ropeBall: null,
   ballHover: null,
@@ -903,9 +633,9 @@ export const useApp = create<State>((set, get) => ({
     }));
   },
 
-  serialize: () => {
+  serialize: (pretty = true) => {
     const { history, inventory, name, sheet } = get();
-    return JSON.stringify(toFile(history.present, inventory, name, catalog.settings.modulo_mm, sheet, APP_VERSION, userPiecesUsed(catalog, history.present)), null, 2);
+    return JSON.stringify(toFile(history.present, inventory, name, catalog.settings.modulo_mm, sheet, APP_VERSION, userPiecesUsed(catalog, history.present)), null, pretty ? 2 : undefined);
   },
 }));
 
@@ -913,13 +643,14 @@ export const useApp = create<State>((set, get) => ({
 useApp.subscribe((s, prev) => {
   if (s.history === prev.history && s.inventory === prev.inventory && s.name === prev.name && s.sheet === prev.sheet) return;
   try {
-    localStorage.setItem(STORAGE_KEY, s.serialize());
+    const text = s.serialize(false);
+    localStorage.setItem(STORAGE_KEY, text);
+    if (IS_BETA) rememberBalls(text, s.history.present);
   } catch {
     /* armazenamento indisponível: ignora */
   }
 });
 
-/** Inclinação efetiva: o botão, invertido enquanto Shift estiver pressionado. */
 /** Desfazer/refazer: a seleção de chapas continua, se as chapas ainda existem (para seguir mexendo com as setas). */
 function keepBoards(s: Pick<State, "selectedBoard" | "boardExtra">, m: Model) {
   const ids = new Set(boardsOf(m).map((b) => b.id));

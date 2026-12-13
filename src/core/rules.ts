@@ -3,11 +3,11 @@
 import type { Catalog } from "./catalog";
 import { available, remaining, type InventoryConfig } from "./inventory";
 import { boardAt, frameRadAt } from "./boards";
-import { isRectangle, pointSegDist, polyCenter, polygonsCross, polyNormal, rc90Outline, segmentHitsPolygon, segSegDist } from "./geom";
+import { isConvex2, isPlanar, isRectangle, isSimple2, pointSegDist, polyCenter, polygonsCross, polyNormal, polyTo2D, rc90Outline, segmentHitsPolygon, segSegDist } from "./geom";
 import { kit3Usage, nodeEnd, ropeEndAt, ropeInfo, ropeMinMm, ropePlan, ROPE, ROPE_CLIP, ROPE_CONN, ROPE_MCLIP, stiffenerFor, ballsPerRoll, ropeSpec, type RopeEnd } from "./rope";
 import {
   DIR_TOL, EPS, UP, type Model, boardsOf, type Vec3, type Member, add, chainOf, cross, dot, findNodeAt, len, membersAt,
-  directionFrom, memberAlong, norm, plateKey, rotYRad, samePos, scale, sub,
+  directionFrom, memberAlong, norm, plateKey, rotYRad, samePos, scale, sub, isRigidConn
 } from "./model";
 
 export interface Check {
@@ -224,7 +224,7 @@ function sphereOnMember(cat: Catalog, model: Model, p: Vec3, skipNode?: string):
 /** Contornos das RC90 do modelo. */
 const rc90Polys = (cat: Catalog, model: Model) =>
   Object.values(model.connectors)
-    .filter((c) => c.code === "RC90" && model.nodes[c.node])
+    .filter((c) => isRigidConn(c.code) && model.nodes[c.node])
     .map((c) => ({ c, poly: rc90Outline(cat, model.nodes[c.node].pos, c.dirs, c.base) }));
 
 const SAME_SPOT_DEG = 20;
@@ -235,7 +235,14 @@ export function inRc90Corner(dirs: Vec3[], c: Vec3): boolean {
   if (dirs.length !== 2) return false;
   const n = norm(cross(dirs[0], dirs[1]));
   const u = norm(c);
-  return Math.abs(dot(u, n)) < Math.sin((SAME_SPOT_DEG * Math.PI) / 180) && dot(u, dirs[0]) > 1e-3 && dot(u, dirs[1]) > 1e-3;
+  if (Math.abs(dot(u, n)) >= Math.sin((SAME_SPOT_DEG * Math.PI) / 180)) return false;
+  // dentro da cunha entre as duas molas (a 90° é o mesmo que estar a menos de 90° das duas; vale para qualquer ângulo)
+  const inPlane = norm(sub(u, scale(n, dot(u, n))));
+  const ang = (a: Vec3, b: Vec3) => Math.acos(Math.max(-1, Math.min(1, dot(norm(a), norm(b)))));
+  const wedge = ang(dirs[0], dirs[1]);
+  const a0 = ang(inPlane, dirs[0]);
+  const a1 = ang(inPlane, dirs[1]);
+  return a0 > 1e-3 && a1 > 1e-3 && a0 + a1 <= wedge + 1e-6;
 }
 
 /** Direção, a partir de cada canto, do ponto onde a placa encosta na esfera (rumo ao centro da placa). */
@@ -252,7 +259,7 @@ function plateSpots(model: Model, cornerIds: string[]): Map<string, Vec3> {
  * `spot` = direção, a partir da esfera, do ponto onde a placa encosta (rumo ao centro); `normal` = normal da placa.
  */
 export function connectorHitsPlate(c: { code: string; dirs: Vec3[]; side?: Vec3 }, spot: Vec3, normal: Vec3): boolean {
-  if (c.code === "RC90") return inRc90Corner(c.dirs, spot);
+  if (isRigidConn(c.code)) return inRc90Corner(c.dirs, spot);
   const ax = c.dirs[0];
   const side = c.side;
   if (!ax || !side) return false;
@@ -401,7 +408,7 @@ export function validateMember(
   // L7: a diagonal não sai pelo canto de uma RC90
   if (cable) {
     const blocked = (nodeId: string | undefined, d: Vec3) =>
-      !!nodeId && Object.values(model.connectors).some((c) => c.node === nodeId && c.code === "RC90" && inRc90Corner(c.dirs, d));
+      !!nodeId && Object.values(model.connectors).some((c) => c.node === nodeId && isRigidConn(c.code) && inRc90Corner(c.dirs, d));
     if (blocked(fromId, dir) || blocked(target?.id, scale(dir, -1))) errors.push("A diagonal sairia pelo canto de uma RC90: tire a RC90 ou use outro canto.");
   }
 
@@ -513,6 +520,69 @@ export function validatePlate(cat: Catalog, inv: InventoryConfig, model: Model, 
   return result(errors, warnings);
 }
 
+/**
+ * Placa de N lados (placa ajustável da 2.x, P2/P7): as esferas `ids`, em ordem ao redor. Plana (X7), convexa (as
+ * contas de colisão das placas supõem convexa; a côncava fica para depois), sem esferas repetidas, sem barra
+ * atravessando o miolo, sem diagonal ou ligação no ponto onde ela encosta na esfera (P5, L8) e sem outra placa
+ * no mesmo lugar (P4).
+ */
+export function validatePolyPlate(cat: Catalog, model: Model, ids: string[]): Check {
+  const s = cat.settings;
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  if (ids.length < 3) return result(["A placa precisa de pelo menos 3 esferas."]);
+  if (new Set(ids).size !== ids.length) return result(["Cada esfera entra uma vez só no contorno da placa."]);
+  const nodes = ids.map((id) => model.nodes[id]);
+  if (nodes.some((n) => !n)) return result(["A placa precisa de uma esfera em cada canto."]);
+  if (nodes.some((n) => n.kind === "clip" || n.kind === "ring")) errors.push("A placa precisa de esferas nos cantos (anel e ponto de cabo só recebem cabos).");
+  const ps = nodes.map((n) => n.pos);
+  const tol = s.tolerancia_encaixe_mm / s.modulo_mm;
+  if (!isPlanar(ps, tol)) return result(["As esferas não estão no mesmo plano: a placa é sempre plana (X7)."]);
+  const { pts } = polyTo2D(ps);
+  if (!isSimple2(pts)) return result(["Os lados da placa se cruzariam: clique as esferas na ordem, em volta do contorno."]);
+  if (!isConvex2(pts)) return result(["Por enquanto a placa ajustável precisa ser convexa (sem cantos para dentro)."]);
+  if (ps.some((p) => p[1] < -EPS)) errors.push("A placa iria para baixo da chapa.");
+  if (onGround(...ps)) errors.push("Nada pode ficar deitado na chapa."); // G6
+  const key = plateKey(ids);
+  for (const p of Object.values(model.plates)) {
+    if (plateKey(p.corners) === key) {
+      errors.push("Já existe uma placa nesse vão."); // P4
+      break;
+    }
+    if (polygonsCross(ps, p.corners.map((id) => model.nodes[id].pos), 1e-3)) {
+      errors.push("Encosta em outra placa no mesmo plano.");
+      break;
+    }
+  }
+  const spots = plateSpots(model, ids);
+  for (const m of Object.values(model.members)) {
+    const isCable = cat.pieces[m.code]?.type === "cable";
+    const pa = model.nodes[m.a].pos;
+    const pb = model.nodes[m.b].pos;
+    if (segmentHitsPolygon(pa, pb, ps, 0.3)) {
+      errors.push(isCable ? "Há uma diagonal nesse vão: placa e diagonal usam os mesmos pontos das esferas." : typeOf(cat, m.code) === "rope" ? "Um cabo atravessa esse vão." : "Uma barra atravessa esse vão.");
+      break;
+    }
+    if (isCable) {
+      const d = norm(sub(pb, pa));
+      if ((spots.has(m.a) && sameSpot(spots.get(m.a)!, d)) || (spots.has(m.b) && sameSpot(spots.get(m.b)!, scale(d, -1)))) {
+        errors.push("Uma diagonal já usa o ponto da esfera onde a placa encostaria.");
+        break;
+      }
+    }
+  }
+  const n0 = polyNormal(ps);
+  const hit = Object.values(model.connectors).find((c) => spots.has(c.node) && connectorHitsPlate(c, spots.get(c.node)!, n0));
+  if (hit) errors.push(`Há uma ${hit.code} num canto da placa: tire a ligação ou escolha outras esferas.`);
+  // P3: barras do contorno recomendadas
+  const open = ids.some((a, i) => {
+    const b = ids[(i + 1) % ids.length];
+    return !Object.values(model.members).some((m) => isBarM(cat)(m) && ((m.a === a && m.b === b) || (m.a === b && m.b === a)));
+  });
+  if (open) warnings.push("Placa sem barras em todo o contorno: menos estável.");
+  return result(errors, warnings);
+}
+
 // ---------------- Ligações ----------------
 
 export interface ConnectorSpec {
@@ -533,28 +603,33 @@ export function validateConnector(cat: Catalog, inv: InventoryConfig, model: Mod
   if (n.kind === "clip" || n.kind === "ring") return result(["As ligações vão nas esferas (anel e ponto de cabo só recebem cabos)."]);
   const existing = Object.values(model.connectors).filter((c) => c.node === spec.node);
   const barAlong = (d: Vec3) => !!memberAlong(model, spec.node, d, isBarM(cat));
-  if (spec.code === "RC90") {
+  if (isRigidConn(spec.code)) {
+    // RC90 do kit, ou RC de qualquer ângulo criada na 2.x (geometry.angleDeg)
+    const want = spec.code === "RC90" ? 90 : Number(cat.pieces[spec.code]?.geometry?.angleDeg);
+    const got = spec.dirs.length === 2 ? (Math.acos(Math.max(-1, Math.min(1, dot(norm(spec.dirs[0]), norm(spec.dirs[1]))))) * 180) / Math.PI : NaN;
     if (spec.base) {
-      if (n.kind !== "support" || !barAlong(UP)) errors.push("Na ligação de base, a RC90 precisa de um pilar subindo."); // L3
-    } else if (spec.dirs.length !== 2 || Math.abs(dot(spec.dirs[0], spec.dirs[1])) > DIR_TOL || !spec.dirs.every(barAlong)) {
-      errors.push("A RC90 vai no canto entre duas barras a 90°."); // L1
+      if (spec.code !== "RC90") errors.push("Na ligação de base, só a RC90 do kit (por enquanto)."); // L3
+      else if (n.kind !== "support" || !barAlong(UP)) errors.push("Na ligação de base, a RC90 precisa de um pilar subindo."); // L3
+    } else if (spec.dirs.length !== 2 || !spec.dirs.every(barAlong)) {
+      errors.push(`A ${spec.code} vai no canto entre duas barras.`); // L1
+    } else if (!(Math.abs(got - want) <= (spec.code === "RC90" ? 0.5 : 0.06))) {
+      errors.push(spec.code === "RC90" ? "A RC90 vai no canto entre duas barras a 90°." : `A ${spec.code} é de ${String(want).replace(".", ",")}°; as barras estão a ${got.toFixed(1).replace(".", ",")}°.`); // L1
     }
-    if (existing.some((c) => c.code === "RC90" && !!c.base === !!spec.base && sameDirs(c.dirs, spec.dirs))) {
-      errors.push("Esse canto já tem uma RC90."); // L2
-    }
+    const same = existing.find((c) => isRigidConn(c.code) && !!c.base === !!spec.base && sameDirs(c.dirs, spec.dirs));
+    if (same) errors.push(`Esse canto já tem uma ${same.code}.`); // L2
     // L9: a RC90 não cruza outra RC90 nem uma peça (de qualquer esfera)
     if (spec.dirs.length === 2) {
       const poly = rc90Outline(cat, n.pos, spec.dirs, spec.base);
       if (rc90Polys(cat, model).some((o) => !(o.c.node === spec.node && !!o.c.base === !!spec.base && sameDirs(o.c.dirs, spec.dirs)) && polygonsCross(poly, o.poly))) {
-        errors.push("Essa RC90 cruzaria outra RC90.");
+        errors.push(`Essa ${spec.code} cruzaria outra ligação rígida.`);
       }
       const hitM = Object.values(model.members).find((m) => segmentHitsPolygon(model.nodes[m.a].pos, model.nodes[m.b].pos, poly));
-      if (hitM) errors.push(isThin(cat, hitM.code) ? `${thinName(cat, hitM.code).replace(/^u/, "U")} passa por esse canto: a RC90 não cabe.` : "Uma barra passa por esse canto: a RC90 não cabe.");
+      if (hitM) errors.push(isThin(cat, hitM.code) ? `${thinName(cat, hitM.code).replace(/^u/, "U")} passa por esse canto: a ${spec.code} não cabe.` : `Uma barra passa por esse canto: a ${spec.code} não cabe.`);
     }
     // L7: canto por onde sai uma diagonal não recebe RC90
     const cables = membersAt(model, spec.node).filter((m) => isThin(cat, m.code));
     const out = cables.find((m) => inRc90Corner(spec.dirs, directionFrom(model, m, spec.node)));
-    if (out) errors.push(`Nesse canto sai ${thinName(cat, out.code)}: a RC90 não cabe.`);
+    if (out) errors.push(`Nesse canto sai ${thinName(cat, out.code)}: a ${spec.code} não cabe.`);
   } else if (spec.code === "CC" || spec.code === "CC90") {
     const ax = spec.dirs[0];
     if (!ax || !barAlong(ax) || !barAlong(scale(ax, -1))) errors.push(`A ${spec.code} precisa de duas barras alinhadas no nó.`);
@@ -589,7 +664,7 @@ export function validateConnector(cat: Catalog, inv: InventoryConfig, model: Mod
     if (!p.corners.includes(spec.node)) continue;
     const spot = plateSpots(model, p.corners).get(spec.node)!;
     if (connectorHitsPlate(spec, spot, plateNormal(model, p.corners))) {
-      errors.push(spec.code === "RC90" ? "Nesse canto há uma placa: a RC90 não cabe." : `Nesse lado há uma placa: a ${spec.code} não cabe.`);
+      errors.push(isRigidConn(spec.code) ? `Nesse canto há uma placa: a ${spec.code} não cabe.` : `Nesse lado há uma placa: a ${spec.code} não cabe.`);
       break;
     }
   }
@@ -709,8 +784,9 @@ export function validateRope(cat: Catalog, inv: InventoryConfig, model: Model, a
         break;
       }
     }
-    if (Object.values(model.connectors).some((c) => c.node === id && c.code === "RC90" && inRc90Corner(c.dirs, dir))) {
-      errors.push("O cabo sairia pelo canto de uma RC90.");
+    const rc = Object.values(model.connectors).find((c) => c.node === id && isRigidConn(c.code) && inRc90Corner(c.dirs, dir));
+    if (rc) {
+      errors.push(`O cabo sairia pelo canto de uma ${rc.code}.`);
     }
   }
   // K3: não atravessa esferas nem molas (pode cruzar diagonais e outros cabos)

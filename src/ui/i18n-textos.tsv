@@ -155,10 +155,10 @@ Escolha uma esfera.	Choose a sphere.	Elige una esfera.
 As ligações vão nas esferas (anel e ponto de cabo só recebem cabos).	Connectors go on spheres (ring and cable point only take cables).	Las conexiones van en las esferas (anillo y punto de cable solo reciben cables).
 Na ligação de base, a RC90 precisa de um pilar subindo.	On the ground connection, the RC90 needs a column going up.	En la conexión de base, la RC90 necesita un pilar que suba.
 A RC90 vai no canto entre duas barras a 90°.	The RC90 goes in the corner between two bars at 90°.	La RC90 va en la esquina entre dos barras a 90°.
-Esse canto já tem uma RC90.	This corner already has an RC90.	Esa esquina ya tiene una RC90.
-{1} passa por esse canto: a RC90 não cabe.	{1} passes through this corner: the RC90 does not fit.	{1} pasa por esa esquina: la RC90 no cabe.
-Uma barra passa por esse canto: a RC90 não cabe.	A bar passes through this corner: the RC90 does not fit.	Una barra pasa por esa esquina: la RC90 no cabe.
-Nesse canto sai {1}: a RC90 não cabe.	{1} comes out of this corner: the RC90 does not fit.	En esa esquina sale {1}: la RC90 no cabe.
+Esse canto já tem uma {1}.	This corner already has an {1}.	Esa esquina ya tiene una {1}.
+{1} passa por esse canto: a {2} não cabe.	{1} passes through this corner: the {2} does not fit.	{1} pasa por esa esquina: la {2} no cabe.
+Uma barra passa por esse canto: a {1} não cabe.	A bar passes through this corner: the {1} does not fit.	Una barra pasa por esa esquina: la {1} no cabe.
+Nesse canto sai {1}: a {2} não cabe.	{1} comes out of this corner: the {2} does not fit.	En esa esquina sale {1}: la {2} no cabe.
 A {1} precisa de duas barras alinhadas no nó.	The {1} needs two aligned bars at the node.	La {1} necesita dos barras alineadas en el nodo.
 Escolha um lado da esfera perpendicular às barras.	Choose a side of the sphere perpendicular to the bars.	Elige un lado de la esfera perpendicular a las barras.
 Esse lado tem uma barra transversal: a ligação não cabe.	This side has a crossing bar: the connector does not fit.	Ese lado tiene una barra transversal: la conexión no cabe.
@@ -167,7 +167,7 @@ Nesse lado já há uma CC no outro par: use a CC90 por cima dela.	This side alre
 A CC90 vai por cima de uma CC, no mesmo lado, travando o par perpendicular.	The CC90 goes on top of a CC, on the same side, locking the perpendicular pair.	La CC90 va encima de una CC, del mismo lado, trabando el par perpendicular.
 Esse lado já tem uma CC90.	This side already has a CC90.	Ese lado ya tiene una CC90.
 {1} não é uma ligação.	{1} is not a connector.	{1} no es una conexión.
-Nesse canto há uma placa: a RC90 não cabe.	There is a plate at this corner: the RC90 does not fit.	En esa esquina hay una placa: la RC90 no cabe.
+Nesse canto há uma placa: a {1} não cabe.	There is a plate at this corner: the {1} does not fit.	En esa esquina hay una placa: la {1} no cabe.
 Nesse lado há uma placa: a {1} não cabe.	There is a plate on this side: the {1} does not fit.	En ese lado hay una placa: la {1} no cabe.
 A estrutura iria para baixo da chapa.	The structure would go below the board.	La estructura quedaría debajo del tablero.
 Bateria em outra esfera.	It would hit another sphere.	Chocaría con otra esfera.
@@ -180,7 +180,7 @@ Essa bolinha já prende outro cabo: escolha outra bolinha.	This bead already hol
 As duas pontas ficariam no mesmo cabo.	Both ends would be on the same cable.	Los dos extremos quedarían en el mismo cable.
 Curto demais para um cabo: as ligações das pontas pedem {1} mm entre os centros; aqui são {2} mm.	Too short for a cable: the end connectors need {1} mm between centers; here it is {2} mm.	Demasiado corto para un cable: las conexiones de los extremos piden {1} mm entre centros; aquí son {2} mm.
 O cabo ficaria a {1}° de outra peça na esfera (mínimo {2}°): a ligação de cabo não teria lugar.	The cable would be {1}° from another piece on the sphere (minimum {2}°): the cable connector would have no room.	El cable quedaría a {1}° de otra pieza en la esfera (mínimo {2}°): la conexión de cable no tendría lugar.
-O cabo sairia pelo canto de uma RC90.	The cable would come out through an RC90 corner.	El cable saldría por la esquina de una RC90.
+O cabo sairia pelo canto de uma {1}.	The cable would come out through an {1} corner.	El cable saldría por la esquina de una {1}.
 O cabo atravessaria uma placa.	The cable would go through a plate.	El cable atravesaría una placa.
 O cabo passaria por dentro de uma RC90.	The cable would pass through an RC90.	El cable pasaría por dentro de una RC90.
 Não há cabo no estoque: o cabo vem no Kit 3.	There is no cable in stock: the cable comes in Kit 3.	No hay cable en el inventario: el cable viene en el Kit 3.
@@ -689,3 +689,40 @@ quem anda para a mola caber: só a segunda → as duas por igual → só a prime
 Massa estimada	Estimated mass	Masa estimada
 Kits mínimos para montar: {1}	Minimum kits to build: {1}	Kits mínimos para montar: {1}
 Peças variáveis (ajustáveis, criadas e ligações super leves): escuras nos desenhos	Variable pieces (adjustable, created and super light connections): dark in the drawings	Piezas variables (ajustables, creadas y conexiones superligeras): oscuras en los dibujos
+A versão oficial ainda não conhece as ligações super leves nem a RC ajustável: lá as LC aparecem como C e as RC ajustáveis somem. Quando você voltar para a BETA, elas voltam. Ir para a oficial?	The official version doesn't know the super light connections or the adjustable RC yet: there the LCs show as C and the adjustable RCs disappear. When you come back to the BETA, they return. Go to the official version?	La versión oficial aún no conoce las conexiones superligeras ni la RC ajustable: allí las LC aparecen como C y las RC ajustables desaparecen. Cuando vuelvas a la BETA, regresan. ¿Ir a la oficial?
+{1} peça da 2.x voltou (ligações super leves, RC ajustáveis): a versão oficial ainda não as conhece.	{1} 2.x piece came back (super light connections, adjustable RCs): the official version doesn't know them yet.	{1} pieza de la 2.x volvió (conexiones superligeras, RC ajustables): la versión oficial aún no las conoce.
+{1} peças da 2.x voltaram (ligações super leves, RC ajustáveis): a versão oficial ainda não as conhece.	{1} 2.x pieces came back (super light connections, adjustable RCs): the official version doesn't know them yet.	{1} piezas de la 2.x volvieron (conexiones superligeras, RC ajustables): la versión oficial aún no las conoce.
+Placa ajustável (de 3 ou mais lados, nas esferas do contorno)	Adjustable plate (3 or more sides, on the outline spheres)	Placa ajustable (de 3 o más lados, en las esferas del contorno)
+RC ajustável (no ângulo de duas molas de uma esfera)	Adjustable RC (at the angle of two bars of a sphere)	RC ajustable (en el ángulo de dos barras de una esfera)
+clique nas esferas do contorno, em ordem, e feche na primeira	click the outline spheres in order and close on the first	haz clic en las esferas del contorno, en orden, y cierra en la primera
+clique numa mola e depois em outra da mesma esfera	click a bar and then another bar of the same sphere	haz clic en una barra y luego en otra de la misma esfera
+Clique para começar a placa nesta esfera.	Click to start the plate at this sphere.	Haz clic para empezar la placa en esta esfera.
+Placa ajustável: clique nas esferas do contorno, em ordem; para fechar, clique de novo na primeira.	Adjustable plate: click the outline spheres in order; to close, click the first one again.	Placa ajustable: haz clic en las esferas del contorno, en orden; para cerrar, haz clic de nuevo en la primera.
+{1}: placa de {2} lados · fabricar{3}. Clique para pôr.	{1}: {2}-sided plate · to fabricate{3}. Click to place.	{1}: placa de {2} lados · fabricar{3}. Haz clic para poner.
+{1}: placa de {2} lados · fabricar. Clique para pôr.	{1}: {2}-sided plate · to fabricate. Click to place.	{1}: placa de {2} lados · fabricar. Haz clic para poner.
+Clique para tirar esta esfera do contorno.	Click to take this sphere out of the outline.	Haz clic para quitar esta esfera del contorno.
+Essa esfera já está no contorno.	This sphere is already in the outline.	Esa esfera ya está en el contorno.
+Essa esfera já está no contorno: para fechar, clique na primeira.	This sphere is already in the outline: to close, click the first one.	Esa esfera ya está en el contorno: para cerrar, haz clic en la primera.
+Clique para pôr a {1}ª esfera no contorno.	Click to add sphere {1} to the outline.	Haz clic para poner la esfera {1} en el contorno.
+{1} esfera no contorno: clique na próxima.	{1} sphere in the outline: click the next one.	{1} esfera en el contorno: haz clic en la siguiente.
+{1} esferas no contorno: clique na próxima.	{1} spheres in the outline: click the next one.	{1} esferas en el contorno: haz clic en la siguiente.
+Contorno da placa cancelado.	Plate outline canceled.	Contorno de la placa cancelado.
+RC cancelada.	RC canceled.	RC cancelada.
+{1} · Backspace tira a última esfera; Esc recomeça.	{1} · Backspace removes the last sphere; Esc starts over.	{1} · Retroceso quita la última esfera; Esc empieza de nuevo.
+A placa precisa de pelo menos 3 esferas.	The plate needs at least 3 spheres.	La placa necesita al menos 3 esferas.
+Cada esfera entra uma vez só no contorno da placa.	Each sphere goes into the plate outline only once.	Cada esfera entra una sola vez en el contorno de la placa.
+As esferas não estão no mesmo plano: a placa é sempre plana (X7).	The spheres are not on the same plane: the plate is always flat (X7).	Las esferas no están en el mismo plano: la placa siempre es plana (X7).
+Os lados da placa se cruzariam: clique as esferas na ordem, em volta do contorno.	The plate sides would cross: click the spheres in order around the outline.	Los lados de la placa se cruzarían: haz clic en las esferas en orden, alrededor del contorno.
+Por enquanto a placa ajustável precisa ser convexa (sem cantos para dentro).	For now the adjustable plate must be convex (no inward corners).	Por ahora la placa ajustable debe ser convexa (sin esquinas hacia dentro).
+Há uma {1} num canto da placa: tire a ligação ou escolha outras esferas.	There is an {1} at a plate corner: remove the connector or choose other spheres.	Hay una {1} en una esquina de la placa: quita la conexión o elige otras esferas.
+Clique para escolher esta mola; depois, outra mola da mesma esfera.	Click to choose this bar; then another bar of the same sphere.	Haz clic para elegir esta barra; luego, otra barra de la misma esfera.
+RC ajustável: clique numa mola e depois em outra que sai da mesma esfera.	Adjustable RC: click a bar and then another one coming out of the same sphere.	RC ajustable: haz clic en una barra y luego en otra que sale de la misma esfera.
+Agora clique na outra mola, da mesma esfera: a RC fica no ângulo das duas (na mesma mola, cancela).	Now click the other bar, of the same sphere: the RC takes the angle of the two (on the same bar, cancels).	Ahora haz clic en la otra barra, de la misma esfera: la RC queda en el ángulo de las dos (en la misma barra, cancela).
+As molas estão a 90°: vai a RC90 do kit. Clique para pôr.	The bars are at 90°: the kit RC90 goes in. Click to place.	Las barras están a 90°: va la RC90 del kit. Haz clic para poner.
+{1}: RC de {2}° · fabricar. Clique para pôr.	{1}: {2}° RC · to fabricate. Click to place.	{1}: RC de {2}° · fabricar. Haz clic para poner.
+Escolha duas molas que saem da mesma esfera.	Choose two bars coming out of the same sphere.	Elige dos barras que salen de la misma esfera.
+As duas molas estão alinhadas: aí vai uma CC (ligação contínua), não uma RC.	The two bars are aligned: a CC (continuous connection) goes there, not an RC.	Las dos barras están alineadas: ahí va una CC (conexión continua), no una RC.
+Na ligação de base, só a RC90 do kit (por enquanto).	On the ground connection, only the kit RC90 (for now).	En la conexión de base, solo la RC90 del kit (por ahora).
+A {1} vai no canto entre duas barras.	The {1} goes in the corner between two bars.	La {1} va en la esquina entre dos barras.
+A {1} é de {2}°; as barras estão a {3}°.	The {1} is {2}°; the bars are at {3}°.	La {1} es de {2}°; las barras están a {3}°.
+{1}° · fabricar	{1}° · to fabricate	{1}° · fabricar

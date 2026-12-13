@@ -10,6 +10,11 @@ import { KIT_X, KIT_X_COLOR, adjustableModel, adjustableModels, barCode, lengthS
 export const ADJ_BAR = "BX";
 export const ADJ_TIE = "TX";
 export const isAdjustTool = (code: string) => code === ADJ_BAR || code === ADJ_TIE;
+/** placa de N lados (clique nas esferas do contorno; adjustPlate.ts) e RC de qualquer ângulo (adjustRc.ts) */
+export const ADJ_PLATE = "PX";
+export const ADJ_RC = "RCX";
+/** todas as ferramentas do Kit X (criam a peça na hora; não têm estoque) */
+export const isKitXTool = (code: string) => isAdjustTool(code) || code === ADJ_PLATE || code === ADJ_RC;
 
 /** Comprimento (módulos) no passo do Kit X. */
 export function adjustLength(cat: Catalog, d: number): number {

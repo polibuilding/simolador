@@ -23,6 +23,10 @@ export interface Cmd {
   linkPick: string | null;
   linkGhost: { moved: number; movedA?: number } | null;
   ballPick: RopeBall | null;
+  /** placa ajustável: a esfera sob o cursor entra (ou sai, se for a última) no contorno ao clicar */
+  platePick: string | null;
+  /** RC de qualquer ângulo: a mola sob o cursor vira a primeira ao clicar */
+  rcPick: string | null;
   /** retângulo de seleção começado */
   boxStart: { x: number; y: number; shift: boolean } | null;
   /** ponto de encaixe atual (o R recomeça quando muda) */
@@ -31,7 +35,7 @@ export interface Cmd {
 
 export const freshCmd = (): Cmd => ({
   lastChoiceKey: "", reachSpot: "", freeAnchor: null, freeHold: null, triTab: null, nodeTab: null,
-  linkPick: null, linkGhost: null, ballPick: null, boxStart: null, lastSpot: null,
+  linkPick: null, linkGhost: null, ballPick: null, platePick: null, rcPick: null, boxStart: null, lastSpot: null,
 });
 
 /**

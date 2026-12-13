@@ -1,8 +1,8 @@
 // Projeção ortográfica do modelo nas plantas e vistas A–D, com os símbolos das pranchas do Desafio 2022.
 import { LIGHT_BALL, type Catalog } from "../core/catalog";
 import { continuousOutline, continuousSize } from "../core/shapes";
-import { insetPolygon2, isRectangle, polyCenter, polyTo2D } from "../core/geom";
-import { type Model, type Vec3, cross, norm, sub } from "../core/model";
+import { insetPolygon2, isRectangle, polyCenter, polyTo2D, rcFrame, rcPoints2 } from "../core/geom";
+import { type Model, type Vec3, cross, isRigidConn, norm, sub } from "../core/model";
 import { GRAY, PEN, type Prim, type Pt } from "./prims";
 
 export type ViewId = "A" | "B" | "C" | "D" | "plan" | "iso" | "cut";
@@ -305,20 +305,21 @@ export function itemsFor(cat: Catalog, model: Model, pr: Projector): Item[] {
     let pts3: Vec3[];
     let n: Vec3;
     let kind: Item["kind"] = "cc";
-    if (cn.code === "RC90") {
+    if (isRigidConn(cn.code)) {
       kind = "rc90";
       const leg = s.rc90_cateto_mm;
-      const ux = cn.base ? cn.dirs[1] : cn.dirs[0];
-      const uy = cn.base ? cn.dirs[0] : cn.dirs[1];
-      n = norm(cross(ux, uy));
       const a = s.barra_diametro_mm / 2;
       if (cn.base) {
+        const ux = cn.dirs[1];
+        const uy = cn.dirs[0];
+        n = norm(cross(ux, uy));
         const top = s.gc_altura_mm - s.gc_centro_esfera_mm;
         pts3 = [shift(at, ux, a, uy, top), shift(at, ux, a + leg, uy, top), shift(at, ux, a, uy, top + leg)];
       } else {
-        const r0 = R * 0.8;
-        const r1 = R + leg;
-        pts3 = [shift(at, ux, r0, uy, a), shift(at, ux, r1, uy, a), shift(at, ux, a, uy, r1), shift(at, ux, a, uy, r0)];
+        // RC90 ou RC de qualquer ângulo (2.x): o contorno no plano das duas molas
+        const f = rcFrame(cn.dirs[0], cn.dirs[1]);
+        n = norm(cross(f.u, f.w));
+        pts3 = rcPoints2(R, a, leg, f.cos, f.sin).map(([x, y]) => shift(at, f.u, x, f.w, y));
       }
     } else {
       const ax = cn.dirs[0];
@@ -328,7 +329,7 @@ export function itemsFor(cat: Catalog, model: Model, pr: Projector): Item[] {
     }
     const pts = planar(pr, pts3, n, kind === "cc" ? continuousSize(cat, cn.code).thickness : s.rc90_espessura_mm);
     const mid = pts.reduce((acc, q) => add2(acc, mul2(q, 1 / pts.length)), [0, 0] as Pt);
-    items.push({ depth: d + 0.2, order: 4, kind, anchor: mid, level: at[1], draw: poly(pts, GRAY.node, "MOLA-LIGACAO") });
+    items.push({ depth: d + 0.2, order: 4, kind, anchor: mid, level: at[1], draw: poly(pts, isVariablePiece(cat, cn.code) ? GRAY.variable : GRAY.node, "MOLA-LIGACAO") });
   }
   return items;
 }

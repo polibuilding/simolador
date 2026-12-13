@@ -4,7 +4,7 @@ import type { InventoryConfig } from "./inventory";
 import { frameRadAt } from "./boards";
 import {
   AXES, RC90_BASE_ENGASTA, addMember, boardsOf, memberAlong, rotDir, toDisp, type Connector, type Member, type Model, type Vec3, add, componentOf, cross, directionFrom, dot, len, membersAt, norm, removeConnector,
-  removeMember, removeNode, removePlate, samePos, scale, sub, transformNodes, nodeCode } from "./model";
+  removeMember, removeNode, removePlate, samePos, scale, sub, transformNodes, nodeCode, isRigidConn } from "./model";
 import { inclineStep as inclineStepOf, segmentHitsPlate, validateMember, validateMovedModel, type Check } from "./rules";
 import { ropeEndAt, ropeMinMm, ropeSpec } from "./rope";
 import {
@@ -278,7 +278,7 @@ export function nodeMoveOptions(cat: Catalog, model: Model, nodeId: string): Nod
   // a mola ainda gira no plano perpendicular. Vira mais um vínculo de distância (como no modelo cinemático).
   const tieDir = (m: Member, at: string) => directionFrom(model, m, at);
   const touchesDir = (c: { code: string; dirs: Vec3[] }, d: Vec3) =>
-    c.code === "RC90" ? c.dirs.some((x) => samePos(x, d, 1e-3)) : c.dirs.some((x) => Math.abs(Math.abs(dot(x, d)) - 1) < 1e-3);
+    isRigidConn(c.code) ? c.dirs.some((x) => samePos(x, d, 1e-3)) : c.dirs.some((x) => Math.abs(Math.abs(dot(x, d)) - 1) < 1e-3);
   const isBarM = (m: Member) => cat.pieces[m.code]?.type === "bar";
   for (const m of ties) {
     const other = m.a === nodeId ? m.b : m.a;
@@ -287,7 +287,7 @@ export function nodeMoveOptions(cat: Catalog, model: Model, nodeId: string): Nod
       const there = c.node === other && touchesDir(c, tieDir(m, other));
       if (!here && !there) continue;
       const lockedBy = { options: [], locked: `A ${c.code} em ${fmtP(model.nodes[c.node].pos)} trava esse ângulo: tire a ligação para mover só o nó.` };
-      if (c.code !== "RC90") return lockedBy;
+      if (!isRigidConn(c.code)) return lockedBy;
       const at = here ? nodeId : other;
       const d = tieDir(m, at);
       const od = c.dirs.find((x) => !samePos(x, d, 1e-3));

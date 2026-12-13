@@ -18,7 +18,7 @@
 import type { Catalog } from "./catalog";
 import {
   RC90_BASE_ENGASTA, add, canonicalDir, cross, directionFrom, dot, len, memberAlong, membersAt, norm, scale, sub, UP,
-  type Connector, type Member, type Model, type Vec3,
+  type Connector, type Member, type Model, type Vec3, isRigidConn
 } from "./model";
 
 export interface Mech {
@@ -95,7 +95,7 @@ export function buildMech(cat: Catalog, model: Model, ids: Set<string>): Mech {
   for (const c of Object.values(model.connectors) as Connector[]) {
     const n = I(c.node);
     if (n === undefined) continue;
-    if (c.code === "RC90" && c.base) {
+    if (isRigidConn(c.code) && c.base) {
       const col = memberAlong(model, c.node, c.dirs[0] ?? UP, bar);
       const top = col ? I(other(col, c.node)) : undefined;
       if (top === undefined) continue;
@@ -107,7 +107,7 @@ export function buildMech(cat: Catalog, model: Model, ids: Set<string>): Mech {
       conns.push({ id: c.id, members: [col!.id] });
       continue;
     }
-    if (c.code === "RC90" && c.dirs.length === 2) {
+    if (isRigidConn(c.code) && c.dirs.length === 2) {
       const m1 = memberAlong(model, c.node, c.dirs[0], bar);
       const m2 = memberAlong(model, c.node, c.dirs[1], bar);
       if (!m1 || !m2) continue;
@@ -814,7 +814,7 @@ export function modelAt(model: Model, mech: Mech, x: Float64Array): { model: Mod
     const c = model.connectors[id];
     if (!c || !moved.size) continue;
     const ms = members.map((k) => model.members[k]).filter(Boolean);
-    if (c.code === "RC90" && !c.base && ms.length === 2) {
+    if (isRigidConn(c.code) && !c.base && ms.length === 2) {
       connectors[id] = { ...c, dirs: ms.map((m) => directionFrom(next, m, c.node)) };
     } else if ((c.code === "CC" || c.code === "CC90") && ms.length === 2) {
       const ax = canonicalDir(directionFrom(next, ms[0], c.node));

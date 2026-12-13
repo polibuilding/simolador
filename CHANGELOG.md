@@ -26,6 +26,15 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 A linha 2.x é desenvolvida na **BETA** (https://polibuilding.github.io/simolador/beta/), aberta pelo botão **BETA** no canto de baixo à direita. A versão oficial continua a 1.10.9 até a equipe decidir que a BETA vira a oficial.
 
+### 2.0.0-beta.7 — Placa de N lados, RC de qualquer ângulo e revisão do código · 13/12/2026
+- **Placa ajustável (PX)**, em Placas: clique nas esferas do contorno, em ordem, e feche clicando de novo na primeira (ou Enter). A placa é plana, de 3 ou mais lados e, por enquanto, convexa. Cada formato novo ganha um código (P5, P5-2…); outra placa igual, em qualquer posição, usa a mesma peça. Clicar na última esfera de novo (ou Backspace) a tira; Esc recomeça.
+- **RC ajustável (RCX)**, em Ligações: clique numa mola e depois em outra da mesma esfera. A ligação rígida nasce no ângulo das duas (ex.: RC72.5), preta, e trava esse ângulo como a RC90 trava o dela. A 90°, vai a RC90 do kit.
+- As duas são peças para **fabricar**: aparecem na paleta logo abaixo do PX e do RCX, na lista de peças e escuras nas pranchas.
+- **Estabilidade saiu do resumo** (fica para o Simolar, na 3.x): era recalculada a cada edição e deixava estruturas grandes lentas (até 2 s por edição num prédio de 8 pavimentos).
+- **BETA e oficial**: a oficial ainda não conhece as ligações super leves nem a RC ajustável. Ir para a oficial com elas pede confirmação, e ao voltar para a BETA elas reaparecem, mesmo que a estrutura tenha sido editada na oficial.
+- **Pranchas**: estrutura plana mostra "Planta 74 mm" (sem "× 0"). PDF com a biblioteca atualizada (jsPDF 4), sem os avisos de segurança.
+- Por dentro: barras ajustáveis agora seguram RC e CC como as do kit; testes de interface (no navegador) entram no repositório e rodam a cada publicação; código das pranchas e do estado dividido em arquivos menores.
+
 ### 2.0.0-beta.6 — Kits mínimos abaixo da lista de peças · 17/11/2026
 - Na capa, os **kits mínimos para montar** saíram de "Dados da estrutura" e foram para baixo da lista de peças, no lugar de "Sem limite de peças", com a mesma letra. Com o estoque contado, a linha "Kits: …" do estoque continua antes deles.
 
