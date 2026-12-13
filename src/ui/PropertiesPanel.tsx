@@ -8,7 +8,8 @@ import { barPair, completePolygon, gcPair, setBarAngle, setGcPair } from "../cor
 import { boardCenter, boardName, boardSelection, boardSize, boardsGap } from "../core/boards";
 import { NumField } from "../render/Boards";
 import { Chevrons } from "./Palette";
-import { ballsPerRoll, ropeChainOf, ropeChains, ropePlan, ropeSpec, ropeText, ropeInfo, stiffenerFor } from "../core/rope";
+import { PieceColor } from "./ColorPicker";
+import { airPiece, ballsPerRoll, mclipGroups, ropeChainOf, ropeChains, ropePlan, ropeSpec, ropeText, ropeInfo, stiffenerFor } from "../core/rope";
 import { panelOpen, useApp, useModel } from "./store";
 
 const M = catalog.settings.modulo_mm;
@@ -195,16 +196,20 @@ function Selected() {
     const group = componentOf(model, n.id).size;
     const gc = n.kind === "support";
     if (n.kind === "ring") {
-      // K10: anel de cabo no ar (só recebe cabos)
+      // K10: ponto de cabo no ar; a peça sai do que chega nele (2 pontas: um clip; 3 a 5: anel pequeno; 6+: médio)
       const ropes = members.filter((m) => catalog.pieces[m.code]?.type === "rope");
-      const medio = n.ring === "RING-M";
+      const code = airPiece(model, n.id);
+      const title = code === "RING-M" ? "Anel de cabo médio" : code === "RING-P" ? "Anel de cabo pequeno" : "Ponto de cabo no ar";
       return (
         <>
-          <h2>Anel de cabo {medio ? "médio" : "pequeno"} <span className="code-chip">{n.ring ?? "RING-P"}</span></h2>
+          <h2>{title} <span className="code-chip">{code}</span></h2>
           <Section title="Posição e geometria">
             <dl>
               <Row k="Posição" v={posText(n.pos)} />
-              <Row k="Cabos" v={ropes.length ? `${ropes.length} (cada um com um CABLE CLIP C no anel)` : "nenhum ainda: ligue cabos nele com o CABLE"} />
+              <Row
+                k="Cabos"
+                v={code === "CLIP-C" ? (ropes.length === 2 ? "2: um CABLE CLIP C une as duas pontas" : "1 (com outro cabo, um clip une os dois; com 3 ou mais, um anel)") : `${ropes.length}, cada um com um CABLE CLIP C no anel`}
+              />
             </dl>
           </Section>
           <Section title="Ligações">
@@ -213,7 +218,7 @@ function Selected() {
               <Row k="Forma" v="na 1.x os cabos ficam esticados até o anel; a forma de equilíbrio (com cargas) fica para a 3.x" />
             </dl>
           </Section>
-          <Actions removeLabel="Remover anel e os cabos presos nele" />
+          <Actions removeLabel="Remover o ponto e os cabos presos nele" />
         </>
       );
     }
@@ -258,9 +263,18 @@ function Selected() {
           <dl>
             <Row k="Molas e diagonais" v={`${members.length ? countText(members.map((m) => m.code)) : "nenhuma"}`} />
             {(() => {
+              // K11: cabos a menos de K2 um do outro vão juntos num clip múltiplo (até 5), os outros com a sua CABLE C
               const ropes = members.filter((m) => catalog.pieces[m.code]?.type === "rope").length;
-              if (ropes < 2 && !n.mclip) return null;
-              return <Row k="Cabos" v={n.mclip ? `${ropes} num clip de múltiplos cabos (${Math.ceil(ropes / 5)} CABLE C)` : `${ropes}, cada um com a sua CABLE C (o clip múltiplo junta até 5)`} />;
+              if (ropes < 2) return null;
+              const gs = mclipGroups(model, n.id, ropeSpec(catalog).mclipDeg);
+              const grouped = gs.reduce((t, g) => t + g.length, 0);
+              const clips = gs.reduce((t, g) => t + Math.ceil(g.length / 5), 0);
+              return (
+                <Row
+                  k="Cabos"
+                  v={grouped ? `${ropes}: ${grouped} juntos em ${clips} ${clips === 1 ? "clip múltiplo" : "clips múltiplos"} (M CABLE CLIP C)${ropes - grouped ? `, ${ropes - grouped} com a sua CABLE C` : ""}` : `${ropes}, cada um com a sua CABLE C`}
+                />
+              );
             })()}
             {conns.length > 0 && <Row k="Ligações" v={countText(conns.map((c) => c.code))} />}
             {plates.length > 0 && <Row k="Placas" v={countText(plates.map((p) => p.code))} />}
@@ -352,6 +366,7 @@ function Selected() {
             <MobilityRow refx={{ kind: "member", id: m.id }} />
           </dl>
         </Section>
+        <UserColor codes={[m.code]} />
         <Actions removeLabel={cable ? "Remover diagonal" : "Remover mola"} />
       </>
     );
@@ -382,6 +397,7 @@ function Selected() {
             <MobilityRow refx={{ kind: "plate", id: pl.id }} />
           </dl>
         </Section>
+        <UserColor codes={[pl.code]} />
         <Actions removeLabel="Remover placa" />
       </>
     );
@@ -408,9 +424,16 @@ function Selected() {
           <Row k="Molas na esfera" v={countText(bars.map((m) => m.code))} />
         </dl>
       </Section>
+      <UserColor codes={[c.code]} />
       <Actions removeLabel="Remover ligação" />
     </>
   );
+}
+
+/** Cor das peças criadas da seleção (2.x, S5): a mesma mini-paleta da paleta, para todas de uma vez. */
+function UserColor({ codes }: { codes: string[] }) {
+  const mine = [...new Set(codes)].filter((c) => catalog.pieces[c]?.origin === "user");
+  return mine.length ? <PieceColor codes={mine} where="panel" /> : null;
 }
 
 /** Chapa selecionada (clique na chapa vazia): nome, centro, giro; setas movem nos eixos dela. */
@@ -761,6 +784,7 @@ function MultiSelected() {
         <Row k="Altura (entre centros)" v={`${fmt(span(1), 0)} mm`} />
       </dl>
       {multi.length === 2 && <PairTools a={multi[0]} b={multi[1]} />}
+      <UserColor codes={codes} />
       {/* 2.x: as esferas da seleção viram ligações super leves de uma vez (ou voltam para C) */}
       {(adjustable || (count[LIGHT_BALL] ?? 0) > 0) && (count.C ?? 0) + (count[LIGHT_BALL] ?? 0) > 0 && (
         <button className="ghost small ball-swap" onClick={() => useApp.getState().toggleSelectedBalls()}>

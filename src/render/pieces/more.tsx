@@ -105,11 +105,10 @@ export function Cable({ a, b, look = "normal", nominal, color, ...p }: { a: THRE
  * Cabo entre dois centros de esfera (mm): em cada ponta a ligação de cabo (mola curta com ímã + anel) e o clip;
  * no meio, as bolinhas no passo do cabo. A sobra de menos de uma bolinha fica no esticador (dividida nas pontas).
  */
-export function Rope({ a, b, ends = ["sphere", "sphere"], look = "normal", ...p }: { a: THREE.Vector3; b: THREE.Vector3; ends?: [RopeEnd, RopeEnd]; look?: Look } & Pickable) {
+export function Rope({ a, b, ends = ["sphere", "sphere"], lead = [true, true], look = "normal", ...p }: { a: THREE.Vector3; b: THREE.Vector3; ends?: [RopeEnd, RopeEnd]; lead?: [boolean, boolean]; look?: Look } & Pickable) {
   const sp = ropeSpec(catalog);
   const conn = Number(s.cabo_ligacao_mm ?? 16);
   const clip = Number(s.cabo_clip_mm ?? 9);
-  const ringR = 1.5;
   const [ea, eb] = ends;
   const { mid, quat, len, balls, first } = useMemo(() => {
     const dir = new THREE.Vector3().subVectors(b, a);
@@ -133,7 +132,6 @@ export function Rope({ a, b, ends = ["sphere", "sphere"], look = "normal", ...p 
     for (let i = 0; i < balls; i++) ref.current?.setMatrixAt(i, m.makeTranslation(0, first + i * sp.pitch, 0));
     if (ref.current) (ref.current.count = balls), (ref.current.instanceMatrix.needsUpdate = true);
   }, [balls, first, sp.pitch]);
-  const springLen = conn - 2 * ringR;
   const chainLen = Math.max(0.1, (balls - 1) * sp.pitch);
   return (
     <group position={mid} quaternion={quat} {...pickProps(p)}>
@@ -146,48 +144,130 @@ export function Rope({ a, b, ends = ["sphere", "sphere"], look = "normal", ...p 
       </mesh>
       {[-1, 1].map((sg) => {
         const end = sg < 0 ? ea : eb;
-        if (end === "pass") return null; // o cabo passa pelo ponto de cabo: só bolinhas
+        const k = sg < 0 ? 0 : 1;
+        // distância `d` (mm) da ponta para dentro do cabo, na direção do meio; `from` = do centro do nó
+        const fromNode = (d: number) => sg * (len / 2 - d);
+        if (end === "pass" || end === "join") return null; // passa pelo ponto de cabo, ou o clip do ponto no ar une as pontas
         if (end === "tap") {
           // pendural: o clip do ponto de cabo segura a bolinha da ponta
-          return (
-            <mesh key={sg} position={[0, sg * (len / 2 - sp.tap / 2), 0]} material={dark}>
-              <boxGeometry args={[2.2, Math.max(0.5, sp.tap - 1), 2.2]} />
-            </mesh>
-          );
+          return <ClipBody key={sg} a={fromNode(0.6)} b={fromNode(sp.tap + 1.2)} steel={steel} dark={dark} />;
         }
         if (end === "ring-p" || end === "ring-m") {
-          // anel: só o clip de cabo, preso no anel
+          // anel: só o clip de cabo, preso no anel (da borda do anel até a bolinha da ponta)
           const r0 = (end === "ring-m" ? sp.ringM : sp.ringP) - clip;
-          return (
-            <mesh key={sg} position={[0, sg * (len / 2 - r0 - clip / 2 + 0.5), 0]} material={dark}>
-              <boxGeometry args={[2.6, clip - 1.5, 2.6]} />
-            </mesh>
-          );
+          return <ClipBody key={sg} a={fromNode(r0 - 1.2)} b={fromNode(r0 + clip + 1.6)} steel={steel} dark={dark} />;
         }
-        // clip de múltiplos cabos: um pouco maior que o simples
-        const clipLen = end === "multi" ? sp.multi - SPHERE_R - conn : clip;
-        // da superfície da esfera para dentro do cabo
-        const at = (d: number) => sg * (len / 2 - SPHERE_R - d);
+        const S = SPHERE_R; // da superfície da esfera para dentro do cabo
+        if (end === "multi" && !lead[k]) return null; // os cabos do mesmo clip múltiplo: CABLE C e clip desenhados uma vez só
         return (
           <group key={sg}>
-            {/* ligação de cabo (CABLE C): mola curta com ímã encostado na esfera */}
-            <mesh position={[0, at(springLen / 2), 0]} material={dark}>
-              <cylinderGeometry args={[2, 2, springLen, 12]} />
-            </mesh>
-            {/* anel da CABLE C */}
-            <mesh position={[0, at(conn - ringR), 0]} rotation={[0, 0, Math.PI / 2]} material={steel}>
-              <torusGeometry args={[ringR, 0.35, 6, 14]} />
-            </mesh>
-            {/* clip de cabo (CABLE CLIP C) ou de múltiplos cabos (M CABLE CLIP C, mais largo) */}
-            <mesh position={[0, at(conn + clipLen / 2 - 1), 0]} material={dark}>
-              <boxGeometry args={[end === "multi" ? 3.4 : 2.6, clipLen - 1.5, end === "multi" ? 3.4 : 2.6]} />
-            </mesh>
+            <CableConn y0={fromNode(S)} y1={fromNode(S + conn)} steel={steel} dark={dark} />
+            {end === "multi" ? (
+              <MultiClip y0={fromNode(S + conn - 1)} y1={fromNode(S + (sp.multi - SPHERE_R) - 0.5)} steel={steel} />
+            ) : (
+              <ClipBody a={fromNode(S + conn - 1.2)} b={fromNode(S + conn + clip + 1.6)} steel={steel} dark={dark} />
+            )}
           </group>
         );
       })}
       <mesh material={hit}>
         <cylinderGeometry args={[3.5, 3.5, Math.max(1, len - (sphereEnd(ea) ? SPHERE_R : 0) - (sphereEnd(eb) ? SPHERE_R : 0)), 6]} />
       </mesh>
+    </group>
+  );
+}
+
+// ---- peças das pontas do cabo, pela forma das fotos da equipe (13/12/2026); as medidas seguem as da planilha ----
+
+/** Mola em hélice (arame), de `r0` a `r1` de raio, ao longo de y; guardada por tamanho (muitos cabos, poucas formas). */
+const coilCache = new Map<string, THREE.BufferGeometry>();
+function coilGeometry(length: number, r0: number, r1: number, turns: number, wire: number): THREE.BufferGeometry {
+  const key = [length, r0, r1, turns, wire].map((v) => v.toFixed(2)).join("|");
+  let g = coilCache.get(key);
+  if (!g) {
+    class Helix extends THREE.Curve<THREE.Vector3> {
+      constructor() {
+        super();
+      }
+      getPoint(t: number, out = new THREE.Vector3()) {
+        const a = t * turns * Math.PI * 2;
+        const r = r0 + (r1 - r0) * t;
+        return out.set(r * Math.cos(a), t * length - length / 2, r * Math.sin(a));
+      }
+    }
+    g = new THREE.TubeGeometry(new Helix(), Math.max(24, Math.round(turns * 14)), wire, 5, false);
+    coilCache.set(key, g);
+  }
+  return g;
+}
+
+/**
+ * Ligação de cabo (CABLE C), de `y0` (encostada na esfera) a `y1`: ímã, mola cilíndrica fechada (≈ 5 mm de diâmetro)
+ * e a argola na ponta, no plano do cabo.
+ */
+function CableConn({ y0, y1, steel, dark }: { y0: number; y1: number; steel: THREE.Material; dark: THREE.Material }) {
+  const L = Math.abs(y1 - y0);
+  const s = Math.sign(y1 - y0) || 1;
+  const ringR = Math.min(2.2, L * 0.2);
+  const magnet = 0.8;
+  const springLen = Math.max(0.5, L - 2 * ringR - magnet + 0.3);
+  const turns = Math.max(4, Math.round(springLen / 0.75));
+  const coil = useMemo(() => coilGeometry(springLen, 2.3, 2.3, turns, 0.32), [springLen, turns]);
+  return (
+    <group>
+      <mesh position={[0, y0 + s * (magnet / 2), 0]} material={dark}>
+        <cylinderGeometry args={[2, 2, magnet, 14]} />
+      </mesh>
+      <mesh position={[0, y0 + s * (magnet + springLen / 2), 0]} geometry={coil} material={steel} castShadow />
+      <mesh position={[0, y1 - s * ringR, 0]} rotation={[0, 0, Math.PI / 2]} material={steel}>
+        <torusGeometry args={[ringR - 0.25, 0.28, 6, 18]} />
+      </mesh>
+    </group>
+  );
+}
+
+/**
+ * Clip de cabo (CABLE CLIP C), de `a` a `b`: chapa dobrada com uma janela em cada ponta (a argola passa numa; a
+ * bolinha da ponta do cabo fica presa na outra), as duas ligadas por duas laterais finas.
+ */
+function ClipBody({ a, b, steel, dark }: { a: number; b: number; steel: THREE.Material; dark: THREE.Material }) {
+  const L = Math.abs(b - a);
+  const mid = (a + b) / 2;
+  const sleeve = Math.min(2.4, L * 0.28);
+  const s = Math.sign(b - a) || 1;
+  return (
+    <group position={[0, mid, 0]}>
+      {[-1, 1].map((e) => (
+        <mesh key={e} position={[0, e * s * (L / 2 - sleeve / 2), 0]} material={steel}>
+          <boxGeometry args={[3.6, sleeve, 2.8]} />
+        </mesh>
+      ))}
+      {[-1, 1].map((e) => (
+        <mesh key={`l${e}`} position={[e * 1.6, 0, 0]} material={dark}>
+          <boxGeometry args={[0.4, L, 2.8]} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/**
+ * Clip de múltiplos cabos (M CABLE CLIP C), de `y0` (na argola da CABLE C) a `y1`: um gancho de arame pendurado na
+ * argola e uma mola cônica; as bolinhas de cada cabo ficam presas entre as espiras.
+ */
+function MultiClip({ y0, y1, steel }: { y0: number; y1: number; steel: THREE.Material }) {
+  const L = Math.abs(y1 - y0);
+  const s = Math.sign(y1 - y0) || 1;
+  const hook = L * 0.35;
+  const coilLen = L - hook;
+  const coil = useMemo(() => coilGeometry(coilLen, 1.1, 3.1, 5, 0.3), [coilLen]);
+  const hookPts = useMemo(() => [new THREE.Vector3(0, y0, 0), new THREE.Vector3(2.4, y0 + s * hook, 0), new THREE.Vector3(-2.4, y0 + s * hook, 0), new THREE.Vector3(0, y0, 0)], [y0, s, hook]);
+  const hookGeom = useMemo(() => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hookPts, false, "catmullrom", 0), 24, 0.28, 5, false), [hookPts]);
+  useEffect(() => () => hookGeom.dispose(), [hookGeom]);
+  return (
+    <group>
+      <mesh geometry={hookGeom} material={steel} />
+      <mesh position={[0, y0 + s * (hook + coilLen / 2), 0]} rotation={[s < 0 ? Math.PI : 0, 0, 0]} geometry={coil} material={steel} castShadow />
     </group>
   );
 }

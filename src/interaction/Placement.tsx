@@ -19,7 +19,7 @@ import { freshCmd, makeCtx, view } from "./ctx";
 import { AXES_PX, CLICK_PX, DRAG_PX, GIZMO_PX, guidesFor } from "./queries";
 import { pickSupport, reachStep } from "./steps/support";
 import { freeBar, linkMoved, linkStep, sphereUnder, triangleStep } from "./steps/bars";
-import { mclipStep, ringStep, ropeStep, stiffStep } from "./steps/rope";
+import { ringStep, ropeStep, stiffStep } from "./steps/rope";
 import { ballStep } from "./steps/ball";
 import { adjustStep } from "./steps/adjust";
 import { plateStep } from "./steps/plate";
@@ -73,10 +73,12 @@ export function Placement() {
       cmd.linkPick = null;
       cmd.linkGhost = null;
       cmd.ballPick = null;
+      cmd.airPick = null;
       cmd.platePick = null;
       cmd.rcPick = null;
       cmd.rcGcPick = null;
       const st = useApp.getState();
+      if (st.dropper) return; // conta-gotas: o clique é da peça da cena (Scene), não da colocação
       const rect = el.getBoundingClientRect();
       if (st.ballHover && !(st.tool.kind === "place" && catalog.pieces[st.tool.code]?.type === "rope")) useApp.setState({ ballHover: null });
       if (cmd.boxStart && st.tool.kind === "select") {
@@ -120,8 +122,8 @@ export function Placement() {
       if (isAdjustTool(code)) return adjustStep(ctx, ev, rect, model, code);
       if (code === ADJ_PLATE) return plateStep(ctx, ev, rect, model, inv);
       if (code === ADJ_RC) return rcStep(ctx, ev, rect, model, inv);
+      // anel: só para mover um ponto no ar que já existe (o anel não se coloca: sai do que chega nele, K10)
       if (code === "RING-P" || code === "RING-M") return ringStep(ctx, ev, rect, model, code, inv);
-      if (code === "MCLIP-C") return mclipStep(ctx, ev, rect, model, inv);
       if (catalog.pieces[code]?.type === "rope") return void ropeStep(ctx, ev, rect, model, code, inv);
 
       // ---- ligação de base ----
@@ -170,7 +172,7 @@ export function Placement() {
       down.current = { x: ev.clientX, y: ev.clientY };
       const st = useApp.getState();
       // botão esquerdo em modo seleção: começa um retângulo (a não ser que esteja arrastando uma peça selecionada)
-      if (ev.button === 0 && st.tool.kind === "select" && !st.pendingDrag && !inGizmo(ev, el.getBoundingClientRect())) {
+      if (ev.button === 0 && st.tool.kind === "select" && !st.dropper && !st.pendingDrag && !inGizmo(ev, el.getBoundingClientRect())) {
         cmd.boxStart = { x: ev.clientX, y: ev.clientY, shift: ev.shiftKey };
       }
     };
@@ -187,7 +189,7 @@ export function Placement() {
         }
         return;
       }
-      if (st.tool.kind === "select") return;
+      if (st.tool.kind === "select" || st.dropper) return;
       const rect = el.getBoundingClientRect();
       if (inGizmo(ev, rect) && !st.tool.viaDrag) return; // clique no cubo de visualização
       const inside = insideOf(ev, rect);
@@ -213,7 +215,7 @@ export function Placement() {
       // clique numa esfera: escolhe a primeira da ligação (ou cancela, se for a mesma)
       if (cmd.linkPick) {
         const cur = useApp.getState().linkFrom;
-        useApp.setState({ linkFrom: cur === cmd.linkPick ? null : cmd.linkPick, ropeBall: null });
+        useApp.setState({ linkFrom: cur === cmd.linkPick ? null : cmd.linkPick, ropeBall: null, ropeAir: null });
         update(ev);
         return;
       }
@@ -239,13 +241,19 @@ export function Placement() {
       }
       if (cmd.ballPick) {
         const cur = useApp.getState().ropeBall;
-        useApp.setState({ ropeBall: cur && len(sub(cur.pos, cmd.ballPick.pos)) < 1e-6 ? null : cmd.ballPick, linkFrom: null });
+        useApp.setState({ ropeBall: cur && len(sub(cur.pos, cmd.ballPick.pos)) < 1e-6 ? null : cmd.ballPick, linkFrom: null, ropeAir: null });
+        update(ev);
+        return;
+      }
+      if (cmd.airPick) {
+        const cur = useApp.getState().ropeAir;
+        useApp.setState({ ropeAir: cur && len(sub(cur, cmd.airPick)) < 1e-6 ? null : cmd.airPick, linkFrom: null, ropeBall: null });
         update(ev);
         return;
       }
       const wasLink = cmd.linkGhost;
       const ok = useApp.getState().commitGhost();
-      if (ok && (wasLink || useApp.getState().linkFrom || useApp.getState().ropeBall)) useApp.setState({ linkFrom: null, ropeBall: null });
+      if (ok && (wasLink || useApp.getState().linkFrom || useApp.getState().ropeBall || useApp.getState().ropeAir)) useApp.setState({ linkFrom: null, ropeBall: null, ropeAir: null });
       if (ok && useApp.getState().plateFrom.length) useApp.setState({ plateFrom: [] });
       if (ok && (useApp.getState().rcFrom || useApp.getState().rcGc)) useApp.setState({ rcFrom: null, rcGc: null });
       // depois de colocar, recalcula o fantasma no mesmo lugar
@@ -332,7 +340,7 @@ export function Placement() {
       if (toolChanged && !placeSame) resetCommand();
       if (toolChanged && !placeSame) {
         if (s.triAnchor) patch.triAnchor = null;
-        if (s.linkFrom || s.ropeBall) Object.assign(patch, { linkFrom: null, ropeBall: null });
+        if (s.linkFrom || s.ropeBall || s.ropeAir) Object.assign(patch, { linkFrom: null, ropeBall: null, ropeAir: null });
         if (s.plateFrom.length) patch.plateFrom = [];
         if (s.rcFrom) patch.rcFrom = null;
         if (s.rcGc) patch.rcGc = null;
@@ -354,7 +362,7 @@ export function Placement() {
         cmd.freeHold = s.history !== p.history && lastEv ? { x: lastEv.clientX, y: lastEv.clientY } : null;
       }
       if (Object.keys(patch).length) useApp.setState(patch);
-      if (lastEv && (s.linkFrom !== p.linkFrom || s.plateFrom !== p.plateFrom || s.rcFrom !== p.rcFrom || s.rcGc !== p.rcGc || s.linkMode !== p.linkMode || s.ropeBall !== p.ropeBall || s.rotIndex !== p.rotIndex || s.barMode !== p.barMode || (toolChanged && s.tool.kind === "paste") || s.snapCycle !== p.snapCycle || s.guides !== p.guides || inclineOn(s) !== inclineOn(p) || (s.tool.kind === "moveGroup" && p.tool.kind === "moveGroup" && s.tool.turns !== p.tool.turns) || s.history !== p.history || s.snap !== p.snap || s.ringY !== p.ringY)) {
+      if (lastEv && (s.linkFrom !== p.linkFrom || s.plateFrom !== p.plateFrom || s.rcFrom !== p.rcFrom || s.rcGc !== p.rcGc || s.linkMode !== p.linkMode || s.ropeBall !== p.ropeBall || s.ropeAir !== p.ropeAir || s.rotIndex !== p.rotIndex || s.barMode !== p.barMode || (toolChanged && s.tool.kind === "paste") || s.snapCycle !== p.snapCycle || s.guides !== p.guides || inclineOn(s) !== inclineOn(p) || (s.tool.kind === "moveGroup" && p.tool.kind === "moveGroup" && s.tool.turns !== p.tool.turns) || s.history !== p.history || s.snap !== p.snap || s.ringY !== p.ringY)) {
         safeUpdate(lastEv);
       }
     });

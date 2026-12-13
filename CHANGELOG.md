@@ -26,6 +26,20 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 A linha 2.x é desenvolvida na **BETA** (https://polibuilding.github.io/simolador/beta/), aberta pelo botão **BETA** no canto de baixo à direita. A versão oficial continua a 1.10.9 até a equipe decidir que a BETA vira a oficial.
 
+### 2.0.0-beta.11 — Cabos que escolhem as peças, roda de cores e conta-gotas · 13/12/2026
+- **Anéis e clip múltiplo saem da paleta:** o programa escolhe essas peças pelo que chega em cada ponto, como na montagem real (primeiro se ligam os acessórios e se cortam os cabos, depois tudo vai para a estrutura).
+  - **Ponto no ar:** com o cabo na mão, clicar no vazio marca um ponto no ar, na altura escolhida com ↑/↓. Os cabos seguintes podem ligar nele. Com 2 pontas, um CABLE CLIP C une as duas; com 3 a 5, entra o anel pequeno; com 6 ou mais, o médio. Sem cabos, o ponto some.
+  - **Clip múltiplo:** numa esfera, os cabos que ficariam a menos de 20° um do outro (sem lugar para uma CABLE C cada) vão juntos num M CABLE CLIP C, até 5 por clip. Antes, o programa recusava o segundo cabo.
+  - O rodapé diz, ao ligar, a peça que cada ponta vai usar; o painel do ponto e o da esfera também.
+- **Desenho das peças do cabo** pela forma das fotos da equipe (as medidas não mudaram):
+  - a CABLE C com mola espiralada e argola;
+  - o CABLE CLIP C como chapa com duas janelas;
+  - o M CABLE CLIP C como gancho de arame com mola cônica.
+- **Cor das peças criadas:**
+  - **roda de cores** (quadrado de saturação e brilho e barra de matiz), com R, G e B em números;
+  - **conta-gotas**: clicar numa peça da cena copia a cor dela;
+  - a bolinha **Cor** também no **painel da peça selecionada**, e no da seleção de várias, para pintar todas as peças criadas de uma vez.
+
 ### 2.0.0-beta.10 — Pontos verdes e cor das peças criadas · 13/12/2026
 - **Pontos verdes das peças criadas:** escolher na paleta uma placa criada (P4, P4-2, P5…) ou uma RC criada (RC60, RC72.5…) mostra bolinhas verdes, iguais às da PX e da RCX, só onde ela cabe de novo: no centro dos vãos com o mesmo formato e **no canto** com o mesmo ângulo (antes, a RC aparecia só como um halo fraco em volta da esfera). Passar o cursor mostra a peça; um clique a põe.
 - **Cor das peças criadas:** continuam pretas de saída. Com a peça escolhida na paleta, aparece a bolinha **Cor** logo abaixo; ela abre uma mini-paleta com **R, G e B**, o código da cor (#rrggbb), "mais cores" do sistema, **Preto** para voltar ao padrão e as **cores recentes**. A cor vale para todas as peças com aquele código (placas, RCs, barras e tirantes criados), aparece na cena e no símbolo da paleta, e vai no arquivo `.mola`. As pranchas continuam em tons de cinza (F21).

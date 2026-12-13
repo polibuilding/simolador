@@ -23,6 +23,8 @@ export interface Cmd {
   linkPick: string | null;
   linkGhost: { moved: number; movedA?: number } | null;
   ballPick: RopeBall | null;
+  /** cabo: ponto no ar sob o cursor (o clique o escolhe como primeira ponta, K10) */
+  airPick: Vec3 | null;
   /** placa ajustável: a esfera sob o cursor entra (ou sai, se for a última) no contorno ao clicar */
   platePick: string | null;
   /** RC de qualquer ângulo: a mola sob o cursor vira a primeira ao clicar */
@@ -37,7 +39,7 @@ export interface Cmd {
 
 export const freshCmd = (): Cmd => ({
   lastChoiceKey: "", reachSpot: "", freeAnchor: null, freeHold: null, triTab: null, nodeTab: null,
-  linkPick: null, linkGhost: null, ballPick: null, platePick: null, rcPick: null, rcGcPick: null, boxStart: null, lastSpot: null,
+  linkPick: null, linkGhost: null, ballPick: null, airPick: null, platePick: null, rcPick: null, rcGcPick: null, boxStart: null, lastSpot: null,
 });
 
 /**

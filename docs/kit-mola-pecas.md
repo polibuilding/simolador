@@ -163,6 +163,8 @@ Escala tirada da esfera (15 mm) e da mola (6 mm) na foto do nó com cabos (≈ 1
 | anel pequeno / médio | ≈ 10 / 15 mm | foto da caixa, comparando com as esferas |
 | M CABLE CLIP C | ≈ 11 mm | foto do nó com cabos |
 
+**Forma das ligações de cabo (fotos da equipe, 13/12/2026; só a geometria, não as medidas: o cabo não estava esticado e a câmera não estava paralela):** a CABLE C é um ímã com uma **mola cilíndrica fechada** (cerca de 16 espiras) e uma **argola** na ponta, no plano do cabo. O CABLE CLIP C é uma **chapa dobrada com uma janela em cada ponta**: a argola passa numa, e a bolinha da ponta do cabo fica presa no bolso da outra; ele também une duas pontas de cabo em linha (emenda, as duas bolinhas uma em cada bolso). O M CABLE CLIP C **não é uma chapa**: é um **gancho de arame** pendurado na argola da CABLE C, com uma **mola cônica** em que as bolinhas de cada cabo ficam presas entre as espiras. O desenho 3D segue essa forma (2.0.0-beta.11), dentro das medidas da tabela.
+
 Com essas medidas, a diagonal de um quadrado de 12M × 12M (252 mm entre centros) tem 60 bolinhas, um cabo entre esferas a 12 módulos (178 mm) tem 38 (≈ 12,6 cm), e o mínimo entre centros para caber um cabo é ≈ 58 mm (antes ≈ 68 mm: um cabo entre esferas a 4 módulos agora cabe).
 
 Dúvida: os 3 quadrados transparentes da foto "Conteúdo da caixa" não estão na lista oficial. São placas P6x6 ou embalagem?

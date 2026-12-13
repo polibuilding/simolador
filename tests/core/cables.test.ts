@@ -9,8 +9,36 @@ const id = (m: Model, p: Vec3) => findNodeAt(m, p)!.id;
 const inv = { ...defaultInventory(catalog), unlimited: true };
 const rope = (m: Model, a: string, b: string) => ropeLink(m, "CABLE", { node: a }, { node: b }).model;
 
-describe("anel de cabo (K10)", () => {
-  it("fica no ar, recebe cabos e conta como RING-P", () => {
+describe("ponto no ar (K10): a peça sai do que chega nele", () => {
+  it("com 2 pontas, um CABLE CLIP C só; sem cabo, o ponto sai do modelo", async () => {
+    let m = emptyModel();
+    for (const p of [[0, 0, 0], [12, 0, 0]] as Vec3[]) m = addSupport(m, p).model;
+    const a = ropeLink(m, "CABLE", { node: id(m, [0, 0, 0]) }, { air: [6, 6, 0] });
+    m = a.model;
+    const air = a.b;
+    expect(nodeEnd(m, air)).toBe("join");
+    m = rope(m, id(m, [12, 0, 0]), air);
+    const u = usage(m, catalog);
+    expect(u["RING-P"] ?? 0).toBe(0);
+    // 2 CABLE C nas GC, 2 clips nelas e 1 clip no ar unindo as duas pontas
+    expect(u["CABLE-C"]).toBe(2);
+    expect(u["CLIP-C"]).toBe(3);
+    const { removeMember } = await import("../../src/core/model");
+    for (const mid of Object.keys(m.members)) m = removeMember(m, mid);
+    expect(m.nodes[air]).toBeUndefined();
+  });
+  it("com 6 pontas, anel médio", () => {
+    let m = emptyModel();
+    const ps: Vec3[] = [[0, 0, 0], [12, 0, 0], [0, 0, 10], [12, 0, 10], [6, 0, 0], [6, 0, 10]];
+    for (const p of ps) m = addSupport(m, p).model;
+    const r = addRing(m, [6, 8, 5], "RING-P");
+    m = r.model;
+    for (const p of ps) m = rope(m, id(m, p), r.id);
+    const u = usage(m, catalog);
+    expect(u["RING-M"]).toBe(1);
+    expect(u["RING-P"] ?? 0).toBe(0);
+  });
+  it("com 3 pontas, anel pequeno", () => {
     let m = emptyModel();
     for (const p of [[0, 0, 0], [12, 0, 0], [6, 0, 10]] as Vec3[]) m = addSupport(m, p).model;
     expect(validateRing(catalog, inv, m, [6, 6, 3], "RING-P").ok).toBe(true);
@@ -33,24 +61,29 @@ describe("anel de cabo (K10)", () => {
   });
 });
 
-describe("clip de múltiplos cabos", () => {
-  it("3 cabos numa GC com clip múltiplo: 1 CABLE C + 1 M CABLE CLIP C nessa ponta", () => {
+describe("clip de múltiplos cabos (K11): automático, só quando os cabos não cabem separados", () => {
+  it("dois cabos a menos de 20° na GC vão num clip múltiplo; o terceiro, longe, com a sua CABLE C", () => {
     let m = emptyModel();
-    for (const p of [[0, 0, 0], [12, 0, 0], [0, 0, 10], [12, 0, 10]] as Vec3[]) m = addSupport(m, p).model;
-    const r = addRing(m, [6, 6, 5], "RING-M");
-    m = r.model;
-    for (const p of [[0, 0, 0], [12, 0, 0], [0, 0, 10]] as Vec3[]) m = rope(m, id(m, p), r.id);
-    const g = id(m, [12, 0, 10]);
-    m = rope(m, g, id(m, [12, 0, 0]));
-    m = rope(m, g, id(m, [0, 0, 10]));
-    m = rope(m, g, r.id);
-    const before = kit3Usage(catalog, m);
-    m = { ...m, nodes: { ...m.nodes, [g]: { ...m.nodes[g], mclip: true } } };
-    const after = kit3Usage(catalog, m);
-    expect(after["MCLIP-C"]).toBe(1);
-    expect(before["CABLE-C"]! - after["CABLE-C"]!).toBe(2);
-    expect(before["CLIP-C"]! - after["CLIP-C"]!).toBe(3);
-    expect(ropeChains(catalog, m).some((c) => c.ends.includes("multi"))).toBe(true);
+    for (const p of [[0, 0, 0], [12, 0, 0], [12, 0, 3], [0, 0, 12]] as Vec3[]) m = addSupport(m, p).model;
+    const top = addRing(m, [12, 8, 0], "RING-P");
+    m = top.model;
+    const top2 = addRing(m, [12, 8, 3], "RING-P");
+    m = top2.model;
+    const far = addRing(m, [0, 8, 12], "RING-P");
+    m = far.model;
+    const g = id(m, [0, 0, 0]);
+    // os dois primeiros saem quase na mesma direção (≈ 12°): o terceiro pede outro lado
+    expect(validateRope(catalog, inv, m, g, top.id).ok).toBe(true);
+    m = rope(m, g, top.id);
+    expect(validateRope(catalog, inv, m, g, top2.id).ok).toBe(true);
+    m = rope(m, g, top2.id);
+    m = rope(m, g, far.id);
+    const u = kit3Usage(catalog, m);
+    expect(u["MCLIP-C"]).toBe(1);
+    expect(ropeChains(catalog, m).filter((c) => c.ends.includes("multi")).length).toBe(2);
+    // na GC: 2 CABLE C (um grupo + um sozinho); 1 CLIP-C do sozinho; no ar, 1 clip em cada ponto (1 ponta cada)
+    expect(u["CABLE-C"]).toBe(2);
+    expect(u["CLIP-C"]).toBe(1 + 3);
   });
 });
 

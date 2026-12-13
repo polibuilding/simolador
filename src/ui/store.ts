@@ -2,7 +2,7 @@
 import { create } from "zustand";
 import { IS_BETA } from "../channel";
 import { rememberBalls } from "./betaCopy";
-import { markTutorial } from "./prefs";
+import { markTutorial, pushRecentColor } from "./prefs";
 import { catalog } from "../core/catalog";
 import { codeOf, moveGroup, nodeMoveNearest, nodeMoveOptions, removeMany, removeSelection, rotateSelection, selAfter, type Sel } from "../core/edit";
 import { globalMoveAt, globalMoveOptions, moveScopes, type GlobalMove, type MoveRef, type MoveScope } from "../core/globalMove";
@@ -75,6 +75,15 @@ export const useApp = create<State>((set, get) => ({
   },
   applyModel: (model, hint) => set((s) => ({ history: push(s.history, model), hint })),
   colorRev: 0,
+  dropper: null,
+  setDropper: (codes) =>
+    set({ dropper: codes?.length ? codes : null, ghost: null, hint: codes?.length ? "Conta-gotas: clique numa peça da cena para copiar a cor dela (Esc cancela)." : "" }),
+  pickColorFrom: (hex, from) => {
+    const codes = get().dropper ?? [];
+    for (const c of codes) get().setPieceColor(c, hex);
+    pushRecentColor(hex);
+    set({ dropper: null, hint: `${codes.join(", ")}: cor de ${from} (${hex.toUpperCase()}).` });
+  },
   setPieceColor: (code, hex) => {
     const p = catalog.pieces[code];
     if (p?.origin !== "user" || !/^#[0-9a-fA-F]{6}$/.test(hex) || p.color?.toLowerCase() === hex.toLowerCase()) return;
@@ -129,6 +138,7 @@ export const useApp = create<State>((set, get) => ({
     set({ hint: `${catalog.pieces[next]?.name ?? next} (Q/E trocam).` });
   },
   snapCycle: 0,
+  ropeAir: null,
   ringY: 6,
   nodeLimits: null,
   incline: false,

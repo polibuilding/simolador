@@ -63,6 +63,8 @@ export interface State {
   linkMode: LinkMode;
   /** cabo (K7): primeira ponta escolhida numa bolinha de outro cabo (em vez de uma esfera, `linkFrom`) */
   ropeBall: RopeBall | null;
+  /** cabo (K10): primeira ponta num ponto no ar (módulos) */
+  ropeAir: Vec3 | null;
   /** cabo (K7): bolinha sob o cursor (destaque antes de clicar) */
   ballHover: Vec3 | null;
   /** inércia da vista: a câmera desliza um pouco depois de soltar o mouse */
@@ -79,6 +81,11 @@ export interface State {
   applyModel: (model: Model, hint: string) => void;
   /** cor de uma peça criada (2.x, S5): sobe a cada troca, para a cena, a paleta e a cópia automática acompanharem */
   colorRev: number;
+  /** conta-gotas (S5): as peças criadas que vão receber a cor da próxima peça clicada na cena */
+  dropper: string[] | null;
+  setDropper: (codes: string[] | null) => void;
+  /** cor copiada pelo conta-gotas de uma peça da cena (vale para todas as `dropper`) */
+  pickColorFrom: (hex: string, from: string) => void;
   /** troca a cor de uma peça criada (hex #rrggbb); vale para todas as peças com esse código */
   setPieceColor: (code: string, hex: string) => void;
   /** peças com acabamento (metal, hélice das molas, reflexos); desligado = versão simples, mais leve */

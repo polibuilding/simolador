@@ -76,7 +76,10 @@ function useShortcuts() {
         useApp.setState({ propsPeek: false });
         return;
       }
-      if (e.key === "Escape" && st.helpOpen) {
+      if (e.key === "Escape" && st.dropper) {
+        st.setDropper(null);
+        useApp.setState({ hint: "Conta-gotas cancelado." });
+      } else if (e.key === "Escape" && st.helpOpen) {
         st.setHelpOpen(false);
       } else if (e.key === "Escape" && (st.rcFrom || st.rcGc)) {
         useApp.setState({ rcFrom: null, rcGc: null, hint: "RC cancelada." });
@@ -87,9 +90,9 @@ function useShortcuts() {
         // tira a última esfera do contorno
         e.preventDefault();
         useApp.setState({ plateFrom: st.plateFrom.slice(0, -1) });
-      } else if (e.key === "Escape" && (st.linkFrom || st.ropeBall)) {
+      } else if (e.key === "Escape" && (st.linkFrom || st.ropeBall || st.ropeAir)) {
         // primeiro Esc: só cancela a ligação começada
-        useApp.setState({ linkFrom: null, ropeBall: null, hint: "Ligação cancelada." });
+        useApp.setState({ linkFrom: null, ropeBall: null, ropeAir: null, hint: "Ligação cancelada." });
       } else if (e.key === "Escape") {
         if (st.tool.kind !== "select") st.disarm();
         else st.select(null); // limpa também a seleção múltipla
@@ -126,8 +129,8 @@ function useShortcuts() {
           const d = viewArrows(view.right())[key];
           if (d) st.nudgeBoards([d[0] * step, d[1] * step]);
         }
-      } else if (st.tool.kind === "place" && (st.tool.code === "RING-P" || st.tool.code === "RING-M") && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
-        // anel de cabo: ↑/↓ mudam a altura (1 módulo; Shift: 6), de 1 a 60
+      } else if (st.tool.kind === "place" && (st.tool.code === "RING-P" || st.tool.code === "RING-M" || st.tool.code === "CABLE") && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+        // ponto no ar do cabo (e mover um anel): ↑/↓ mudam a altura (1 módulo; Shift: 6), de 1 a 60
         e.preventDefault();
         const dy = (e.key === "ArrowUp" ? 1 : -1) * (e.shiftKey ? 6 : 1);
         useApp.setState({ ringY: Math.max(1, Math.min(60, st.ringY + dy)) });
@@ -263,6 +266,9 @@ function useConfigNotices() {
 export default function App() {
   useShortcuts();
   useConfigNotices();
+  // conta-gotas (S5): cursor de mira sobre a cena
+  const dropper = useApp((s) => !!s.dropper);
+  useEffect(() => void document.body.classList.toggle("dropper", dropper), [dropper]);
   const placing = useApp((s) => s.tool.kind !== "select");
   const sheetsOpen = useApp((s) => s.sheetsOpen);
   // o resumo abre e fecha só pelas setas « »; selecionar não o abre (o nome da peça aparece de leve no canto)

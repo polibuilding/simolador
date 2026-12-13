@@ -755,3 +755,22 @@ Cor desta peça criada (R, G, B e cores recentes)	Color of this created piece (R
 Cor da {1}	Color of the {1}	Color de la {1}
 Cor {1}	Color {1}	Color {1}
 {1}: cor {2} (vale para todas as {3} da montagem).	{1}: color {2} (applies to every {3} in the model).	{1}: color {2} (vale para todas las {3} del montaje).
+Conta-gotas: clique numa peça da cena para copiar a cor dela (Esc cancela).	Eyedropper: click a piece in the scene to copy its color (Esc cancels).	Cuentagotas: haz clic en una pieza de la escena para copiar su color (Esc cancela).
+Conta-gotas cancelado.	Eyedropper cancelled.	Cuentagotas cancelado.
+Conta-gotas: clique numa peça da cena para copiar a cor dela	Eyedropper: click a piece in the scene to copy its color	Cuentagotas: haz clic en una pieza de la escena para copiar su color
+Conta-gotas	Eyedropper	Cuentagotas
+{1}: cor de {2} ({3}).	{1}: color from {2} ({3}).	{1}: color de {2} ({3}).
+Cor desta peça criada (roda de cores, R, G, B, conta-gotas e cores recentes)	Color of this created piece (color wheel, R, G, B, eyedropper and recent colors)	Color de esta pieza creada (rueda de colores, R, G, B, cuentagotas y colores recientes)
+Cor ({1})	Color ({1})	Color ({1})
+Clique na outra ponta: uma esfera, uma bolinha de outro cabo ou um ponto no ar. Esc cancela.	Click the other end: a sphere, a bead of another cable or a point in the air. Esc cancels.	Haz clic en el otro extremo: una esfera, una bolita de otro cable o un punto en el aire. Esc cancela.
+Clique numa esfera, numa bolinha de um cabo ou no ar, e depois na outra ponta.	Click a sphere, a bead of a cable or the air, then the other end.	Haz clic en una esfera, una bolita de un cable o en el aire, y luego en el otro extremo.
+Clique para começar o cabo neste {1}.	Click to start the cable at this {1}.	Haz clic para empezar el cable en este {1}.
+ponto no ar ({1}), altura {2} M (↑/↓ mudam)	point in the air ({1}), height {2} M (↑/↓ change it)	punto en el aire ({1}), altura {2} M (↑/↓ la cambian)
+Ponto de cabo no ar	Cable point in the air	Punto de cable en el aire
+Anel de cabo pequeno	Small cable ring	Anillo de cable pequeño
+Anel de cabo médio	Medium cable ring	Anillo de cable mediano
+Remover o ponto e os cabos presos nele	Remove the point and the cables attached to it	Quitar el punto y los cables sujetos a él
+2: um CABLE CLIP C une as duas pontas	2: one CABLE CLIP C joins the two ends	2: un CABLE CLIP C une los dos extremos
+{1}, cada um com um CABLE CLIP C no anel	{1}, each with a CABLE CLIP C on the ring	{1}, cada uno con un CABLE CLIP C en el anillo
+{1}, cada um com a sua CABLE C	{1}, each with its own CABLE C	{1}, cada uno con su CABLE C
+no ar: um CABLE CLIP C une as duas pontas	in the air: one CABLE CLIP C joins the two ends	en el aire: un CABLE CLIP C une los dos extremos

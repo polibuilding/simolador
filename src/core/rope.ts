@@ -12,7 +12,7 @@
 import type { Catalog } from "./catalog";
 import type { InventoryConfig } from "./inventory";
 import type { Member, Model, Vec3 } from "./model";
-import { add, chainOf, len, membersAt, scale, splitRope, sub } from "./model";
+import { add, addRing, chainOf, len, membersAt, scale, splitRope, sub } from "./model";
 
 export const ROPE = "CABLE";
 export const ROPE_CONN = "CABLE-C";
@@ -41,6 +41,10 @@ export interface RopeSpec {
   /** ponta num anel: do centro do anel até a primeira bolinha (meio anel + CABLE CLIP C), pequeno e médio (mm) */
   ringP: number;
   ringM: number;
+  /** ponto no ar com duas pontas: um CABLE CLIP C une as duas; do meio do clip até a bolinha (mm) */
+  join: number;
+  /** ângulo abaixo do qual dois cabos não cabem separados na esfera (K2): vão num clip múltiplo */
+  mclipDeg: number;
 }
 
 /** comprimento (mm) de uma peça do Kit 3 pelo catálogo, com um padrão se faltar */
@@ -65,33 +69,82 @@ export function ropeSpec(cat: Catalog): RopeSpec {
     multi: s.esfera_diametro_mm / 2 + n("cabo_ligacao_mm", 16) + piece(cat, "MCLIP-C", 11),
     ringP: piece(cat, "RING-P", 10) / 2 + n("cabo_clip_mm", 9),
     ringM: piece(cat, "RING-M", 15) / 2 + n("cabo_clip_mm", 9),
+    join: n("cabo_clip_mm", 9) / 2,
+    mclipDeg: n("cabo_angulo_minimo_graus", 20),
   };
 }
 
 /**
- * Ponta de um trecho de cabo num nó: "sphere" (esfera ou GC: CABLE C + clip), "multi" (esfera com clip de múltiplos
- * cabos), "pass" (o cabo passa pelo ponto de cabo; a bolinha fica no ponto), "tap" (pendural preso no ponto de cabo)
- * ou "ring-p" / "ring-m" (anel de cabo pequeno ou médio: só o clip).
+ * Ponta de um trecho de cabo num nó: "sphere" (esfera ou GC: CABLE C + clip), "multi" (esfera, cabo a menos de
+ * `mclipDeg` de outro: clip de múltiplos cabos), "pass" (o cabo passa pelo ponto de cabo; a bolinha fica no ponto),
+ * "tap" (pendural preso no ponto de cabo), "join" (ponto no ar com duas pontas: um clip une as duas) ou "ring-p" /
+ * "ring-m" (ponto no ar com 3 a 5 pontas, anel pequeno; 6 ou mais, médio: só o clip de cada cabo).
+ * Desde 2.0.0-beta.11 (K10, K11) o anel e o clip múltiplo não se colocam: saem daqui, pelo que chega em cada ponto.
  */
-export type RopeEnd = "sphere" | "multi" | "pass" | "tap" | "ring-p" | "ring-m";
+export type RopeEnd = "sphere" | "multi" | "pass" | "tap" | "join" | "ring-p" | "ring-m";
 
-/** Ponta que um nó dá a um cabo novo (antes de ligar). */
-export function nodeEnd(model: Model, nodeId: string): RopeEnd {
+/** ângulo entre duas direções (graus) */
+const angleBetween = (u: Vec3, v: Vec3) => {
+  const lu = len(u) || 1;
+  const lv = len(v) || 1;
+  return (Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (lu * lv)))) * 180) / Math.PI;
+};
+const isRopeMember = (m: Member) => m.code === ROPE;
+/** cabos (trechos) que chegam no nó */
+const ropesAt = (model: Model, nodeId: string) => membersAt(model, nodeId).filter(isRopeMember);
+/** direção de um trecho saindo do nó */
+const dirFrom = (model: Model, m: Member, nodeId: string) => sub(model.nodes[m.a === nodeId ? m.b : m.a].pos, model.nodes[nodeId].pos);
+
+/** O que um ponto no ar com `k` pontas de cabo usa: até 2, um CABLE CLIP C; de 3 a 5, o anel pequeno; 6 ou mais, o médio. */
+export const airCode = (k: number) => (k <= 2 ? ROPE_CLIP : k <= 5 ? "RING-P" : "RING-M");
+const airEnd = (k: number): RopeEnd => (k <= 2 ? "join" : k <= 5 ? "ring-p" : "ring-m");
+/** Peça de um ponto no ar (nó "ring") pelo que chega nele. */
+export const airPiece = (model: Model, nodeId: string) => airCode(ropesAt(model, nodeId).length);
+
+/**
+ * Ponta que um nó dá a um cabo novo (antes de ligar). `toward`: a outra ponta (numa esfera, diz se o cabo novo fica a
+ * menos de `mclipDeg` de outro cabo e vai num clip múltiplo).
+ */
+export function nodeEnd(model: Model, nodeId: string, toward?: Vec3, mclipDeg = 20): RopeEnd {
   const n = model.nodes[nodeId];
   if (!n) return "sphere";
   if (n.kind === "clip") return "tap";
-  if (n.kind === "ring") return n.ring === "RING-M" ? "ring-m" : "ring-p";
-  return n.mclip ? "multi" : "sphere";
+  if (n.kind === "ring") return airEnd(ropesAt(model, nodeId).length + 1);
+  if (!toward) return "sphere";
+  const d = sub(toward, n.pos);
+  return ropesAt(model, nodeId).some((o) => angleBetween(dirFrom(model, o, nodeId), d) < mclipDeg) ? "multi" : "sphere";
 }
 
-export function ropeEndAt(model: Model, m: Member, nodeId: string): RopeEnd {
-  if (model.nodes[nodeId]?.kind !== "clip") return nodeEnd(model, nodeId);
-  return membersAt(model, nodeId).some((o) => o.id !== m.id && chainOf(o) === chainOf(m)) ? "pass" : "tap";
+export function ropeEndAt(model: Model, m: Member, nodeId: string, mclipDeg = 20): RopeEnd {
+  const n = model.nodes[nodeId];
+  if (n?.kind === "clip") return membersAt(model, nodeId).some((o) => o.id !== m.id && chainOf(o) === chainOf(m)) ? "pass" : "tap";
+  if (n?.kind === "ring") return airEnd(ropesAt(model, nodeId).length);
+  if (!n) return "sphere";
+  const d = dirFrom(model, m, nodeId);
+  return ropesAt(model, nodeId).some((o) => o.id !== m.id && angleBetween(dirFrom(model, o, nodeId), d) < mclipDeg) ? "multi" : "sphere";
+}
+
+/**
+ * Grupos de cabos de uma esfera que vão juntos num clip múltiplo (cabos a menos de `mclipDeg` um do outro, em
+ * cadeia). Cada grupo de 2 ou mais usa uma CABLE C e um M CABLE CLIP C a cada 5 cabos (K11).
+ */
+export function mclipGroups(model: Model, nodeId: string, mclipDeg = 20): Member[][] {
+  const ropes = ropesAt(model, nodeId);
+  const parent = ropes.map((_, i) => i);
+  const root = (i: number): number => (parent[i] === i ? i : (parent[i] = root(parent[i])));
+  for (let i = 0; i < ropes.length; i++) {
+    for (let j = i + 1; j < ropes.length; j++) {
+      if (angleBetween(dirFrom(model, ropes[i], nodeId), dirFrom(model, ropes[j], nodeId)) < mclipDeg) parent[root(i)] = root(j);
+    }
+  }
+  const groups = new Map<number, Member[]>();
+  ropes.forEach((m, i) => (groups.get(root(i)) ?? groups.set(root(i), []).get(root(i))!).push(m));
+  return [...groups.values()].filter((g) => g.length > 1);
 }
 
 /** Quanto a ponta ocupa antes da primeira bolinha (mm). */
 export const endMm = (sp: RopeSpec, e: RopeEnd) =>
-  e === "sphere" ? sp.end : e === "multi" ? sp.multi : e === "tap" ? sp.tap : e === "ring-p" ? sp.ringP : e === "ring-m" ? sp.ringM : 0;
+  e === "sphere" ? sp.end : e === "multi" ? sp.multi : e === "tap" ? sp.tap : e === "join" ? sp.join : e === "ring-p" ? sp.ringP : e === "ring-m" ? sp.ringM : 0;
 /** ponta presa numa esfera ou GC (com CABLE C) */
 export const sphereEnd = (e: RopeEnd) => e === "sphere" || e === "multi";
 /** ponta presa num anel */
@@ -340,7 +393,8 @@ export function ropePlan(cat: Catalog, model: Model, extra?: RopeCut): RopePlan 
 }
 
 /** Onde fica uma ponta de um cabo novo: num nó (esfera, GC ou ponto de cabo) ou numa bolinha de um cabo. */
-export type RopePick = { node: string } | RopeBall;
+/** Ponta de um cabo novo: um nó, uma bolinha de outro cabo (K7) ou um ponto no ar (K10, em módulos). */
+export type RopePick = { node: string } | RopeBall | { air: Vec3 };
 
 /**
  * Cabo novo entre duas pontas. Ponta numa bolinha de cabo: o cabo é dividido ali (ponto de cabo, K7) e o cabo novo
@@ -351,6 +405,15 @@ export function ropeLink(model: Model, code: string, a: RopePick, b: RopePick): 
   const clips: string[] = [];
   const place = (p: RopePick): string => {
     if ("node" in p) return p.node;
+    if ("air" in p) {
+      // ponto no ar: um que já está lá, ou um novo (anel ou clip, pelo que chegar nele)
+      const there = Object.values(m.nodes).find((n) => len(sub(n.pos, p.air)) < 1e-3);
+      if (there) return there.id;
+      const r = addRing(m, p.air, "RING-P");
+      m = r.model;
+      clips.push(r.id);
+      return r.id;
+    }
     // o trecho pode ter sido dividido pela outra ponta: vale o trecho do mesmo pedaço mais perto da bolinha
     const orig = model.members[p.member];
     const seg = Object.values(m.members)
@@ -447,27 +510,32 @@ export function kit3Usage(cat: Catalog, model: Model): Record<string, number> {
     }
   }
   if (ropes) {
-    const chains = ropeChains(cat, model);
-    // pontas em esferas: cada uma usa CABLE C + CABLE CLIP C; numa esfera com clip múltiplo, os cabos dividem
-    // CABLE C + M CABLE CLIP C (até 5 por clip)
-    const multiAt = new Map<string, number>();
+    const sp = ropeSpec(cat);
+    // esferas e GCs: cada cabo usa CABLE C + CABLE CLIP C; os que não cabem separados (a menos de K2 um do outro)
+    // dividem CABLE C + M CABLE CLIP C, até 5 por clip (K11)
     let single = 0;
-    let ringEnds = 0;
-    for (const c of chains) {
-      c.ends.forEach((e, k) => {
-        const node = c.nodes[k === 0 ? 0 : c.nodes.length - 1];
-        if (e === "sphere") single++;
-        else if (e === "multi") multiAt.set(node, (multiAt.get(node) ?? 0) + 1);
-        else if (ringEnd(e)) ringEnds++;
-      });
+    let groups = 0;
+    let airClips = 0;
+    for (const n of Object.values(model.nodes)) {
+      const k = ropesAt(model, n.id).length;
+      if (!k || n.kind === "clip") continue;
+      if (n.kind === "ring") {
+        // ponto no ar (K10): até 2 pontas, um clip une as duas; 3 ou mais, um anel e um clip por cabo
+        if (k <= 2) airClips++;
+        else (inc(airCode(k)), (airClips += k));
+        continue;
+      }
+      const gs = mclipGroups(model, n.id, sp.mclipDeg);
+      const grouped = gs.reduce((t, g) => t + g.length, 0);
+      single += k - grouped;
+      groups += gs.reduce((t, g) => t + Math.ceil(g.length / MCLIP_MAX), 0);
     }
-    const groups = [...multiAt.values()].reduce((s, n) => s + Math.ceil(n / MCLIP_MAX), 0);
     const clips = Object.values(model.nodes).filter((n) => n.kind === "clip").length;
     const plan = ropePlan(cat, model);
     inc(ROPE_CONN, single + groups);
     if (groups) inc(ROPE_MCLIP, groups);
-    // clips: pontas simples, pontas em anel, pontos de cabo e emendas
-    inc(ROPE_CLIP, single + ringEnds + clips + plan.splices);
+    // clips: pontas simples, pontos no ar, pontos de cabo e emendas
+    inc(ROPE_CLIP, single + airClips + clips + plan.splices);
     inc(ROPE, plan.rolls.length);
   }
   return u;

@@ -279,7 +279,7 @@ function pruneClips(model: Model): { model: Model; changed: boolean } {
   return { model, changed: false };
 }
 
-/** Remove o que ficou sem apoio: ligações sem as barras, placas sem cantos, esferas soltas, pontos de cabo soltos. */
+/** Remove o que ficou sem apoio: ligações sem as barras, placas sem cantos, esferas soltas, pontos de cabo soltos e pontos no ar sem cabo. */
 export function prune(model: Model): Model {
   let m = model;
   for (let guard = 0; guard < 10; guard++) {
@@ -296,7 +296,8 @@ export function prune(model: Model): Model {
     for (const c of Object.values(connectors)) if (!connectorSupported({ ...m, plates }, c)) (delete connectors[c.id], (changed = true));
     const nodes = { ...m.nodes };
     for (const n of Object.values(nodes)) {
-      if (n.kind !== "sphere") continue;
+      // esfera solta e ponto de cabo no ar sem cabo (o anel não se coloca sozinho: K10) saem
+      if (n.kind !== "sphere" && n.kind !== "ring") continue;
       const used =
         Object.values(m.members).some((x) => x.a === n.id || x.b === n.id) ||
         Object.values(plates).some((p) => p.corners.includes(n.id));

@@ -5,12 +5,12 @@ import { GizmoHelper as CubeHelperRaw } from "./gizmo/CubeHelper";
 import { GizmoViewcube as ViewCubeRaw } from "./gizmo/ViewCube";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { catalog } from "../core/catalog";
-import { boardsOf, componentOf, isRigidConn, type Model, type Vec3 } from "../core/model";
+import { catalog, LIGHT_BALL_COLOR } from "../core/catalog";
+import { boardsOf, componentOf, isRigidConn, nodeCode, type Model, type Vec3 } from "../core/model";
 import { markerPos, type Candidate } from "../core/snapping";
 import { boardCorners } from "../core/boards";
 import { barGuidesFor, candidatesFor, globalFor, guidesFor, locusStatusFor, nodeOptionsFor, pathFor, Placement, reachFor, ropeRefsFor } from "../interaction/Placement";
-import { ropeEndAt } from "../core/rope";
+import { airPiece, mclipGroups, ropeEndAt, ropeSpec } from "../core/rope";
 import { reachPoint } from "../core/reach";
 import { turningJoints } from "../core/globalMove";
 import { validateSupport } from "../core/rules";
@@ -32,18 +32,47 @@ const DARK = resolvedTheme(APPEARANCE) === "dark";
 const typeOf = (code: string) => catalog.pieces[code]?.type;
 
 /** Desenha um modelo. `lookOf` decide a aparência de cada peça; `interactive` liga seleção e arraste. */
+/** A cor com que a peça aparece na cena (para o conta-gotas): a própria, se for criada; senão, a do material. */
+function shownColor(model: Model, kind: Sel["kind"], id: string): { color: string; code: string } | null {
+  if (kind === "node") {
+    const n = model.nodes[id];
+    if (!n) return null;
+    return { color: n.kind === "support" ? COLORS.plastic : n.ball ? LIGHT_BALL_COLOR : COLORS.steel, code: nodeCode(n) };
+  }
+  const code = kind === "member" ? model.members[id]?.code : kind === "plate" ? model.plates[id]?.code : model.connectors[id]?.code;
+  const p = code ? catalog.pieces[code] : undefined;
+  if (!code || !p) return null;
+  if (p.color) return { color: p.color, code };
+  const base = p.type === "bar" ? COLORS.springSteel : p.type === "cable" ? "#3b4146" : p.type === "rope" ? "#aeb5bb" : p.type === "plate" ? "#e4e7e9" : COLORS.plastic;
+  return { color: base, code };
+}
+
 function ModelGroup({
   model, lookOf, interactive, hidden, context = model,
 }: { model: Model; lookOf: (id: string) => Look; interactive: boolean; hidden?: Set<string>; context?: Model }) {
   const { select, toggleMulti, setHover, setPendingDrag } = useApp.getState();
   const selection = useApp((s) => s.selection);
   useApp((s) => s.colorRev); // cor de peça criada trocada (S5): redesenha com a cor nova
+  // cabos (K11): os que dividem um clip múltiplo desenham a CABLE C e o clip uma vez só (no de menor número)
+  const mDeg = ropeSpec(catalog).mclipDeg;
+  const leadAt = (m: { id: string }, nodeId: string) => {
+    const g = mclipGroups(context, nodeId, mDeg).find((x) => x.some((o) => o.id === m.id));
+    return !g || g.every((o) => o.id >= m.id);
+  };
   const userColor = (code: string) => (catalog.pieces[code]?.origin === "user" ? catalog.pieces[code]?.color : undefined);
   const handlers = (kind: Sel["kind"], id: string) =>
     interactive
       ? {
           onPick: (e: { delta: number; stopPropagation: () => void; nativeEvent: MouseEvent }) => {
             if (e.delta > 4) return;
+            // conta-gotas (S5): o clique copia a cor desta peça para as peças criadas escolhidas
+            const dropper = useApp.getState().dropper;
+            if (dropper) {
+              e.stopPropagation();
+              const hit = shownColor(context, kind, id);
+              if (hit) useApp.getState().pickColorFrom(hit.color, hit.code);
+              return;
+            }
             // colocando peças: o clique é da colocação (ligar esferas, pontos), não seleciona
             if (useApp.getState().tool.kind !== "select") return;
             e.stopPropagation();
@@ -87,7 +116,11 @@ function ModelGroup({
         ) : n.kind === "clip" ? (
           <RopeClip key={n.id} position={pos[n.id]} look={lookOf(n.id)} {...handlers("node", n.id)} />
         ) : n.kind === "ring" ? (
-          <RopeRing key={n.id} position={pos[n.id]} code={n.ring} look={lookOf(n.id)} {...handlers("node", n.id)} />
+          airPiece(context, n.id) === "CLIP-C" ? (
+            <RopeClip key={n.id} position={pos[n.id]} look={lookOf(n.id)} {...handlers("node", n.id)} />
+          ) : (
+            <RopeRing key={n.id} position={pos[n.id]} code={airPiece(context, n.id)} look={lookOf(n.id)} {...handlers("node", n.id)} />
+          )
         ) : (
           <Sphere key={n.id} position={pos[n.id]} light={!!n.ball} look={lookOf(n.id)} {...handlers("node", n.id)} />
         ),
@@ -96,7 +129,7 @@ function ModelGroup({
         typeOf(m.code) === "cable" ? (
           <Cable key={m.id} a={pos[m.a]} b={pos[m.b]} nominal={diagonalMm(m.code)} color={userColor(m.code)} look={lookOf(m.id)} {...handlers("member", m.id)} />
         ) : typeOf(m.code) === "rope" ? (
-          <Rope key={m.id} a={pos[m.a]} b={pos[m.b]} ends={[ropeEndAt(context, m, m.a), ropeEndAt(context, m, m.b)]} look={lookOf(m.id)} {...handlers("member", m.id)} />
+          <Rope key={m.id} a={pos[m.a]} b={pos[m.b]} ends={[ropeEndAt(context, m, m.a, mDeg), ropeEndAt(context, m, m.b, mDeg)]} lead={[leadAt(m, m.a), leadAt(m, m.b)]} look={lookOf(m.id)} {...handlers("member", m.id)} />
         ) : (
           <Bar key={m.id} a={pos[m.a]} b={pos[m.b]} code={m.code} stiff={!!m.stiff} look={lookOf(m.id)} {...handlers("member", m.id)} />
         ),
@@ -121,7 +154,7 @@ function ModelView() {
   const multi = useApp((s) => s.multi);
   const hoverId = useApp((s) => s.hoverId);
   const toolHover = useApp((s) => s.toolHover);
-  const selecting = useApp((s) => s.tool.kind === "select");
+  const selecting = useApp((s) => s.tool.kind === "select" || !!s.dropper);
   const groupGhost = useApp((s) => (s.ghost?.kind === "group" ? s.ghost : null));
   const multiIds = useMemo(() => new Set(multi.map((x) => x.id)), [multi]);
   const lookOf = (id: string): Look =>

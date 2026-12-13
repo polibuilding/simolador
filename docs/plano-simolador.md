@@ -287,7 +287,7 @@ Objetivo: o siMOLAdor pode ser **baixado no site da equipe** e usado sem interne
 
 O número aparece no rodapé, depois das logos; o histórico fica em `CHANGELOG.md` e cada versão tem uma etiqueta no Git (`v1.0.0`, `v1.8.2`…).
 
-- **1.x — geométrica** (atual: oficial 1.10.9; BETA 2.0.0-beta.10): montar com as peças e regras reais do kit e gerar as pranchas.
+- **1.x — geométrica** (atual: oficial 1.10.9; BETA 2.0.0-beta.11): montar com as peças e regras reais do kit e gerar as pranchas.
 - **2.x — arquitetônica**: flexibilidade, ajustabilidade e criação de peças próprias para representar e simular estruturas que fogem das limitações das peças atuais do kit. O instrumento é o **Kit X** (barra, placa e RC de qualquer ângulo, catálogo próprio e arquivo `.kit`, §11).
 - **3.x — de engenharia**: deformação, estaticidade e estabilidade.
 
@@ -313,8 +313,8 @@ Em aberto:
 - **Simolar** (botão ao lado de Pranchas): por enquanto "em breve"; é a porta da linha 3.x (deformação, estaticidade, estabilidade). Plano reforçado na §10 (04/11), com a física das peças em `docs/fisica-das-pecas.md`.
 - **Kit 3 (1.5.0: cabo simples e enrijecedor)**: Kit 3 no estoque; cabo em dois cliques (esfera · CABLE C · CABLE CLIP C · cabo · CABLE CLIP C · CABLE C · esfera, com as ligações e clipes automáticos), pedaço em bolinhas, plano de corte dos rolos no resumo e na capa; enrijecedor clicando na mola B6/B12. **Medidas estimadas pelas fotos** (`kit-mola-pecas.md`): confirmar com o kit em mãos. **13/11 (1.10.6)**: passo medido (80 bolinhas em 26,5 cm = 3,31 mm); a CABLE C ficou com 11 mm para manter as 60 bolinhas da diagonal de 12M × 12M. Próximas montagens de cabo, mapeadas abaixo.
 - **Kit 3: outras montagens de cabo (mapa)** — o que o manual permite e como poderia entrar no programa:
-  1. **Clip de múltiplos cabos (M CABLE CLIP C)**: **feito na 1.9.0 (K11)**: clicar com o clip numa esfera com 2+ cabos junta todos numa CABLE C (até 5 por clip).
-  2. **Anéis (CABLE R pequeno e médio)**: **feito na 1.9.0 (K10)**: nó "anel" no ar, posição definida pelo usuário (altura com ↑/↓), só recebe cabos. Na 3.x: posição de equilíbrio calculada.
+  1. **Clip de múltiplos cabos (M CABLE CLIP C)**: **feito na 1.9.0 (K11)**: clicar com o clip numa esfera com 2+ cabos junta todos numa CABLE C (até 5 por clip). **Desde 2.0.0-beta.11 (equipe 13/12): automático**, só para os cabos que não cabem separados na esfera (a menos de 20°); não se coloca.
+  2. **Anéis (CABLE R pequeno e médio)**: **feito na 1.9.0 (K10)**: nó "anel" no ar, posição definida pelo usuário (altura com ↑/↓), só recebe cabos. Na 3.x: posição de equilíbrio calculada. **Desde 2.0.0-beta.11 (equipe 13/12): o anel não se coloca**: o cabo liga em pontos no ar (clique no vazio, ↑/↓ altura) e o programa escolhe a peça pelo que chega no ponto (2 pontas: um clip; 3 a 5: anel pequeno; 6+: médio). Motivo: na montagem real, primeiro se ligam esses acessórios, se cortam os cabos e só então tudo vai para a estrutura; o siMOLAdor deve indicar as peças, não pedir que sejam colocadas.
   3. **Emenda linear (dois cabos num CABLE CLIP C)**: **feito na 1.9.0 (K12)**: o plano de corte emenda sobras quando o pedaço não cabe.
   4. **Cabo perpendicular ou inclinado a outro cabo (clip no meio)**: pendurais de ponte pênsil, cabos que saem de um cabo principal. **Primeira versão na 1.8.1 (K7–K9)**: a ponta do cabo novo pode ser uma bolinha de outro cabo (ponto de cabo), com referências verde/amarela e o ponto descendo bolinha a bolinha. A conferir com a equipe e com o kit em mãos.
   5. **Laço e furo central do clip**: o clip prende qualquer bolinha, não só a da ponta; dá para fazer laços e não cortar o cabo na medida exata. **Feito na 1.9.0 (K13)**: opção "Sem cortar" no painel do cabo.
@@ -583,10 +583,10 @@ Outro produto da Mola vendido à parte (embalagem, foto da equipe): **esferas de
 | Tab na ligação de duas esferas | ✅ 2.0.0-beta.4 (regra E17): só a segunda → as duas por igual → só a primeira |
 | Pranchas da 2.x | ✅ 2.0.0-beta.5 (F2, F21): título = nome da estrutura, peças variáveis escuras, massa estimada e kits mínimos na capa (abaixo da lista de peças desde a beta.6) |
 | Kit X no Estoque | ❌ não aparece (equipe 17/11): só os catálogos de `.kit` e os kits extras à venda (reguláveis, LC) |
-| `.kit`, salvar no catálogo, × apagar, bolinhas pretas | **próxima BETA** (2.0.0-beta.11) |
+| `.kit`, salvar no catálogo, × apagar, bolinhas pretas | **próxima BETA** (2.0.0-beta.12) |
 | Placa côncava | não entra por enquanto (equipe 13/12) |
 | Peças criadas encontram onde encaixar | ✅ 2.0.0-beta.9: P5 nos vãos com o mesmo formato; RC72.5 nos cantos com o mesmo ângulo. ✅ 2.0.0-beta.10: com bolinhas verdes como as da PX/RCX (a RC no canto) |
-| Cor das peças criadas | ✅ 2.0.0-beta.10 (regra S5): pretas de saída; mini-paleta R, G, B com cores recentes ao escolher a peça na paleta; vai no `.mola`; pranchas em cinza |
+| Cor das peças criadas | ✅ 2.0.0-beta.10 (regra S5): pretas de saída; mini-paleta R, G, B com cores recentes ao escolher a peça na paleta; vai no `.mola`; pranchas em cinza. ✅ 2.0.0-beta.11: roda de cores, conta-gotas e cor pelo painel da peça selecionada |
 
 ### 11.9 Formas e geodésicas: o que mais dá para fazer (17/11/2026)
 

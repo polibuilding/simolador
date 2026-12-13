@@ -9,7 +9,7 @@ import { ADJ_BAR, ADJ_PLATE, ADJ_RC, ADJ_TIE, adjustableNeeds, isKitXTool } from
 /** peças que se colocam clicando na cena (sem arrastar da paleta) */
 const TWO_CLICKS = new Set(["CABLE", STIFF_TOOL, LIGHT_BALL, ADJ_BAR, ADJ_TIE, ADJ_PLATE, ADJ_RC]);
 import { useApp, useModel } from "./store";
-import { pushRecentColor, readRecentColors } from "./prefs";
+import { PieceColor } from "./ColorPicker";
 import { KIT_X_COLOR } from "../core/userPieces";
 
 export const GROUPS: { title: string; codes: string[] }[] = [
@@ -19,8 +19,8 @@ export const GROUPS: { title: string; codes: string[] }[] = [
   { title: "Placas", codes: ["P6x6", "P6x12"] },
   { title: "Ligações", codes: ["RC90", "CC", "CC90"] },
   // Kit 3: o cabo (dois cliques: esfera e esfera) e o enrijecedor (clique na mola); ligações e clipes de cabo entram sozinhos
-  // anéis (pontos no ar só para cabos) e o clip de múltiplos cabos (clique numa esfera com 2 ou mais cabos)
-  { title: "Cabos", codes: ["CABLE", "RING-P", "RING-M", "MCLIP-C", STIFF_TOOL] },
+  // anéis e clip de múltiplos cabos não se colocam (2.0.0-beta.11, K10/K11): o cabo os escolhe pelo que chega em cada ponto
+  { title: "Cabos", codes: ["CABLE", STIFF_TOOL] },
 ];
 
 /** códigos de estoque por trás de uma entrada da paleta (o enrijecedor junta BS6 e BS12) */
@@ -378,97 +378,6 @@ function pieceHandlers(code: string, armed: boolean, empty: boolean, viaDrag: bo
   };
 }
 
-const hexOf = (rgb: number[]) => `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
-const rgbOf = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-
-/**
- * Cor da peça criada (2.x, S5): com a peça escolhida na paleta, a bolinha "Cor" abre uma mini-paleta com R, G e B,
- * o código (#rrggbb) e as cores usadas por último. A cor vale para todas as peças com esse código e vai no arquivo.
- */
-function PieceColor({ code }: { code: string }) {
-  useApp((s) => s.colorRev);
-  const color = catalog.pieces[code]?.color ?? KIT_X_COLOR;
-  const [open, setOpen] = useState(false);
-  const [recent, setRecent] = useState<string[]>(readRecentColors);
-  const [text, setText] = useState(color);
-  const start = useRef(color);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => setText(color), [color]);
-  const apply = (hex: string) => useApp.getState().setPieceColor(code, hex);
-  const keep = (hex = catalog.pieces[code]?.color ?? KIT_X_COLOR) => setRecent(pushRecentColor(hex));
-  const close = () => {
-    setOpen(false);
-    const now = catalog.pieces[code]?.color ?? KIT_X_COLOR;
-    if (now !== start.current) {
-      keep(now);
-      useApp.setState({ hint: `${code}: cor ${now.toUpperCase()} (vale para todas as ${code} da montagem).` });
-    }
-  };
-  useEffect(() => {
-    if (!open) return;
-    const out = (e: PointerEvent) => !box.current?.contains(e.target as Node) && close();
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && (e.stopPropagation(), close());
-    document.addEventListener("pointerdown", out, true);
-    window.addEventListener("keydown", esc, true);
-    return () => {
-      document.removeEventListener("pointerdown", out, true);
-      window.removeEventListener("keydown", esc, true);
-    };
-  });
-  const rgb = rgbOf(color);
-  return (
-    <div className="piece-color" ref={box}>
-      <button
-        className="color-swatch"
-        style={{ background: color }}
-        aria-expanded={open}
-        title="Cor desta peça criada (R, G, B e cores recentes)"
-        onClick={() => (open ? close() : ((start.current = color), setRecent(readRecentColors()), setOpen(true)))}
-      />
-      <span className="piece-color-label">Cor</span>
-      {open && (
-        <div className="color-pop" role="dialog" aria-label={`Cor da ${code}`}>
-          {(["R", "G", "B"] as const).map((ch, i) => (
-            <label key={ch} className="color-chan">
-              <span>{ch}</span>
-              <input
-                type="range" min={0} max={255} value={rgb[i]}
-                style={{ accentColor: hexOf(rgb.map((_, j) => (j === i ? 255 : 0))) }}
-                onChange={(e) => apply(hexOf(rgb.map((v, j) => (j === i ? Number(e.target.value) : v))))}
-              />
-              <b>{rgb[i]}</b>
-            </label>
-          ))}
-          <div className="color-hex">
-            <input
-              value={text}
-              maxLength={7}
-              spellCheck={false}
-              aria-label="Código da cor"
-              onChange={(e) => {
-                const v = e.target.value.trim();
-                setText(v);
-                const h = v.startsWith("#") ? v : `#${v}`;
-                if (/^#[0-9a-fA-F]{6}$/.test(h)) apply(h);
-              }}
-            />
-            <input type="color" value={color} title="Mais cores" aria-label="Mais cores" onChange={(e) => apply(e.target.value)} />
-            <button className="color-reset" title="Volta ao preto do Kit X" onClick={() => apply(KIT_X_COLOR)}>Preto</button>
-          </div>
-          {recent.length > 0 && (
-            <div className="color-recent">
-              <span>Recentes</span>
-              {recent.map((c) => (
-                <button key={c} className={`color-swatch small${c === color ? " on" : ""}`} style={{ background: c }} title={c.toUpperCase()} aria-label={`Cor ${c.toUpperCase()}`} onClick={() => apply(c)} />
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
 export const Chevrons = ({ dir }: { dir: "left" | "right" }) => (
   <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     {dir === "left" ? <path d="M8.5 4 4.5 8l4 4M12.5 4l-4 4 4 4" /> : <path d="M7.5 4l4 4-4 4M3.5 4l4 4-4 4" />}
@@ -525,7 +434,7 @@ export function Palette({ hidden = false }: { hidden?: boolean }) {
             return armed && catalog.pieces[code]?.origin === "user" ? (
               <div key={code}>
                 {row}
-                <PieceColor code={code} />
+                <PieceColor codes={[code]} where="palette" />
               </div>
             ) : (
               row

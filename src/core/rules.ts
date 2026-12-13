@@ -4,7 +4,7 @@ import type { Catalog } from "./catalog";
 import { available, remaining, type InventoryConfig } from "./inventory";
 import { boardAt, frameRadAt } from "./boards";
 import { inside2D, isConvex2, isPlanar, isRectangle, isSimple2, pointSegDist, polyCenter, polygonsCross, polyNormal, polyTo2D, rc90Outline, segmentHitsPolygon, segSegDist } from "./geom";
-import { kit3Usage, nodeEnd, ropeEndAt, ropeInfo, ropeMinMm, ropePlan, ROPE, ROPE_CLIP, ROPE_CONN, ROPE_MCLIP, stiffenerFor, ballsPerRoll, ropeSpec, type RopeEnd } from "./rope";
+import { isRopeCode, kit3Usage, nodeEnd, ropeEndAt, ropeInfo, ropeMinMm, ropePlan, ROPE, ROPE_CLIP, ROPE_CONN, ROPE_MCLIP, stiffenerFor, ballsPerRoll, ropeSpec, type RopeEnd } from "./rope";
 import {
   DIR_TOL, EPS, UP, type Model, boardsOf, type Vec3, type Member, add, chainOf, cross, dot, findNodeAt, len, membersAt,
   directionFrom, memberAlong, norm, plateKey, rotYRad, samePos, scale, sub, isRigidConn
@@ -779,7 +779,8 @@ export function validateRope(cat: Catalog, inv: InventoryConfig, model: Model, a
     }
   }
   if (A.kind === "clip" && B.kind === "clip" && [...passing(aId)].some((c) => passing(bId).has(c))) return result(["As duas pontas ficariam no mesmo cabo."]);
-  const ends: [RopeEnd, RopeEnd] = [nodeEnd(model, aId), nodeEnd(model, bId)];
+  const mclipDeg = Number(s.cabo_angulo_minimo_graus ?? 20);
+  const ends: [RopeEnd, RopeEnd] = [nodeEnd(model, aId, B.pos, mclipDeg), nodeEnd(model, bId, A.pos, mclipDeg)];
   const fmt = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
   // K1: comprimento mínimo (as duas ligações de cabo e os clipes já ocupam um tanto)
   const info = ropeInfo(cat, A.pos, B.pos, ends);
@@ -794,6 +795,7 @@ export function validateRope(cat: Catalog, inv: InventoryConfig, model: Model, a
   for (const [id, dir] of [[aId, d], [bId, scale(d, -1)]] as const) {
     if (model.nodes[id].kind === "clip" || model.nodes[id].kind === "ring") continue; // clip e anel prendem em qualquer ângulo
     for (const m of membersAt(model, id)) {
+      if (isRopeCode(cat, m.code)) continue; // outro cabo perto: os dois vão num clip múltiplo (K11), não bloqueia
       const ang = angleDeg(directionFrom(model, m, id), dir);
       if (ang < minA - 0.5) {
         errors.push(`O cabo ficaria a ${ang.toFixed(0)}° de outra peça na esfera (mínimo ${minA}°): a ligação de cabo não teria lugar.`);
@@ -825,7 +827,7 @@ export function validateRope(cat: Catalog, inv: InventoryConfig, model: Model, a
       }
     }
     const use = kit3Usage(cat, after);
-    for (const code of [ROPE_CONN, ROPE_CLIP, ROPE_MCLIP]) {
+    for (const code of [ROPE_CONN, ROPE_CLIP, ROPE_MCLIP, "RING-P", "RING-M"]) {
       const have = available(cat, inv, code);
       if ((use[code] ?? 0) > have) errors.push(`Acabaram as ${cat.pieces[code]?.name ?? code} do estoque (${have} nos kits escolhidos).`);
     }

@@ -34,9 +34,13 @@ export default async function () {
     await arm(page, "P4");
     await page.click(".piece-color .color-swatch");
     await page.waitForTimeout(200);
-    await page.locator(".color-chan input").nth(0).fill("40");
-    await page.locator(".color-chan input").nth(1).fill("120");
-    await page.locator(".color-chan input").nth(2).fill("200");
+    // roda de cores: um clique no quadrado muda a cor; depois R, G, B exatos
+    await page.locator(".color-sv").click({ position: { x: 150, y: 20 } });
+    const wheel = await page.evaluate(() => window.__simolador.catalog.pieces.P4.color);
+    assert(wheel && wheel !== "#000000", `a roda de cores pinta a P4 (veio ${wheel})`);
+    await page.locator(".color-rgb input").nth(0).fill("40");
+    await page.locator(".color-rgb input").nth(1).fill("120");
+    await page.locator(".color-rgb input").nth(2).fill("200");
     await page.waitForTimeout(300);
     await page.screenshot({ path: `${OUT}/cor-pecas.png` });
     const color = await page.evaluate(() => window.__simolador.catalog.pieces.P4.color);
@@ -54,6 +58,29 @@ export default async function () {
     await clickAt(page, [18.5, 4 + h / 2, 3], { wait: 500 });
     s = await present(page);
     assert(s.plates === "P4,P4", `a P4 vai no outro rombo (veio ${s.plates})`);
+    // painel da peça: seleciona a RC60 e a pinta de vermelho pelo código
+    await page.evaluate(() => window.__simolador.store.getState().disarm());
+    const rcId = await page.evaluate(() => Object.values(window.__simolador.store.getState().history.present.connectors)[0].id);
+    await page.evaluate((id) => window.__simolador.store.getState().select({ kind: "connector", id }), rcId);
+    await page.evaluate(() => window.__simolador.store.getState().setPropsOpen(true));
+    await page.waitForTimeout(300);
+    await page.click(".piece-color.panel .color-swatch");
+    await page.locator(".piece-color.panel .color-hex input").first().fill("#d03030");
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: `${OUT}/cor-painel.png` });
+    const rc = await page.evaluate(() => window.__simolador.catalog.pieces.RC60.color);
+    assert(rc === "#d03030", `o painel pinta a RC60 (veio ${rc})`);
+    await page.keyboard.press("Escape");
+    // conta-gotas: a P4 copia a cor da RC60 clicando nela na cena
+    await arm(page, "P4");
+    await page.click(".piece-color.palette .color-swatch");
+    await page.click(".color-drop");
+    const on = await page.evaluate(() => window.__simolador.store.getState().dropper);
+    assert(on && on[0] === "P4", `o conta-gotas fica ligado para a P4 (veio ${on})`);
+    const rcNode = await page.evaluate(() => { const m = window.__simolador.store.getState().history.present; const c = Object.values(m.connectors)[0]; return m.nodes[c.node].pos; });
+    await clickAt(page, [rcNode[0] + 0.55, rcNode[1] + 0.25, rcNode[2]], { wait: 400 });
+    const dropped = await page.evaluate(() => ({ c: window.__simolador.catalog.pieces.P4.color, d: window.__simolador.store.getState().dropper, n: Object.keys(window.__simolador.store.getState().history.present.plates).length }));
+    assert(dropped.c === "#d03030" && !dropped.d && dropped.n === 2, `o conta-gotas copia a cor sem colocar peça (veio ${JSON.stringify(dropped)})`);
     await page.screenshot({ path: `${OUT}/cor-pecas-cena.png` });
     assert(!errors.length, `erros na página: ${errors.join(" | ")}`);
   } finally {
