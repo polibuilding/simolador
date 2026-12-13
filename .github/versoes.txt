@@ -47,3 +47,4 @@ v2.0.0-beta.3 702497d Ângulos e distâncias entre duas peças e polígono regul
 v2.0.0-beta.4 789e1fc Tab escolhe quem anda ao ligar duas esferas (BETA)
 v2.0.0-beta.5 ee789f5 Pranchas com o nome da estrutura, peças variáveis escuras, massa e kits mínimos (BETA)
 v2.0.0-beta.6 8349d72 Kits mínimos abaixo da lista de peças (BETA)
+v2.0.0-beta.7 1bb4625 Placa de N lados, RC de qualquer ângulo e revisão do código (BETA)
