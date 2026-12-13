@@ -26,6 +26,18 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 A linha 2.x é desenvolvida na **BETA** (https://polibuilding.github.io/simolador/beta/), aberta pelo botão **BETA** no canto de baixo à direita. A versão oficial continua a 1.10.9 até a equipe decidir que a BETA vira a oficial.
 
+### 2.0.0-beta.14 — Forma real das placas e seleção por retângulo corrigida · 13/12/2026
+- **Seleção por retângulo:** com uma placa criada de 3 lados na estrutura, arrastar o retângulo dava "Algo deu errado neste ponto e o comando recomeçou". Corrigido; a seleção pega placas de qualquer número de lados.
+- **Copiar e colar placas criadas:** a placa colada era conferida como placa do kit (pedia 4 esferas em retângulo) e não entrava. Agora é conferida como placa criada.
+- **Forma das placas** pelas fotos da equipe:
+  - frente lisa;
+  - atrás, uma aba em volta, com o miolo rebaixado;
+  - cantos chanfrados;
+  - um ímã em cada canto, na diagonal;
+  - na P6x12, nervuras em X e um bloco no meio de cada lado maior.
+  - Deitada, a placa fica com a frente lisa para cima. As placas criadas seguem o mesmo padrão: é a forma que vai para o arquivo de impressão. As medidas estão na planilha (Geral › "Placas: forma"), estimadas pelas fotos.
+- Na lista da seleção de várias peças, um ponto de cabo no ar com 2 cabos aparece como CLIP-C, não mais como anel.
+
 ### 2.0.0-beta.13 — Esc cancela o comando antes de recolher o painel · 13/12/2026
 - O **Esc** agora cancela primeiro o que está em andamento (a peça escolhida, a ligação ou o movimento começado, e depois a seleção) e só recolhe o painel lateral quando não há mais nada para cancelar. Antes, ele fechava o painel já no primeiro toque.
 

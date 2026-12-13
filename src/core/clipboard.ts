@@ -7,7 +7,7 @@ import { available, usage, type InventoryConfig } from "./inventory";
 import {
   type Connector, type Member, type Model, type NodeKind, type Vec3, add, canonicalDir, chainOf, findNodeAt, membersAt, plateKey, prune, rotY, round4, samePos, sub, isRigidConn
 } from "./model";
-import { validateConnector, validateMember, validateMovedModel, validatePlate, validateRope, validateSupport, type Check, type PlateGeom } from "./rules";
+import { validateConnector, validateMember, validateMovedModel, validatePlate, validatePolyPlate, validateRope, validateSupport, type Check, type PlateGeom } from "./rules";
 
 export interface Clip {
   nodes: { key: string; kind: NodeKind; rel: Vec3; ring?: string; ball?: string }[];
@@ -187,6 +187,11 @@ export function pasteClip(cat: Catalog, inv: InventoryConfig, model: Model, clip
   for (const pid of newPlates) {
     const p = m.plates[pid];
     const base = { ...m, plates: without(m.plates, pid) };
+    // placa criada (2.x, P6): de N lados, conferida como a placa ajustável; a do kit, como retângulo (P1)
+    if (cat.pieces[p.code]?.outline) {
+      errors.push(...validatePolyPlate(cat, base, p.corners).errors);
+      continue;
+    }
     const geom: PlateGeom = { corners: p.corners.map((c) => m.nodes[c].pos) as PlateGeom["corners"], normal: [0, 1, 0] };
     errors.push(...validatePlate(cat, inv2, base, p.code, geom).errors);
   }

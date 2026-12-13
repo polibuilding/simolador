@@ -212,6 +212,7 @@ describe("placa de qualquer formato", () => {
     const built = buildSheets({ cat, model: pentaModel(), inventory: defaultInventory(cat), name: "Penta", meta: { line1: "A", line2: "B" } });
     const vA = built.sheets.flatMap((s) => s.prims).filter((p) => p.group === "desenho:vista A" && p.t === "poly" && p.layer === "MOLA-PLACA");
     expect(vA.length).toBeGreaterThan(0);
-    if (vA[0].t === "poly") expect(vA[0].pts.length).toBe(5);
+    // 5 cantos chanfrados como os da placa do kit (2.0.0-beta.14): 2 pontos por canto
+    if (vA[0].t === "poly") expect(vA[0].pts.length).toBe(10);
   });
 });

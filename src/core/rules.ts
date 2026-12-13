@@ -449,6 +449,7 @@ function platesOverlap(a: Vec3[], b: Vec3[]): boolean {
 
 /** Quatro pontos formam um retângulo a × b (em qualquer orientação), na ordem ao redor? */
 export function isRect(c: Vec3[], a: number, b: number, tol: number): boolean {
+  if (c.length !== 4) return false;
   const u = sub(c[1], c[0]);
   const v = sub(c[3], c[0]);
   const lu = len(u);
@@ -504,7 +505,7 @@ export function validatePlate(cat: Catalog, inv: InventoryConfig, model: Model, 
     }
     // L8: ligação no canto/lado da esfera onde a placa encosta
     {
-      const n0 = norm(cross(sub(g.corners[1], g.corners[0]), sub(g.corners[3], g.corners[0])));
+      const n0 = polyNormal(g.corners); // qualquer número de cantos
       const hit = Object.values(model.connectors).find((c) => spots.has(c.node) && connectorHitsPlate(c, spots.get(c.node)!, n0));
       if (hit) errors.push(`Há uma ${hit.code} nesse canto da placa: tire a ligação ou use outro vão.`);
     }

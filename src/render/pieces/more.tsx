@@ -3,8 +3,10 @@ import { useMemo } from "react";
 import * as THREE from "three";
 import { catalog } from "../../core/catalog";
 import { continuousOutline, continuousSize } from "../../core/shapes";
-import { insetPolygon2, isRectangle, polyTo2D, rcBaseFrame, rcBasePoints2, rcFrame, rcPoints2 } from "../../core/geom";
+import { polyTo2D, rcBaseFrame, rcBasePoints2, rcFrame, rcPoints2 } from "../../core/geom";
 import type { Vec3 } from "../../core/model";
+import { plateShape, type P2, type PlateShape } from "../../core/plateShape";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { COLORS } from "../units";
 import { resolvedTheme } from "../../ui/prefs";
 
@@ -307,62 +309,73 @@ export function RopeClip({ position, look = "normal", ...p }: { position: THREE.
 
 // ---------- Placa ----------
 
-/** Placa entre 4 cantos (centros das esferas, em mm), na ordem ao redor do retângulo. */
-export function PlateMesh(props: { corners: THREE.Vector3[]; code: string; look?: Look } & Pickable) {
-  // placas do kit (retângulos) seguem pelo desenho de sempre; outro formato (placa ajustável da 2.x), pelo polígono
-  const rect = isRectangle(props.corners.map((c) => [c.x, c.y, c.z] as Vec3), 1e-2);
-  return rect ? <RectPlateMesh {...props} /> : <PolygonPlateMesh {...props} />;
-}
-
-function PolygonPlateMesh({ corners, code, look = "normal", ...p }: { corners: THREE.Vector3[]; code: string; look?: Look } & Pickable) {
+/**
+ * Placa entre os cantos (centros das esferas, em mm), na ordem ao redor; do kit (retângulo) ou criada (2.x).
+ * Forma pelas fotos da equipe (2.0.0-beta.14, `plateShape`): frente lisa; atrás, aba em volta, nervuras e um ímã em
+ * cada canto; cantos chanfrados. Deitada, a frente lisa fica para cima.
+ */
+export function PlateMesh({ corners, code, look = "normal", ...p }: { corners: THREE.Vector3[]; code: string; look?: Look } & Pickable) {
   const piece = catalog.pieces[code];
-  const t = Number(piece?.geometry.thicknessMm ?? s.placa_espessura_mm);
-  const { geom, matrix } = useMemo(() => {
-    const f = polyTo2D(corners.map((c) => [c.x, c.y, c.z] as Vec3));
-    const inset = insetPolygon2(f.pts, s.placa_desconto_mm / 2);
-    const g = new THREE.ExtrudeGeometry(new THREE.Shape(inset.map(([x, y]) => new THREE.Vector2(x, y))), { depth: t, bevelEnabled: false });
-    g.translate(0, 0, -t / 2);
-    const m = new THREE.Matrix4().makeBasis(new THREE.Vector3(...f.ex), new THREE.Vector3(...f.ey), new THREE.Vector3(...f.n)).setPosition(new THREE.Vector3(...f.origin));
-    return { geom: g, matrix: m };
-  }, [corners, t]);
+  const { body, magnets, matrix } = useMemo(() => {
+    let ps = corners.map((c) => [c.x, c.y, c.z] as Vec3);
+    let f = polyTo2D(ps);
+    if (f.n[1] < -0.5) {
+      // laje: frente lisa para cima
+      ps = [...ps].reverse();
+      f = polyTo2D(ps);
+    }
+    const shape = plateShape(catalog, code, f.pts);
+    return { ...plateGeometry(shape), matrix: new THREE.Matrix4().makeBasis(new THREE.Vector3(...f.ex), new THREE.Vector3(...f.ey), new THREE.Vector3(...f.n)).setPosition(new THREE.Vector3(...f.origin)) };
+  }, [corners, code]);
+  useEffect(() => () => (body.dispose(), magnets.dispose()), [body, magnets]);
   const mat = useMaterial(look, piece?.color ?? "#e4e7e9", 0.02, 0.6);
-  return <mesh geometry={geom} material={mat} matrix={matrix} matrixAutoUpdate={false} castShadow receiveShadow {...pickProps(p)} />;
-}
-
-function RectPlateMesh({ corners, code, look = "normal", ...p }: { corners: THREE.Vector3[]; code: string; look?: Look } & Pickable) {
-  const piece = catalog.pieces[code];
-  const desconto = s.placa_desconto_mm;
-  const t = Number(piece?.geometry.thicknessMm ?? s.placa_espessura_mm);
-  const { matrix, su, sv } = useMemo(() => {
-    const [c0, c1, , c3] = corners;
-    const u = new THREE.Vector3().subVectors(c1, c0);
-    const v = new THREE.Vector3().subVectors(c3, c0);
-    const center = corners.reduce((acc, c) => acc.add(c), new THREE.Vector3()).multiplyScalar(0.25);
-    return { matrix: basis(center, u.clone().normalize(), v.clone().normalize()), su: u.length() - desconto, sv: v.length() - desconto };
-  }, [corners, desconto]);
-  const mat = useMaterial(look, piece?.color ?? "#e4e7e9", 0.02, 0.6);
-  const geom = useMemo(() => {
-    // retângulo com cantos chanfrados (onde a placa encosta nas esferas)
-    const c = Math.min(8, su / 6, sv / 6);
-    const shape = new THREE.Shape();
-    const x = su / 2;
-    const y = sv / 2;
-    shape.moveTo(-x + c, -y);
-    shape.lineTo(x - c, -y);
-    shape.lineTo(x, -y + c);
-    shape.lineTo(x, y - c);
-    shape.lineTo(x - c, y);
-    shape.lineTo(-x + c, y);
-    shape.lineTo(-x, y - c);
-    shape.lineTo(-x, -y + c);
-    shape.closePath();
-    const g = new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: false });
-    g.translate(0, 0, -t / 2);
-    return g;
-  }, [su, sv, t]);
+  const magnetMat = useMaterial(look, "#4a5057", 0.5, 0.4);
   return (
-    <mesh geometry={geom} material={mat} matrix={matrix} matrixAutoUpdate={false} castShadow receiveShadow {...pickProps(p)} />
+    <group matrix={matrix} matrixAutoUpdate={false}>
+      <mesh geometry={body} material={mat} castShadow receiveShadow {...pickProps(p)} />
+      <mesh geometry={magnets} material={magnetMat} />
+    </group>
   );
+}
+
+const v2 = (q: P2) => new THREE.Vector2(q[0], q[1]);
+
+/** Junta a frente lisa, a aba, as nervuras e os blocos numa geometria só; os ímãs, noutra (cor escura). */
+function plateGeometry(sh: PlateShape): { body: THREE.BufferGeometry; magnets: THREE.BufferGeometry } {
+  const back = Math.max(0.2, sh.t - sh.front); // altura da aba e das nervuras, atrás da frente
+  const z0 = -sh.t / 2; // face de trás
+  const parts: THREE.BufferGeometry[] = [];
+  const front = new THREE.ExtrudeGeometry(new THREE.Shape(sh.outline.map(v2)), { depth: sh.front, bevelEnabled: false });
+  front.translate(0, 0, sh.t / 2 - sh.front);
+  parts.push(front);
+  const rim = new THREE.Shape(sh.outline.map(v2));
+  rim.holes.push(new THREE.Path(sh.inner.map(v2)));
+  const rimG = new THREE.ExtrudeGeometry(rim, { depth: back, bevelEnabled: false });
+  rimG.translate(0, 0, z0);
+  parts.push(rimG);
+  for (const [a, b] of sh.ribs) {
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const g = new THREE.BoxGeometry(L, sh.rib, back);
+    g.rotateZ(Math.atan2(b[1] - a[1], b[0] - a[0]));
+    g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z0 + back / 2);
+    parts.push(g);
+  }
+  for (const q of sh.blocks) {
+    const g = new THREE.ExtrudeGeometry(new THREE.Shape(q.map(v2)), { depth: back, bevelEnabled: false });
+    g.translate(0, 0, z0);
+    parts.push(g);
+  }
+  const body = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)))!;
+  parts.forEach((g) => g.dispose());
+  const mags = sh.magnets.map(([x, y]) => {
+    const g = new THREE.CylinderGeometry(sh.magnetD / 2, sh.magnetD / 2, back, 16);
+    g.rotateX(Math.PI / 2);
+    g.translate(x, y, z0 + back / 2 - 0.05);
+    return g.toNonIndexed();
+  });
+  const magnets = mags.length ? mergeGeometries(mags)! : new THREE.BufferGeometry();
+  mags.forEach((g) => g.dispose());
+  return { body, magnets };
 }
 
 // ---------- Ligações ----------

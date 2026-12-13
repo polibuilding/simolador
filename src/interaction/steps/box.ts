@@ -19,13 +19,24 @@ export function boxSelect(ctx: Ctx, b: { x0: number; y0: number; x1: number; y1:
   const along = (a: Vec3, c: Vec3, n = 8) => Array.from({ length: n + 1 }, (_, i) => [0, 1, 2].map((k) => a[k] + ((c[k] - a[k]) * i) / n) as Vec3);
   const test = (pts: Vec3[]) => (crossing ? pts.some(inside) : pts.every(inside));
   const out: Sel[] = [];
+  const at = (id: string) => model.nodes[id]?.pos;
   for (const n of Object.values(model.nodes)) if (test([n.pos])) out.push({ kind: "node", id: n.id });
-  for (const m of Object.values(model.members)) if (test(along(model.nodes[m.a].pos, model.nodes[m.b].pos))) out.push({ kind: "member", id: m.id });
-  for (const p of Object.values(model.plates)) {
-    const c = p.corners.map((id) => model.nodes[id].pos);
-    if (test([...c, ...along(c[0], c[2], 4), ...along(c[1], c[3], 4)])) out.push({ kind: "plate", id: p.id });
+  for (const m of Object.values(model.members)) {
+    const a = at(m.a);
+    const b = at(m.b);
+    if (a && b && test(along(a, b))) out.push({ kind: "member", id: m.id });
   }
-  for (const c of Object.values(model.connectors)) if (test([model.nodes[c.node].pos])) out.push({ kind: "connector", id: c.id });
+  for (const p of Object.values(model.plates)) {
+    // placa de qualquer número de lados (a de 3 lados, P3, não tem 4º canto): cantos e linhas do centro a cada canto
+    const c = p.corners.map(at).filter((v): v is Vec3 => !!v);
+    if (c.length < 3) continue;
+    const mid = [0, 1, 2].map((k) => c.reduce((t, q) => t + q[k], 0) / c.length) as Vec3;
+    if (test([...c, ...c.flatMap((q) => along(mid, q, 3))])) out.push({ kind: "plate", id: p.id });
+  }
+  for (const c of Object.values(model.connectors)) {
+    const n = at(c.node);
+    if (n && test([n])) out.push({ kind: "connector", id: c.id });
+  }
   useApp.getState().setMulti(out, add);
   useApp.setState({ hint: out.length ? `${out.length} peças selecionadas.` : "Nenhuma peça no retângulo." });
 }

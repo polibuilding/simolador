@@ -752,7 +752,8 @@ function MultiSelected() {
     if (s.kind === "node") {
       const n = model.nodes[s.id];
       if (!n) continue;
-      const k = nodeCode(n);
+      // ponto no ar (K10): a peça sai do que chega nele (clip, anel pequeno ou médio)
+      const k = n.kind === "ring" ? airPiece(model, n.id) : nodeCode(n);
       count[k] = (count[k] ?? 0) + 1;
       nodeIds.add(n.id);
     } else if (s.kind === "member") {

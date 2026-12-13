@@ -2,7 +2,7 @@
   "_meta": {
     "generatedBy": "scripts/gerar-dados.mjs",
     "source": "data/parametros.xlsx",
-    "generatedAt": "2026-11-17T23:24:36.453Z",
+    "generatedAt": "2026-12-13T22:19:04.106Z",
     "doNotEdit": "Arquivo gerado. Edite data/parametros.xlsx e rode npm run dados."
   },
   "schemaVersion": 2,
@@ -53,7 +53,14 @@
     "regulavel_pacote_por_modelo": 2,
     "kitx_precisao_comprimento_modulos": 0.01,
     "kitx_precisao_angulo_graus": 0.1,
-    "lc_pacote_unidades": 12
+    "lc_pacote_unidades": 12,
+    "placa_chanfro_mm": 4,
+    "placa_aba_mm": 3,
+    "placa_fundo_mm": 1.5,
+    "placa_nervura_mm": 1.6,
+    "placa_ima_diametro_mm": 6,
+    "placa_ima_recuo_mm": 15,
+    "placa_encaixe_mm": 10
   },
   "pieces": [
     {
