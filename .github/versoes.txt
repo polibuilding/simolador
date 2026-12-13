@@ -54,3 +54,4 @@ v2.0.0-beta.10 c1efca8 Pontos verdes e cor das peças criadas
 v2.0.0-beta.11 faaf3a4 Cabos escolhem anel e clip múltiplo, roda de cores e conta-gotas
 v2.0.0-beta.12 cd448cd Cor só no painel lateral
 v2.0.0-beta.13 3ebab5f Esc cancela o comando antes de recolher o painel
+v2.0.0-beta.14 a7bed96 Forma real das placas e seleção por retângulo corrigida
