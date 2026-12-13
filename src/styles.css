@@ -1208,7 +1208,6 @@ dl { margin: 0 0 16px; }
 
 /* ---------- cor das peças criadas (2.x, S5) ---------- */
 .piece-color { position: relative; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--graphite); }
-.piece-color.palette { margin: -2px 0 6px 66px; }
 .piece-color.panel { margin: 10px 0 4px; }
 .color-swatch { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--rule-strong); padding: 0; cursor: pointer; box-shadow: 0 0 0 2px var(--surface) inset; }
 .color-swatch:hover, .color-swatch[aria-expanded="true"] { border-color: var(--ink); }
@@ -1220,7 +1219,6 @@ dl { margin: 0 0 16px; }
   background: var(--surface); border: 1px solid var(--rule-strong); border-radius: 6px; padding: 10px;
   box-shadow: 0 8px 24px rgba(var(--shadow-rgb), 0.18); display: grid; gap: 7px;
 }
-.piece-color.palette .color-pop { left: -66px; }
 .piece-color.panel .color-pop { left: 0; }
 .color-sv { position: relative; height: 104px; border-radius: 4px; cursor: crosshair; touch-action: none; }
 .color-sv::before { content: ""; position: absolute; inset: 0; border-radius: 4px; background: linear-gradient(to top, #000, rgba(0,0,0,0)), linear-gradient(to right, #fff, rgba(255,255,255,0)); }

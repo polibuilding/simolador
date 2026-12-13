@@ -26,6 +26,10 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 A linha 2.x é desenvolvida na **BETA** (https://polibuilding.github.io/simolador/beta/), aberta pelo botão **BETA** no canto de baixo à direita. A versão oficial continua a 1.10.9 até a equipe decidir que a BETA vira a oficial.
 
+### 2.0.0-beta.12 — Cor só no painel lateral · 13/12/2026
+- A cor das peças criadas fica **só no painel lateral**: selecione a peça (ou várias) e use a bolinha **Cor**. Ela saiu da paleta.
+- O painel de uma placa criada mostra os **lados em mm** e a espessura (antes aparecia "NaN"); o centro de placas com mais ou menos de 4 lados também estava errado e foi corrigido.
+
 ### 2.0.0-beta.11 — Cabos que escolhem as peças, roda de cores e conta-gotas · 13/12/2026
 - **Anéis e clip múltiplo saem da paleta:** o programa escolhe essas peças pelo que chega em cada ponto, como na montagem real (primeiro se ligam os acessórios e se cortam os cabos, depois tudo vai para a estrutura).
   - **Ponto no ar:** com o cabo na mão, clicar no vazio marca um ponto no ar, na altura escolhida com ↑/↓. Os cabos seguintes podem ligar nele. Com 2 pontas, um CABLE CLIP C une as duas; com 3 a 5, entra o anel pequeno; com 6 ou mais, o médio. Sem cabos, o ponto some.

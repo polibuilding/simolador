@@ -1,5 +1,5 @@
 // Cor das peças criadas (2.x, regra S5): a bolinha "Cor" abre a mini-paleta (roda de cores, R, G, B, código, preto,
-// conta-gotas e cores recentes). Vale na paleta (peça escolhida) e no painel da peça selecionada.
+// conta-gotas e cores recentes). Fica só no painel lateral, da peça selecionada (equipe 13/12).
 import { useEffect, useRef, useState } from "react";
 import { catalog } from "../core/catalog";
 import { KIT_X_COLOR } from "../core/userPieces";
@@ -127,7 +127,7 @@ function ColorPanel({ codes, onClose }: { codes: string[]; onClose: () => void }
  * Bolinha "Cor" de uma ou mais peças criadas: abre a mini-paleta. A cor vale para todas as peças com esses códigos e
  * vai no arquivo. Ao fechar, a cor escolhida entra nas recentes.
  */
-export function PieceColor({ codes, where }: { codes: string[]; where: "palette" | "panel" }) {
+export function PieceColor({ codes, where = "panel" }: { codes: string[]; where?: "panel" }) {
   useApp((s) => s.colorRev);
   const color = colorOf(codes[0]);
   const [open, setOpen] = useState(false);

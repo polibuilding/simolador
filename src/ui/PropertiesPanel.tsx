@@ -378,7 +378,7 @@ function Selected() {
     const cs = pl.corners.map((c) => model.nodes[c].pos);
     const ys = cs.map((q) => q[1]);
     const horizontal = ys.every((y) => Math.abs(y - ys[0]) < 1e-6);
-    const center = scaleV(cs.reduce((acc, q) => [acc[0] + q[0], acc[1] + q[1], acc[2] + q[2]] as Vec3, [0, 0, 0] as Vec3), 0.25);
+    const center = scaleV(cs.reduce((acc, q) => [acc[0] + q[0], acc[1] + q[1], acc[2] + q[2]] as Vec3, [0, 0, 0] as Vec3), 1 / cs.length);
     const vertical = !horizontal && Math.abs(Math.max(...ys) - Math.min(...ys)) > 1e-6 && cs.some((q, i) => cs.some((r, j) => i !== j && Math.abs(q[0] - r[0]) < 1e-6 && Math.abs(q[2] - r[2]) < 1e-6));
     return (
       <>
@@ -387,8 +387,13 @@ function Selected() {
           <dl>
             <Row k="Orientação" v={horizontal ? `laje, no nível z = ${fmt(ys[0], Number.isInteger(ys[0]) ? 0 : 2)} M` : vertical ? "parede (vertical)" : "inclinada"} />
             <Row k="Centro" v={posText(center)} />
-            <Row k="Tamanho" v={`${fmt(Number(p?.geometry.lengthMm))} × ${fmt(Number(p?.geometry.widthMm))} mm`} />
-            <Row k="Espessura" v={`${fmt(Number(p?.geometry.thicknessMm))} mm (${STATUS_TEXT.estimado})`} />
+            {p?.outline ? (
+              // placa criada (2.x): lados em mm, na ordem dos cantos
+              <Row k={`Lados (${cs.length})`} v={`${cs.map((q, i) => fmt(len(sub(cs[(i + 1) % cs.length], q)) * M)).join(" · ")} mm · fabricar`} />
+            ) : (
+              <Row k="Tamanho" v={`${fmt(Number(p?.geometry.lengthMm))} × ${fmt(Number(p?.geometry.widthMm))} mm`} />
+            )}
+            <Row k="Espessura" v={`${fmt(Number(p?.geometry.thicknessMm ?? catalog.settings.placa_espessura_mm))} mm (${STATUS_TEXT.estimado})`} />
           </dl>
         </Section>
         <Section title="Ligações">

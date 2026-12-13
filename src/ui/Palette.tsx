@@ -9,7 +9,6 @@ import { ADJ_BAR, ADJ_PLATE, ADJ_RC, ADJ_TIE, adjustableNeeds, isKitXTool } from
 /** peças que se colocam clicando na cena (sem arrastar da paleta) */
 const TWO_CLICKS = new Set(["CABLE", STIFF_TOOL, LIGHT_BALL, ADJ_BAR, ADJ_TIE, ADJ_PLATE, ADJ_RC]);
 import { useApp, useModel } from "./store";
-import { PieceColor } from "./ColorPicker";
 import { KIT_X_COLOR } from "../core/userPieces";
 
 export const GROUPS: { title: string; codes: string[] }[] = [
@@ -399,6 +398,7 @@ export function Palette({ hidden = false }: { hidden?: boolean }) {
           {g.codes.map((code) => {
             if (code === LIGHT_BALL) return <LightBalls key={code} />;
             const { total, left, armed, empty, unit } = info(code);
+            // a cor das peças criadas fica no painel lateral (S5), não aqui
             const row = (
               <button
                 key={code}
@@ -431,14 +431,7 @@ export function Palette({ hidden = false }: { hidden?: boolean }) {
                 )}
               </button>
             );
-            return armed && catalog.pieces[code]?.origin === "user" ? (
-              <div key={code}>
-                {row}
-                <PieceColor codes={[code]} where="palette" />
-              </div>
-            ) : (
-              row
-            );
+            return row;
           })}
         </section>
       ))}
