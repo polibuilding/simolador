@@ -50,3 +50,4 @@ v2.0.0-beta.6 8349d72 Kits mínimos abaixo da lista de peças (BETA)
 v2.0.0-beta.7 1bb4625 Placa de N lados, RC de qualquer ângulo e revisão do código (BETA)
 v2.0.0-beta.8 0f46c76 RC na base em qualquer ângulo e pontos verdes para placas e RC (BETA)
 v2.0.0-beta.9 18ff5e0 Peças criadas encontram onde encaixar (BETA)
+v2.0.0-beta.10 c1efca8 Pontos verdes e cor das peças criadas
