@@ -63,12 +63,6 @@ function useShortcuts() {
       }
       const mod = e.ctrlKey || e.metaKey;
       const k = e.key.toLowerCase();
-      // Esc fecha o resumo aberto pelo duplo clique (e segue: cancela o que estiver em andamento)
-      // Esc sempre fecha o resumo, se estiver aberto (e segue: cancela o que estiver em andamento)
-      if (e.key === "Escape" && (st.propsOpen || st.propsPeek)) {
-        st.setPropsOpen(false);
-        useApp.setState({ propsPeek: false });
-      }
       // C abre e fecha o resumo, em qualquer momento (até no meio de um comando)
       if (!mod && !e.altKey && k === "c" && st.tool.kind !== "paste") {
         const open = st.propsOpen || st.propsPeek;
@@ -94,8 +88,16 @@ function useShortcuts() {
         // primeiro Esc: só cancela a ligação começada
         useApp.setState({ linkFrom: null, ropeBall: null, ropeAir: null, hint: "Ligação cancelada." });
       } else if (e.key === "Escape") {
-        if (st.tool.kind !== "select") st.disarm();
-        else st.select(null); // limpa também a seleção múltipla
+        // E18: Esc cancela primeiro o que está em andamento (comando, depois a seleção); só sem nada para cancelar
+        // ele recolhe o painel lateral. O resumo aberto pelo duplo clique fecha junto com o movimento.
+        if (st.tool.kind !== "select") {
+          st.disarm();
+          if (st.propsPeek) useApp.setState({ propsPeek: false });
+        } else if (st.selection || st.multi.length || st.selectedBoard) st.select(null); // limpa também a seleção múltipla
+        else if (st.propsOpen || st.propsPeek) {
+          st.setPropsOpen(false);
+          useApp.setState({ propsPeek: false });
+        }
       } else if ((e.key === "Delete" || e.key === "Backspace") && (st.selection || st.multi.length)) {
         e.preventDefault();
         st.removeSelected();

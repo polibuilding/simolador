@@ -26,6 +26,9 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 A linha 2.x é desenvolvida na **BETA** (https://polibuilding.github.io/simolador/beta/), aberta pelo botão **BETA** no canto de baixo à direita. A versão oficial continua a 1.10.9 até a equipe decidir que a BETA vira a oficial.
 
+### 2.0.0-beta.13 — Esc cancela o comando antes de recolher o painel · 13/12/2026
+- O **Esc** agora cancela primeiro o que está em andamento (a peça escolhida, a ligação ou o movimento começado, e depois a seleção) e só recolhe o painel lateral quando não há mais nada para cancelar. Antes, ele fechava o painel já no primeiro toque.
+
 ### 2.0.0-beta.12 — Cor só no painel lateral · 13/12/2026
 - A cor das peças criadas fica **só no painel lateral**: selecione a peça (ou várias) e use a bolinha **Cor**. Ela saiu da paleta.
 - O painel de uma placa criada mostra os **lados em mm** e a espessura (antes aparecia "NaN"); o centro de placas com mais ou menos de 4 lados também estava errado e foi corrigido.
