@@ -56,3 +56,4 @@ v2.0.0-beta.12 cd448cd Cor só no painel lateral
 v2.0.0-beta.13 3ebab5f Esc cancela o comando antes de recolher o painel
 v2.0.0-beta.14 a7bed96 Forma real das placas e seleção por retângulo corrigida
 v2.0.0-beta.15 37d10fb Ímã das placas no chanfro e Espaço vira a placa
+v2.0.0-beta.16 bca8b69 Placa criada para imprimir em 3D
