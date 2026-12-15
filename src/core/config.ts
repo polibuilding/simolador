@@ -48,6 +48,8 @@ export const MEASURE_FIELDS: Field[] = [
   { key: "rc90_espessura_mm", label: "RC90: espessura", unit: "mm", min: 2, max: 15, step: 0.1 },
   { key: "chapa_espessura_mm", label: "Chapa: espessura", unit: "mm", min: 1, max: 10, step: 0.1 },
   { key: "tolerancia_encaixe_mm", label: "Tolerância de encaixe", unit: "mm", min: 0.05, max: 3, step: 0.05 },
+  { key: "ima_impressao_diametro_mm", label: "Superímã das placas impressas: diâmetro", unit: "mm", min: 1, max: 10, step: 0.1, help: "É o diâmetro do furo no chanfro de cada canto da placa exportada para impressão 3D (sem folga)." },
+  { key: "ima_impressao_altura_mm", label: "Superímã das placas impressas: altura", unit: "mm", min: 0.5, max: 10, step: 0.1, help: "É a profundidade do furo, para dentro do canto." },
 ];
 
 export const ROPE_FIELDS: Field[] = [

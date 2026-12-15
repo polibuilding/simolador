@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { isCreatedPlate, PrintPlateButton } from "./PrintPlate";
 import { catalog } from "../core/catalog";
 import { available, usage } from "../core/inventory";
 import { ropePlan, ropeSpec, STIFF_TOOL } from "../core/rope";
@@ -431,7 +432,8 @@ export function Palette({ hidden = false }: { hidden?: boolean }) {
                 )}
               </button>
             );
-            return row;
+            // placa criada escolhida: o botão de imprimir em 3D logo abaixo (P8)
+            return armed && isCreatedPlate(code) ? [row, <PrintPlateButton key={`${code}-stl`} code={code} />] : row;
           })}
         </section>
       ))}

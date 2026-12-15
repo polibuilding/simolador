@@ -287,7 +287,7 @@ Objetivo: o siMOLAdor pode ser **baixado no site da equipe** e usado sem interne
 
 O número aparece no rodapé, depois das logos; o histórico fica em `CHANGELOG.md` e cada versão tem uma etiqueta no Git (`v1.0.0`, `v1.8.2`…).
 
-- **1.x — geométrica** (atual: oficial 1.10.9; BETA 2.0.0-beta.15): montar com as peças e regras reais do kit e gerar as pranchas.
+- **1.x — geométrica** (atual: oficial 1.10.9; BETA 2.0.0-beta.16): montar com as peças e regras reais do kit e gerar as pranchas.
 - **2.x — arquitetônica**: flexibilidade, ajustabilidade e criação de peças próprias para representar e simular estruturas que fogem das limitações das peças atuais do kit. O instrumento é o **Kit X** (barra, placa e RC de qualquer ângulo, catálogo próprio e arquivo `.kit`, §11).
 - **3.x — de engenharia**: deformação, estaticidade e estabilidade.
 
@@ -481,7 +481,7 @@ O plano da equipe é montar estruturas, ver quais peças criadas fazem sentido f
 
 ### 11.2 Funções próprias (no resumo e no painel da peça)
 
-1. **Exportar** a peça num formato de modelo 3D (para modelar em outro programa ou imprimir em 3D): STL e 3MF para impressão, OBJ ou glTF para modelagem. **Placas (2.0.0-beta.14):** a forma para imprimir já existe no núcleo (`core/plateShape.ts`, pelas fotos das placas do kit: frente lisa, aba atrás, cantos chanfrados, ímã na face do chanfro de cada canto, nervuras); falta só gerar o STL/3MF a partir dela.
+1. **Exportar** a peça num formato de modelo 3D (para modelar em outro programa ou imprimir em 3D): STL e 3MF para impressão, OBJ ou glTF para modelagem. **Placas (2.0.0-beta.14):** a forma para imprimir já existe no núcleo (`core/plateShape.ts`, pelas fotos das placas do kit: frente lisa, aba atrás, cantos chanfrados, ímã na face do chanfro de cada canto, nervuras); **Feito na 2.0.0-beta.16 (regra P8):** placa criada escolhida na paleta → botão **Imprimir em 3D (STL)**, com os furos dos superímãs nos chanfros (diâmetro e altura nas Configurações) e a frente lisa na mesa; o sólido sai fechado (biblioteca Manifold, carregada só ao exportar). Falta: 3MF, OBJ/glTF, a RC criada e a verificação da peça impressa (§11.11).
 2. **Salvar no catálogo**: a peça vira uma peça do catálogo e aparece entre as do Kit X, logo abaixo da peça que a gerou.
    - Placa: **Px** (x = número de lados); outra com o mesmo número de lados vira **Pxn**.
    - RC: **RCa** (a = ângulo em graus, ex.: RC45.2).
@@ -583,7 +583,8 @@ Outro produto da Mola vendido à parte (embalagem, foto da equipe): **esferas de
 | Tab na ligação de duas esferas | ✅ 2.0.0-beta.4 (regra E17): só a segunda → as duas por igual → só a primeira |
 | Pranchas da 2.x | ✅ 2.0.0-beta.5 (F2, F21): título = nome da estrutura, peças variáveis escuras, massa estimada e kits mínimos na capa (abaixo da lista de peças desde a beta.6) |
 | Kit X no Estoque | ❌ não aparece (equipe 17/11): só os catálogos de `.kit` e os kits extras à venda (reguláveis, LC) |
-| `.kit`, salvar no catálogo, × apagar, bolinhas pretas | **próxima BETA** (2.0.0-beta.16) |
+| Placa criada para imprimir em 3D | ✅ 2.0.0-beta.16 (regra P8): STL com furos dos ímãs nos chanfros; superímã nas Configurações. Falta a verificação com a peça impressa (§11.11) |
+| `.kit`, salvar no catálogo, × apagar, bolinhas pretas | **próxima BETA** (2.0.0-beta.17) |
 | Placa côncava | não entra por enquanto (equipe 13/12) |
 | Peças criadas encontram onde encaixar | ✅ 2.0.0-beta.9: P5 nos vãos com o mesmo formato; RC72.5 nos cantos com o mesmo ângulo. ✅ 2.0.0-beta.10: com bolinhas verdes como as da PX/RCX (a RC no canto) |
 | Cor das peças criadas | ✅ 2.0.0-beta.10 (regra S5): pretas de saída; mini-paleta R, G, B com cores recentes ao escolher a peça na paleta; vai no `.mola`; pranchas em cinza. ✅ 2.0.0-beta.11: roda de cores, conta-gotas e cor pelo painel da peça selecionada. ✅ 2.0.0-beta.12: a cor fica só no painel lateral (saiu da paleta) |
@@ -606,6 +607,21 @@ A equipe quer montar geodésicas e formas (ex.: 10 bases em polígono regular) s
 - **Dependências**: jsPDF 4.2.1, svg2pdf 2.9.0, drei 9.122 e cross-spawn 7.1.2 (sem avisos de segurança no que vai para o navegador). Ficam para uma migração própria, depois da 2.0 oficial: React 19, three 0.187, Vite 8 e Vitest 5 (os avisos que restam são só de ferramentas de desenvolvimento).
 - **Testes de interface** em `tests/e2e/` (`npm run e2e`), rodando na publicação antes de montar o site.
 - **Arquivos grandes divididos**: pranchas em `drawings/base.ts`, `titleBlock.ts`, `cover.ts` e `sheets.ts`; estado em `ui/storeTypes.ts`, `storeSaved.ts` e `store.ts`.
+
+### 11.11 Verificação das placas impressas (15/12/2026)
+
+O STL da 2.0.0-beta.16 sai das medidas das placas do kit estimadas por fotos (`placa_*` na planilha) e de um superímã de 3 × 2 mm ainda a confirmar. Antes de imprimir em série, a equipe confere uma peça de prova, e o que der errado volta para a planilha (nunca direto no código). Ordem sugerida:
+
+1. **Ímã que a equipe vai usar**: medir diâmetro e altura com paquímetro (3 ímãs, anotar a média) e pôr nas Configurações e na planilha (`ima_impressao_diametro_mm`, `ima_impressao_altura_mm`).
+2. **Peça de prova**: imprimir a P4 de 6 × 6 M (o mesmo vão da P6x6 do kit), frente lisa na mesa, sem suporte. Anotar impressora, material, bico, altura de camada e preenchimento na planilha de ensaios (`ensaios-template.csv`).
+3. **Encaixe do ímã**: o ímã entra sem forçar e não cai sozinho? Se entra frouxo ou não entra, medir o furo impresso e registrar a **folga** necessária (vira um parâmetro novo, `ima_impressao_folga_mm`, somado ao diâmetro). Ver se a parede atrás do furo não rachou nem abriu.
+4. **Polaridade**: todos os ímãs com o mesmo polo para fora, como na placa do kit (marcar com caneta antes de colar). Cola: cianoacrilato ou epóxi; anotar qual.
+5. **Na estrutura**: a placa impressa entre quatro esferas de um quadrado de B6, ao lado de uma P6x6 do kit: fecha o vão sem folga nem aperto? Os quatro cantos pegam nas esferas ao mesmo tempo? Repetir com uma placa de 3 e de 5 lados criada no siMOLAdor.
+6. **Planicidade e medidas**: a placa empenou ao sair da mesa? Medir espessura, aba e lado com paquímetro e comparar com o rodapé do siMOLAdor e com a P6x6 do kit.
+7. **Rigidez e força do ímã**: comparar com a placa do kit no ensaio do §9 / `fisica-das-pecas.md` §7 (placa travando o quadrado; força para soltar um canto). Anotar se a impressa trava igual.
+8. **Massa**: pesar e comparar com a P6x6 (para a massa da estrutura na capa).
+
+Resultado esperado: a P4 impressa substitui a P6x6 do kit sem diferença perceptível. Se não, ajustar na planilha a folga, o chanfro (`placa_chanfro_mm`), a espessura ou a aba, gerar o STL de novo e repetir. Depois de conferido, o mesmo roteiro vale para a RC criada (quando ela também tiver o STL).
 
 ## 12. Biblioteca online (plano de 14/11/2026)
 

@@ -6,6 +6,7 @@ import { continuousOutline, continuousSize } from "../../core/shapes";
 import { polyTo2D, rcBaseFrame, rcBasePoints2, rcFrame, rcPoints2 } from "../../core/geom";
 import type { Vec3 } from "../../core/model";
 import { plateShape, type P2, type PlateShape } from "../../core/plateShape";
+import { KIT_X_COLOR } from "../../core/userPieces";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { COLORS } from "../units";
 import { resolvedTheme } from "../../ui/prefs";
@@ -328,7 +329,9 @@ export function PlateMesh({ corners, code, flip = false, look = "normal", ...p }
     return { ...plateGeometry(shape), matrix: new THREE.Matrix4().makeBasis(new THREE.Vector3(...f.ex), new THREE.Vector3(...f.ey), new THREE.Vector3(...f.n)).setPosition(new THREE.Vector3(...f.origin)) };
   }, [corners, code, flip]);
   useEffect(() => () => (body.dispose(), magnets.dispose()), [body, magnets]);
-  const mat = useMaterial(look, piece?.color ?? "#e4e7e9", 0.02, 0.6);
+  // placa criada no preto do Kit X: um grafite com sombra, para a aba e o miolo rebaixado aparecerem
+  const color = piece?.origin === "user" && (!piece.color || piece.color === KIT_X_COLOR) ? "#454c53" : (piece?.color ?? "#e4e7e9");
+  const mat = useMaterial(look, color, 0.02, 0.55);
   const magnetMat = useMaterial(look, "#4a5057", 0.5, 0.4);
   return (
     <group matrix={matrix} matrixAutoUpdate={false}>

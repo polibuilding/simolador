@@ -26,6 +26,16 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 A linha 2.x é desenvolvida na **BETA** (https://polibuilding.github.io/simolador/beta/), aberta pelo botão **BETA** no canto de baixo à direita. A versão oficial continua a 1.10.9 até a equipe decidir que a BETA vira a oficial.
 
+### 2.0.0-beta.16 — Placa criada para imprimir em 3D · 15/12/2026
+- **Imprimir em 3D:** ao escolher na paleta uma placa criada (PX), aparece o botão **Imprimir em 3D (STL)**. Ele baixa a placa em STL, pronta para o fatiador:
+  - em milímetros, com a frente lisa na mesa;
+  - a mesma forma do desenho: aba em volta, miolo rebaixado atrás, nervuras e cantos chanfrados;
+  - em cada chanfro, um **furo para o superímã**, virado para a esfera;
+  - uma peça só, fechada, sem frestas.
+  O arquivo é feito no próprio navegador, também sem internet. O rodapé diz o tamanho da placa e avisa se o furo ficou grande demais para a espessura.
+- **Superímã nas Configurações:** o diâmetro e a altura do superímã usado ficam em Configurações › Medidas gerais (3 × 2 mm de início). O diâmetro vira o diâmetro do furo, e a altura, a profundidade.
+- **Placas criadas em grafite:** em vez do preto puro, para a aba e o miolo rebaixado aparecerem na cena.
+
 ### 2.0.0-beta.15 — Ímã das placas no chanfro e Espaço vira a placa · 15/12/2026
 - **Ímãs das placas no lugar certo:** ficam na face do chanfro de cada canto, na lateral da placa, virados para a esfera. Os pontos pretos atrás da placa saíram: não eram ímãs.
 - **Virar a placa:** com uma placa selecionada (ou várias), o **Espaço** a vira, e o lado liso passa para o outro lado. De novo, volta. Entra no Desfazer e vai no arquivo.
