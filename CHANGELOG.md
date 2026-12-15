@@ -26,6 +26,10 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 A linha 2.x é desenvolvida na **BETA** (https://polibuilding.github.io/simolador/beta/), aberta pelo botão **BETA** no canto de baixo à direita. A versão oficial continua a 1.10.9 até a equipe decidir que a BETA vira a oficial.
 
+### 2.0.0-beta.15 — Ímã das placas no chanfro e Espaço vira a placa · 15/12/2026
+- **Ímãs das placas no lugar certo:** ficam na face do chanfro de cada canto, na lateral da placa, virados para a esfera. Os pontos pretos atrás da placa saíram: não eram ímãs.
+- **Virar a placa:** com uma placa selecionada (ou várias), o **Espaço** a vira, e o lado liso passa para o outro lado. De novo, volta. Entra no Desfazer e vai no arquivo.
+
 ### 2.0.0-beta.14 — Forma real das placas e seleção por retângulo corrigida · 13/12/2026
 - **Seleção por retângulo:** com uma placa criada de 3 lados na estrutura, arrastar o retângulo dava "Algo deu errado neste ponto e o comando recomeçou". Corrigido; a seleção pega placas de qualquer número de lados.
 - **Copiar e colar placas criadas:** a placa colada era conferida como placa do kit (pedia 4 esferas em retângulo) e não entrava. Agora é conferida como placa criada.

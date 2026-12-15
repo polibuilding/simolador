@@ -189,7 +189,8 @@ function useShortcuts() {
         st.rotate();
       } else if (!mod && e.key === " ") {
         e.preventDefault();
-        st.repeatLast();
+        // P7: com placa selecionada, Espaço vira a placa; sem, repete a última peça (E10)
+        if (!(st.tool.kind === "select" && st.flipPlates())) st.repeatLast();
       } else if (!mod && k === "i") {
         // I: eixos → 15° → livre → eixos
         st.setBarMode(st.barMode === "eixos" ? "passo" : st.barMode === "passo" ? "livre" : "eixos");

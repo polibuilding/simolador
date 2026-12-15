@@ -135,7 +135,7 @@ function ModelGroup({
         ),
       )}
       {Object.values(model.plates).map((p) => (
-        <PlateMesh key={p.id} corners={p.corners.map((c) => pos[c])} code={p.code} look={lookOf(p.id)} {...handlers("plate", p.id)} />
+        <PlateMesh key={p.id} corners={p.corners.map((c) => pos[c])} code={p.code} flip={!!p.flip} look={lookOf(p.id)} {...handlers("plate", p.id)} />
       ))}
       {Object.values(model.connectors).map((c) =>
         isRigidConn(c.code) ? (

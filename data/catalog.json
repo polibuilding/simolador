@@ -2,7 +2,7 @@
   "_meta": {
     "generatedBy": "scripts/gerar-dados.mjs",
     "source": "data/parametros.xlsx",
-    "generatedAt": "2026-12-13T22:19:04.106Z",
+    "generatedAt": "2026-12-15T21:10:26.253Z",
     "doNotEdit": "Arquivo gerado. Edite data/parametros.xlsx e rode npm run dados."
   },
   "schemaVersion": 2,
@@ -58,8 +58,7 @@
     "placa_aba_mm": 3,
     "placa_fundo_mm": 1.5,
     "placa_nervura_mm": 1.6,
-    "placa_ima_diametro_mm": 6,
-    "placa_ima_recuo_mm": 15,
+    "placa_ima_diametro_mm": 3,
     "placa_encaixe_mm": 10
   },
   "pieces": [

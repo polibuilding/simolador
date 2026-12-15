@@ -61,6 +61,8 @@ export interface Plate {
   code: string;
   /** cantos em ordem ao redor; as placas do kit têm 4 (retângulo). Mais cantos: placa ajustável da 2.x (X7) */
   corners: string[];
+  /** lado liso virado para o outro lado (Espaço com a placa selecionada, P7); sem o campo, deitada fica para cima */
+  flip?: boolean;
 }
 
 /**

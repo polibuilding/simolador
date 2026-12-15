@@ -312,21 +312,21 @@ export function RopeClip({ position, look = "normal", ...p }: { position: THREE.
 /**
  * Placa entre os cantos (centros das esferas, em mm), na ordem ao redor; do kit (retângulo) ou criada (2.x).
  * Forma pelas fotos da equipe (2.0.0-beta.14, `plateShape`): frente lisa; atrás, aba em volta, nervuras e um ímã em
- * cada canto; cantos chanfrados. Deitada, a frente lisa fica para cima.
+ * cada canto, na face do chanfro, virado para a esfera; cantos chanfrados. Deitada, a frente lisa fica para cima.
  */
-export function PlateMesh({ corners, code, look = "normal", ...p }: { corners: THREE.Vector3[]; code: string; look?: Look } & Pickable) {
+export function PlateMesh({ corners, code, flip = false, look = "normal", ...p }: { corners: THREE.Vector3[]; code: string; flip?: boolean; look?: Look } & Pickable) {
   const piece = catalog.pieces[code];
   const { body, magnets, matrix } = useMemo(() => {
     let ps = corners.map((c) => [c.x, c.y, c.z] as Vec3);
     let f = polyTo2D(ps);
-    if (f.n[1] < -0.5) {
-      // laje: frente lisa para cima
+    // laje: frente lisa para cima; virada (P7, Espaço): para o outro lado
+    if ((f.n[1] < -0.5) !== flip) {
       ps = [...ps].reverse();
       f = polyTo2D(ps);
     }
     const shape = plateShape(catalog, code, f.pts);
     return { ...plateGeometry(shape), matrix: new THREE.Matrix4().makeBasis(new THREE.Vector3(...f.ex), new THREE.Vector3(...f.ey), new THREE.Vector3(...f.n)).setPosition(new THREE.Vector3(...f.origin)) };
-  }, [corners, code]);
+  }, [corners, code, flip]);
   useEffect(() => () => (body.dispose(), magnets.dispose()), [body, magnets]);
   const mat = useMaterial(look, piece?.color ?? "#e4e7e9", 0.02, 0.6);
   const magnetMat = useMaterial(look, "#4a5057", 0.5, 0.4);
@@ -340,7 +340,7 @@ export function PlateMesh({ corners, code, look = "normal", ...p }: { corners: T
 
 const v2 = (q: P2) => new THREE.Vector2(q[0], q[1]);
 
-/** Junta a frente lisa, a aba, as nervuras e os blocos numa geometria só; os ímãs, noutra (cor escura). */
+/** Junta a frente lisa, a aba, as nervuras e os blocos numa geometria só; os ímãs (nos chanfros), noutra (cor escura). */
 function plateGeometry(sh: PlateShape): { body: THREE.BufferGeometry; magnets: THREE.BufferGeometry } {
   const back = Math.max(0.2, sh.t - sh.front); // altura da aba e das nervuras, atrás da frente
   const z0 = -sh.t / 2; // face de trás
@@ -367,10 +367,12 @@ function plateGeometry(sh: PlateShape): { body: THREE.BufferGeometry; magnets: T
   }
   const body = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)))!;
   parts.forEach((g) => g.dispose());
-  const mags = sh.magnets.map(([x, y]) => {
-    const g = new THREE.CylinderGeometry(sh.magnetD / 2, sh.magnetD / 2, back, 16);
-    g.rotateX(Math.PI / 2);
-    g.translate(x, y, z0 + back / 2 - 0.05);
+  // ímãs na face do chanfro de cada canto, virados para a esfera (só a tampinha aparece, rente à lateral)
+  const mags = sh.magnets.map(([x, y], i) => {
+    const [dx, dy] = sh.magnetDirs[i];
+    const g = new THREE.CylinderGeometry(sh.magnetD / 2, sh.magnetD / 2, 0.3, 16);
+    g.rotateZ(Math.atan2(dy, dx) - Math.PI / 2); // eixo do cilindro (y) para fora do canto
+    g.translate(x + dx * 0.1, y + dy * 0.1, 0);
     return g.toNonIndexed();
   });
   const magnets = mags.length ? mergeGeometries(mags)! : new THREE.BufferGeometry();

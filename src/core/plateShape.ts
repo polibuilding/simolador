@@ -1,5 +1,6 @@
 // Forma da placa (2.0.0-beta.14, pelas fotos da equipe de 13/12/2026): a frente é lisa; atrás, uma aba em volta, os
-// cantos chanfrados (onde a placa encosta nas esferas), um ímã em cada canto, na diagonal, e nervuras (em X na P6x12).
+// cantos chanfrados (onde a placa encosta nas esferas) e nervuras (em X na P6x12). O ímã de cada canto fica na face do
+// chanfro, na lateral da placa, virado para a esfera (equipe 15/12, 2.0.0-beta.15).
 // A mesma conta serve ao desenho 3D e, depois, ao arquivo de impressão das placas criadas (plano §11.2).
 // Tudo em mm, no plano da placa (x, y), com a frente para +z.
 import type { Catalog } from "./catalog";
@@ -14,8 +15,10 @@ export interface PlateShape {
   inner: P2[];
   /** nervuras atrás (segmentos, pela linha do meio) */
   ribs: [P2, P2][];
-  /** centros dos ímãs, um por canto */
+  /** centros dos ímãs, um por canto: no meio da face do chanfro, na lateral da placa, a meia espessura */
   magnets: P2[];
+  /** para onde cada ímã olha (para fora do canto, na direção da esfera) */
+  magnetDirs: P2[];
   /** blocos atrás, no meio dos lados de 12M (P6x12) */
   blocks: P2[][];
   /** espessura total, da chapa lisa da frente, largura das nervuras e diâmetro dos ímãs */
@@ -62,9 +65,11 @@ export function plateShape(cat: Catalog, code: string, pts: P2[]): PlateShape {
   });
   const aba = Math.min(s.placa_aba_mm ?? 3, minSide / 8);
   const inner = insetPolygon2(outline, aba);
-  // centro (média dos cantos) e quanto cabe até ele: o ímã e as nervuras não passam do meio
+  // centro (média dos cantos): as nervuras das placas criadas vão até ele
   const mid: P2 = [P.reduce((a, q) => a + q[0], 0) / n, P.reduce((a, q) => a + q[1], 0) / n];
-  const magnets = P.map((v, i) => along(v, bis[i], Math.min(s.placa_ima_recuo_mm ?? 15, len2(sub2(mid, v)) * 0.4)));
+  // ímã: no meio da face do chanfro de cada canto, olhando para a esfera (para fora, pela diagonal)
+  const magnets = P.map((_, i): P2 => [(outline[2 * i][0] + outline[2 * i + 1][0]) / 2, (outline[2 * i][1] + outline[2 * i + 1][1]) / 2]);
+  const magnetDirs = bis.map((b): P2 => [-b[0], -b[1]]);
   // nervuras: em X na placa de 4 lados longa (como a P6x12); nas criadas grandes, das pontas ao centro
   const cornerIn = (i: number): P2 => {
     const a = inner[2 * i];
@@ -95,8 +100,10 @@ export function plateShape(cat: Catalog, code: string, pts: P2[]): PlateShape {
     });
   }
   const front = Math.min(s.placa_fundo_mm ?? 1.5, t * 0.6);
-  const out = { outline, inner, ribs, magnets, blocks, t, front, rib: s.placa_nervura_mm ?? 1.6, magnetD: s.placa_ima_diametro_mm ?? 6 };
+  // o ímã cabe na face do chanfro (largura c·√2, altura = espessura)
+  const magnetD = Math.min(s.placa_ima_diametro_mm ?? 3, c * Math.SQRT2 * 0.8, t * 0.8);
+  const out = { outline, inner, ribs, magnets, magnetDirs, blocks, t, front, rib: s.placa_nervura_mm ?? 1.6, magnetD };
   if (ccw) return out;
   // volta ao sentido dos cantos recebidos (o desenho usa a mesma base)
-  return { ...out, outline: [...outline].reverse(), inner: [...inner].reverse(), magnets: [...magnets].reverse() };
+  return { ...out, outline: [...outline].reverse(), inner: [...inner].reverse(), magnets: [...magnets].reverse(), magnetDirs: [...magnetDirs].reverse() };
 }

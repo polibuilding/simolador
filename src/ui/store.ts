@@ -168,6 +168,20 @@ export const useApp = create<State>((set, get) => ({
     s.arm(s.lastCode);
     set({ hint: `${catalog.pieces[s.lastCode]?.name ?? s.lastCode} de novo. Esc para parar.` });
   },
+  flipPlates: () => {
+    const s = get();
+    const ids = [...(s.selection?.kind === "plate" ? [s.selection.id] : []), ...s.multi.filter((x) => x.kind === "plate").map((x) => x.id)];
+    const m = s.history.present;
+    const mine = [...new Set(ids)].filter((id) => m.plates[id]);
+    if (!mine.length) return false;
+    const plates = { ...m.plates };
+    for (const id of mine) {
+      const { flip, ...rest } = plates[id];
+      plates[id] = flip ? rest : { ...rest, flip: true };
+    }
+    set({ history: push(s.history, { ...m, plates }), hint: `${mine.length === 1 ? "Placa virada" : `${mine.length} placas viradas`}: o lado liso passou para o outro lado (Espaço de novo volta).` });
+    return true;
+  },
   disarm: () => set({ tool: { kind: "select" }, ghost: null, hint: null, pendingDrag: null, toolHover: null, ballHover: null, ropeBall: null }),
   setGhost: (ghost, hint = null) => set({ ghost, hint }),
 

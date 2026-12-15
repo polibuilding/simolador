@@ -249,7 +249,7 @@ export function fromFile(
     if (!okCount || p.corners.some((c) => !nodes[c])) {
       throw new MolaFileError(`Placa ${p.id} com cantos inválidos.`);
     }
-    plates[p.id] = { id: p.id, code: p.code, corners: [...p.corners] as Plate["corners"] };
+    plates[p.id] = { id: p.id, code: p.code, corners: [...p.corners] as Plate["corners"], ...(p.flip === true ? { flip: true } : {}) };
   }
   const connectors: Model["connectors"] = {};
   for (const c of f.connectors ?? []) {

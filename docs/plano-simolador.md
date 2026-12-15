@@ -287,7 +287,7 @@ Objetivo: o siMOLAdor pode ser **baixado no site da equipe** e usado sem interne
 
 O número aparece no rodapé, depois das logos; o histórico fica em `CHANGELOG.md` e cada versão tem uma etiqueta no Git (`v1.0.0`, `v1.8.2`…).
 
-- **1.x — geométrica** (atual: oficial 1.10.9; BETA 2.0.0-beta.14): montar com as peças e regras reais do kit e gerar as pranchas.
+- **1.x — geométrica** (atual: oficial 1.10.9; BETA 2.0.0-beta.15): montar com as peças e regras reais do kit e gerar as pranchas.
 - **2.x — arquitetônica**: flexibilidade, ajustabilidade e criação de peças próprias para representar e simular estruturas que fogem das limitações das peças atuais do kit. O instrumento é o **Kit X** (barra, placa e RC de qualquer ângulo, catálogo próprio e arquivo `.kit`, §11).
 - **3.x — de engenharia**: deformação, estaticidade e estabilidade.
 
@@ -481,7 +481,7 @@ O plano da equipe é montar estruturas, ver quais peças criadas fazem sentido f
 
 ### 11.2 Funções próprias (no resumo e no painel da peça)
 
-1. **Exportar** a peça num formato de modelo 3D (para modelar em outro programa ou imprimir em 3D): STL e 3MF para impressão, OBJ ou glTF para modelagem. **Placas (2.0.0-beta.14):** a forma para imprimir já existe no núcleo (`core/plateShape.ts`, pelas fotos das placas do kit: frente lisa, aba atrás, cantos chanfrados, ímã em cada canto, nervuras); falta só gerar o STL/3MF a partir dela.
+1. **Exportar** a peça num formato de modelo 3D (para modelar em outro programa ou imprimir em 3D): STL e 3MF para impressão, OBJ ou glTF para modelagem. **Placas (2.0.0-beta.14):** a forma para imprimir já existe no núcleo (`core/plateShape.ts`, pelas fotos das placas do kit: frente lisa, aba atrás, cantos chanfrados, ímã na face do chanfro de cada canto, nervuras); falta só gerar o STL/3MF a partir dela.
 2. **Salvar no catálogo**: a peça vira uma peça do catálogo e aparece entre as do Kit X, logo abaixo da peça que a gerou.
    - Placa: **Px** (x = número de lados); outra com o mesmo número de lados vira **Pxn**.
    - RC: **RCa** (a = ângulo em graus, ex.: RC45.2).
@@ -583,7 +583,7 @@ Outro produto da Mola vendido à parte (embalagem, foto da equipe): **esferas de
 | Tab na ligação de duas esferas | ✅ 2.0.0-beta.4 (regra E17): só a segunda → as duas por igual → só a primeira |
 | Pranchas da 2.x | ✅ 2.0.0-beta.5 (F2, F21): título = nome da estrutura, peças variáveis escuras, massa estimada e kits mínimos na capa (abaixo da lista de peças desde a beta.6) |
 | Kit X no Estoque | ❌ não aparece (equipe 17/11): só os catálogos de `.kit` e os kits extras à venda (reguláveis, LC) |
-| `.kit`, salvar no catálogo, × apagar, bolinhas pretas | **próxima BETA** (2.0.0-beta.15) |
+| `.kit`, salvar no catálogo, × apagar, bolinhas pretas | **próxima BETA** (2.0.0-beta.16) |
 | Placa côncava | não entra por enquanto (equipe 13/12) |
 | Peças criadas encontram onde encaixar | ✅ 2.0.0-beta.9: P5 nos vãos com o mesmo formato; RC72.5 nos cantos com o mesmo ângulo. ✅ 2.0.0-beta.10: com bolinhas verdes como as da PX/RCX (a RC no canto) |
 | Cor das peças criadas | ✅ 2.0.0-beta.10 (regra S5): pretas de saída; mini-paleta R, G, B com cores recentes ao escolher a peça na paleta; vai no `.mola`; pranchas em cinza. ✅ 2.0.0-beta.11: roda de cores, conta-gotas e cor pelo painel da peça selecionada. ✅ 2.0.0-beta.12: a cor fica só no painel lateral (saiu da paleta) |

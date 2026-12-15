@@ -17,7 +17,7 @@ const GROUPS: { title: string; keys: [string, string][] }[] = [
     keys: [
       ["Q / E", "peça anterior / seguinte do grupo (B4 ⇄ B6 ⇄ B12…)"],
       ["Clique · Clique", "com uma mola na mão: esfera e outra esfera ligam as duas (a segunda anda se precisar)"],
-      ["Espaço", "repetir a última peça"],
+      ["Espaço", "repetir a última peça; com uma placa selecionada, virar a placa (lado liso para o outro lado)"],
       ["R", "girar / alternar a opção no ponto"],
       ["4 · 5 · 6", "direção das barras: Eixos · passo · Livre (I alterna)"],
       ["Shift (segurar)", "barra inclinada no modo Eixos"],

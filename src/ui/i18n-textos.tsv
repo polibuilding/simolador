@@ -774,3 +774,7 @@ Remover o ponto e os cabos presos nele	Remove the point and the cables attached 
 {1}, cada um com um CABLE CLIP C no anel	{1}, each with a CABLE CLIP C on the ring	{1}, cada uno con un CABLE CLIP C en el anillo
 {1}, cada um com a sua CABLE C	{1}, each with its own CABLE C	{1}, cada uno con su CABLE C
 no ar: um CABLE CLIP C une as duas pontas	in the air: one CABLE CLIP C joins the two ends	en el aire: un CABLE CLIP C une los dos extremos
+Espaço de novo volta	Space again turns it back	Espacio de nuevo la vuelve
+Placa virada: o lado liso passou para o outro lado (Espaço de novo volta).	Plate flipped: the smooth side is now on the other side (Space again turns it back).	Placa volteada: el lado liso pasó al otro lado (Espacio de nuevo la vuelve).
+{1} placas viradas: o lado liso passou para o outro lado (Espaço de novo volta).	{1} plates flipped: the smooth side is now on the other side (Space again turns them back).	{1} placas volteadas: el lado liso pasó al otro lado (Espacio de nuevo las vuelve).
+repetir a última peça; com uma placa selecionada, virar a placa (lado liso para o outro lado)	repeat the last piece; with a plate selected, flip the plate (smooth side to the other side)	repetir la última pieza; con una placa seleccionada, voltear la placa (lado liso al otro lado)

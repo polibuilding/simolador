@@ -153,6 +153,8 @@ export interface State {
   rotate: () => void;
   /** Espaço: arma de novo a última peça colocada */
   repeatLast: () => void;
+  /** vira as placas selecionadas: o lado liso passa para o outro lado (P7). Devolve se havia placa */
+  flipPlates: () => boolean;
   startMove: (viaDrag: boolean) => void;
   /** N / botão "Mover só o nó" */
   startMoveNode: (viaDrag: boolean) => void;

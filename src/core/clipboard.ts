@@ -12,7 +12,7 @@ import { validateConnector, validateMember, validateMovedModel, validatePlate, v
 export interface Clip {
   nodes: { key: string; kind: NodeKind; rel: Vec3; ring?: string; ball?: string }[];
   members: { code: string; a: string; b: string; stiff?: boolean; chain?: string }[];
-  plates: { code: string; corners: string[] }[];
+  plates: { code: string; corners: string[]; flip?: boolean }[];
   connectors: { code: string; node: string; dirs: Vec3[]; base?: boolean; side?: Vec3 }[];
   /** âncora na posição original (centro da planta arredondado, no nível mais baixo) */
   anchor: Vec3;
@@ -63,7 +63,7 @@ export function makeClip(model: Model, sels: Sel[]): Clip | null {
       const m = model.members[id];
       return { code: m.code, a: m.a, b: m.b, ...(m.stiff ? { stiff: true } : {}), ...(m.chain ? { chain: m.chain } : {}) };
     }),
-    plates: [...plateIds].map((id) => ({ code: model.plates[id].code, corners: model.plates[id].corners })),
+    plates: [...plateIds].map((id) => ({ code: model.plates[id].code, corners: model.plates[id].corners, ...(model.plates[id].flip ? { flip: true } : {}) })),
     connectors: [...connIds].map((id) => {
       const c = model.connectors[id];
       return { code: c.code, node: c.node, dirs: c.dirs, base: c.base, side: c.side };
@@ -142,7 +142,7 @@ export function pasteClip(cat: Catalog, inv: InventoryConfig, model: Model, clip
     const key = plateKey(corners);
     if (Object.values(m.plates).some((x) => plateKey(x.corners) === key)) continue;
     const pid = id("p");
-    m.plates[pid] = { id: pid, code: p.code, corners };
+    m.plates[pid] = { id: pid, code: p.code, corners, ...(p.flip ? { flip: true } : {}) };
     newPlates.push(pid);
   }
   for (const c of clip.connectors) {
