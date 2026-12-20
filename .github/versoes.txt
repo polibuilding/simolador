@@ -60,3 +60,4 @@ v2.0.0-beta.16 bca8b69 Placa criada para imprimir em 3D
 v2.0.0-beta.17 1e74ba2 Catálogo de peças, arquivo .kit e Estoque limpo
 v2.0.0-beta.18 cda6a4c Ângulo pela rigidez e peças criadas que ficam
 v2.0.0-beta.19 cf940ea RC criada para imprimir e placas que acham as esferas
+v2.0.0-beta.20 2b79ec1 Diagonais contam na estabilidade
