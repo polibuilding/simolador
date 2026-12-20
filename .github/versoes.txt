@@ -64,3 +64,4 @@ v2.0.0-beta.20 2b79ec1 Diagonais contam na estabilidade
 v2.0.0-beta.21 7541591 Base da simulação: a estrutura vista como barras e vínculos
 v2.0.0-beta.22 d5a7991 Simolar: estaticidade e o que falta travar
 v2.0.0-beta.23 942bb3b Cúpulas e geodésicas com cliques
+v2.0.0-beta.24 8de29b5 Por dentro: Simolar fora da tela, código dividido e lançamento automático
