@@ -72,12 +72,18 @@ export function Dock() {
         title="Triângulo: amarelo = triângulo, laranja = pirâmide ou treliça; Tab percorre os pontos (3)"
         icon={<i className="dock-dot tri" />}
       />
+      <Toggle
+        on={guides.dome}
+        onClick={() => st.setGuides({ ...guides, dome: !guides.dome })}
+        title="Cúpula: vértices de cúpula e geodésica sobre um anel de GC ou sobre as esferas já colocadas; Tab percorre os pontos (4)"
+        icon={<i className="dock-dot dome" />}
+      />
       <span className="sep" />
       <span className="lbl">Barras</span>
       {([
-        ["eixos", "Eixos", "Barras só nos eixos (Shift inclina uma barra) (4)"],
-        ["passo", `${step.toLocaleString("pt-BR")}°`, `Inclinadas em passos de ${step.toLocaleString("pt-BR")}° (5)`],
-        ["livre", "Livre", "Qualquer direção 3D, com encaixes em esferas, triângulos e alturas (6)"],
+        ["eixos", "Eixos", "Barras só nos eixos (Shift inclina uma barra) (5)"],
+        ["passo", `${step.toLocaleString("pt-BR")}°`, `Inclinadas em passos de ${step.toLocaleString("pt-BR")}° (6)`],
+        ["livre", "Livre", "Qualquer direção 3D, com encaixes em esferas, triângulos e alturas (7)"],
       ] as const).map(([v, label, title]) => (
         <button key={v} role="radio" aria-checked={barMode === v} className={`word${barMode === v ? " on" : ""}`} onClick={() => st.setBarMode(v)} title={`${title} · I alterna`}>
           {label}

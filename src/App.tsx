@@ -179,8 +179,8 @@ function useShortcuts() {
         e.preventDefault();
         const i = LINK_MODES.indexOf(st.linkMode);
         useApp.setState({ linkMode: LINK_MODES[(i + (e.shiftKey ? 2 : 1)) % 3] });
-      } else if (e.key === "Tab" && !mod && st.tool.kind === "place" && catalog.pieces[st.tool.code]?.type === "bar" && st.guides.yellow && st.triAnchor) {
-        // barras sobre uma esfera: Tab percorre os pontos amarelos e laranja dela (Shift+Tab volta)
+      } else if (e.key === "Tab" && !mod && st.tool.kind === "place" && catalog.pieces[st.tool.code]?.type === "bar" && (st.guides.yellow || st.guides.dome) && st.triAnchor) {
+        // barras sobre uma esfera: Tab percorre os pontos amarelos, laranja e roxos dela (Shift+Tab volta)
         e.preventDefault();
         useApp.setState({ snapCycle: st.snapCycle + (e.shiftKey ? -1 : 1) });
       } else if (e.key === "Tab" && !mod && (st.tool.kind === "place" || st.tool.kind === "paste")) {
@@ -199,9 +199,9 @@ function useShortcuts() {
       } else if (mod && k === "a") {
         e.preventDefault();
         st.selectAll();
-      } else if (!mod && !e.altKey && (k === "4" || k === "5" || k === "6")) {
-        // 4 / 5 / 6: direção das barras (eixos, passo, livre)
-        st.setBarMode(k === "4" ? "eixos" : k === "5" ? "passo" : "livre");
+      } else if (!mod && !e.altKey && (k === "5" || k === "6" || k === "7")) {
+        // 5 / 6 / 7: direção das barras (eixos, passo, livre); até a 2.0.0-beta.24 eram 4 / 5 / 6
+        st.setBarMode(k === "5" ? "eixos" : k === "6" ? "passo" : "livre");
       } else if (!mod && (k === "q" || k === "e")) {
         // Q / E: peça vizinha do mesmo grupo (B4 ⇄ B6 ⇄ B12…), só as que existem nos kits
         const groups = GROUPS.map((g) => g.codes.filter((c) => available(catalog, st.inventory, c) > 0));
@@ -216,6 +216,9 @@ function useShortcuts() {
       } else if (!mod && !e.altKey && k === "3") {
         st.setGuides({ ...st.guides, yellow: !st.guides.yellow });
         useApp.setState({ hint: `Pontos amarelos e laranja (triângulos) ${!st.guides.yellow ? "ligados" : "desligados"} (3).` });
+      } else if (!mod && !e.altKey && k === "4") {
+        st.setGuides({ ...st.guides, dome: !st.guides.dome });
+        useApp.setState({ hint: `Pontos roxos (cúpula) ${!st.guides.dome ? "ligados" : "desligados"} (4).` });
       } else if (!mod && k === "p") {
         st.setOrtho(!st.ortho);
       } else if (!mod && k === "b") {

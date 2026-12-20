@@ -347,9 +347,9 @@ Ainda não está guardado para usar sem internet (abra pelo site, com internet, 
 Dá para instalar como aplicativo (ícone próprio, janela própria).	It can be installed as an app (its own icon, its own window).	Se puede instalar como aplicación (ícono propio, ventana propia).
 Há uma versão nova pronta.	A new version is ready.	Hay una versión nueva lista.
 O histórico completo está no CHANGELOG do repositório.	The full history is in the repository's CHANGELOG.	El historial completo está en el CHANGELOG del repositorio.
-Barras só nos eixos (Shift inclina uma barra) (4)	Bars on the axes only (Shift tilts a bar) (4)	Barras solo en los ejes (Shift inclina una barra) (4)
-Inclinadas em passos de {1}° (5)	Tilted in {1}° steps (5)	Inclinadas en pasos de {1}° (5)
-Qualquer direção 3D, com encaixes em esferas, triângulos e alturas (6)	Any 3D direction, snapping to spheres, triangles and heights (6)	Cualquier dirección 3D, con encajes en esferas, triángulos y alturas (6)
+Barras só nos eixos (Shift inclina uma barra) (5)	Bars on the axes only (Shift tilts a bar) (5)	Barras solo en los ejes (Shift inclina una barra) (5)
+Inclinadas em passos de {1}° (6)	Tilted in {1}° steps (6)	Inclinadas en pasos de {1}° (6)
+Qualquer direção 3D, com encaixes em esferas, triângulos e alturas (7)	Any 3D direction, snapping to spheres, triangles and heights (7)	Cualquier dirección 3D, con encajes en esferas, triángulos y alturas (7)
 O siMOLAdor encontrou um erro	siMOLAdor ran into an error	siMOLAdor encontró un error
 A estrutura está salva no navegador.	The structure is saved in the browser.	La estructura está guardada en el navegador.
 Como há configurações suas valendo, o mais provável é que alguma delas não tenha funcionado.	Since you have your own settings on, most likely one of them did not work.	Como hay configuraciones tuyas activas, lo más probable es que alguna no haya funcionado.
@@ -898,5 +898,8 @@ depois destas, ainda 1 movimento livre	after these, 1 free motion remains	despu�
 depois destas, ainda {1} movimentos livres	after these, {1} free motions remain	después de estas, aún {1} movimientos libres
 Travada nos vínculos não quer dizer que não deforma: a deformação vem no Simolar 3.1.	Locked by its constraints does not mean it does not deform: deformation comes with Simolar 3.1.	Trabada por sus vínculos no quiere decir que no se deforme: la deformación llega con el Simolar 3.1.
 Simolar: estaticidade, movimentos livres e o que falta travar (a deformação vem depois)	Simolar: statics, free motions and what still needs bracing (deformation comes later)	Simolar: estaticidad, movimientos libres y lo que falta trabar (la deformación llega después)
-cúpula: {1}	dome: {1}	cúpula: {1}
+cúpula, {1}	dome, {1}	cúpula, {1}
 triângulos com {1} esferas vizinhas	triangles with {1} neighbor spheres	triángulos con {1} esferas vecinas
+Pontos roxos (cúpula) {1} (4).	Purple points (dome) {1} (4).	Puntos morados (cúpula) {1} (4).
+Cúpula: vértices de cúpula e geodésica sobre um anel de GC ou sobre as esferas já colocadas; Tab percorre os pontos (4)	Dome: dome and geodesic vertices over a ring of GCs or over the spheres already placed; Tab cycles the points (4)	Cúpula: vértices de cúpula y geodésica sobre un anillo de GC o sobre las esferas ya colocadas; Tab recorre los puntos (4)
+Roxo	Purple	Morado

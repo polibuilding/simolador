@@ -19,7 +19,7 @@ const GROUPS: { title: string; keys: [string, string][] }[] = [
       ["Clique · Clique", "com uma mola na mão: esfera e outra esfera ligam as duas (a segunda anda se precisar)"],
       ["Espaço", "repetir a última peça; com uma placa selecionada, virar a placa (lado liso para o outro lado)"],
       ["R", "girar / alternar a opção no ponto"],
-      ["4 · 5 · 6", "direção das barras: Eixos · passo · Livre (I alterna)"],
+      ["5 · 6 · 7", "direção das barras: Eixos · passo · Livre (I alterna)"],
       ["Shift (segurar)", "barra inclinada no modo Eixos"],
       ["Enter", "o mesmo que clicar, no lugar do cursor (colocar, ligar, deixar o nó; sem ferramenta, seleciona a peça sob o cursor)"],
       ["Esc", "parar / limpar a seleção / fechar o resumo"],
@@ -29,7 +29,7 @@ const GROUPS: { title: string; keys: [string, string][] }[] = [
   {
     title: "Encaixe",
     keys: [
-      ["1 · 2 · 3", "bolinhas do encaixe: grade (verde) · vão (azul) · triângulos (amarela e laranja)"],
+      ["1 · 2 · 3 · 4", "bolinhas do encaixe: grade (verde) · vão (azul) · triângulos (amarela e laranja) · cúpula (roxa)"],
       ["Tab", "mais opções: colocando uma peça, a próxima opção (como R); barra sobre uma esfera: pontos amarelos e laranja; GC: ponto sobreposto (Shift+Tab volta)"],
       ["Tab (ligando duas esferas)", "quem anda para a mola caber: só a segunda → as duas por igual → só a primeira"],
     ],

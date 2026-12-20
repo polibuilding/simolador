@@ -26,6 +26,10 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 A linha 2.x é desenvolvida na **BETA** (https://polibuilding.github.io/simolador/beta/), aberta pelo botão **BETA** no canto de baixo à direita. A versão oficial continua a 1.10.9 até a equipe decidir que a BETA vira a oficial.
 
+### 2.0.0-beta.25 — Pontos roxos de cúpula · 20/12/2026
+- **Pontos de cúpula em roxo**, com bolinha própria na barra de baixo (Encaixe) e a **tecla 4**. Para montar uma cúpula, a tecla 3 desliga os amarelos e laranja e ficam só os roxos: na geodésica 2V, 6 pontos em vez de 82. Com o roxo desligado, os pontos que também são triângulos comuns voltam a aparecer em amarelo ou laranja (regras B7 e G9).
+- **Teclas:** 1, 2, 3 e 4 ligam e desligam as quatro bolinhas do encaixe, na ordem da barra. **A direção das barras mudou de tecla:** Eixos, 15° e Livre agora são **5, 6 e 7** (antes 4, 5 e 6).
+
 ### 2.0.0-beta.24 — Por dentro: Simolar fora da tela, código dividido e lançamento automático · 20/12/2026
 Passo R6 da Fase R (dívida técnica), sem mudança no jeito de usar.
 - **Simolar fora da tela:** a estaticidade e "o que falta travar" rodam num Web Worker. Em estruturas grandes, a montagem continua respondendo enquanto a conta corre. A conta recebe uma cópia do modelo e das peças no momento do pedido (o que se muda depois não entra nela). Sem worker, ela roda na tela, como antes.

@@ -706,6 +706,7 @@ dl { margin: 0 0 16px; }
 .dock-dot.green { background: var(--ok); }
 .dock-dot.blue { background: #3d8bff; }
 .dock-dot.tri { background: linear-gradient(90deg, #ffc21a 50%, #ff7a1a 50%); }
+.dock-dot.dome { background: #9b5de5; }
 /* sem espaço (paleta e resumo abertos, tela estreita): só ícones; os textos encolhem deslizando */
 .dock button { gap: 0; transition: padding 0.26s var(--ease-slide, ease), background-color 0.15s; }
 .dock .txt { display: inline-block; max-width: 96px; margin-left: 6px; overflow: hidden; vertical-align: middle; transition: max-width 0.26s var(--ease-slide, ease), margin 0.26s var(--ease-slide, ease), opacity 0.2s ease; }

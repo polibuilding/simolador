@@ -58,6 +58,10 @@ export default async function () {
   const { browser, page, errors } = await openApp({ width: 1400, height: 900 });
   try {
     await load(page, file, { adjustable: true, camera: "iso" });
+    // só os pontos roxos da cúpula: a tecla 3 desliga os amarelos e laranja (B7, desde 2.0.0-beta.25)
+    await page.keyboard.press("3");
+    const g0 = await page.evaluate(() => window.__simolador.store.getState().guides);
+    assert(!g0.yellow && g0.dome, `3 desliga os amarelos e o roxo continua (${JSON.stringify(g0)})`);
     const hemiEdges = edges.filter(([a, b]) => hemi.includes(a) && hemi.includes(b) && !(eq.includes(a) && eq.includes(b)));
     const placed = new Set(eq);
     const todo = hemi.filter((i) => !placed.has(i)).sort((a, b) => P[a][1] - P[b][1]);
@@ -74,13 +78,23 @@ export default async function () {
       await page.mouse.move(t.x, t.y);
       await page.waitForTimeout(150);
       const hint = await page.evaluate(() => window.__simolador.store.getState().hint ?? "");
-      assert(/cúpula/.test(hint), `esfera ${v}: o rodapé fala da cúpula (veio "${hint}")`);
+      assert(/^Roxo: cúpula/.test(hint), `esfera ${v}: ponto roxo da cúpula (veio "${hint}")`);
       if (placed.size === 20) await page.screenshot({ path: `${OUT}/geodesica-ponto.png` });
       await page.mouse.click(t.x, t.y);
       await page.waitForTimeout(150);
       const ok = await page.evaluate((p) => Object.values(window.__simolador.store.getState().history.present.nodes).some((n) => Math.hypot(n.pos[0] - p[0], n.pos[1] - p[1], n.pos[2] - p[2]) < 0.06), P[v]);
       assert(ok, `esfera ${v} colocada no lugar da geodésica`);
       placed.add(v);
+    }
+    // a tecla 4 liga e desliga os roxos; Eixos, 15° e Livre passaram para 5, 6 e 7
+    await page.keyboard.press("4");
+    assert(!(await page.evaluate(() => window.__simolador.store.getState().guides.dome)), "4 desliga os pontos roxos");
+    await page.keyboard.press("4");
+    await page.keyboard.press("3");
+    for (const [k, mode] of [["7", "livre"], ["6", "passo"], ["5", "eixos"]]) {
+      await page.keyboard.press(k);
+      const bm = await page.evaluate(() => window.__simolador.store.getState().barMode);
+      assert(bm === mode, `tecla ${k}: barras ${mode} (veio ${bm})`);
     }
     const members = await page.evaluate(() => Object.values(window.__simolador.store.getState().history.present.members).map((m) => m.code));
     assert(members.length === hemiEdges.length, `todas as ${hemiEdges.length} barras da cúpula (${members.length})`);

@@ -124,7 +124,8 @@ export function triangleStep(ctx: Ctx, ev: PointerEvent, rect: DOMRect, model: M
     if (st.snapCycle) useApp.setState({ snapCycle: 0 });
   }
   if (anchor) {
-    const guides = Q.barGuidesFor(model, code, inv, anchor);
+    // amarelas e laranja (3) e roxas (4, cúpula): só as que estão ligadas na barra de baixo
+    const guides = Q.barGuidesFor(model, code, inv, anchor).filter((g) => (st.guides.dome && g.dome) || (st.guides.yellow && g.plain));
     let best: { g: BarGuide; d: number } | null = null;
     let tabInfo = "";
     if (cmd.triTab && guides.length) {
@@ -144,7 +145,7 @@ export function triangleStep(ctx: Ctx, ev: PointerEvent, rect: DOMRect, model: M
       for (const g of guides) {
         const d = dpx(g.pos);
         if (d >= Q.TRI_PX) continue;
-        const score = d - (g.dome ? 8 : 0) - 4 * (g.closes.length - 1);
+        const score = d - (g.dome && st.guides.dome ? 8 : 0) - 4 * (g.closes.length - 1);
         if (!best || score < best.d) best = { g, d: score };
       }
       if (best) tabInfo = ` Tab percorre os ${guides.length} pontos.`;
@@ -161,14 +162,15 @@ export function triangleStep(ctx: Ctx, ev: PointerEvent, rect: DOMRect, model: M
       for (const c of g.closes) count.set(c.code, (count.get(c.code) ?? 0) + 1);
       const closes = [...count].map(([c, n]) => (n > 1 ? `${n}× ${c}` : c)).join(" + ");
       const nTxt = g.closes.length > 1 ? `as ${g.closes.length} barras que fecham (${closes})` : `a ${closes} que fecha`;
+      const color = g.dome && st.guides.dome ? "Roxo" : g.closes.length > 1 ? "Laranja" : "Amarelo";
       if (useApp.getState().rotIndex % 2 === 0) {
         const { part, ids } = Q.newPart(model, g.model);
         st.setGhost(
           { kind: "group", model: g.model, ids, part, keep: true, check: { ok: true, errors: [], warnings: [] } },
-          `${g.closes.length > 1 ? "Laranja" : "Amarelo"}: ${g.text}. Clique: a ${code} e ${nTxt}. R: só a ${code}.${tabInfo}`,
+          `${color}: ${g.text}. Clique: a ${code} e ${nTxt}. R: só a ${code}.${tabInfo}`,
         );
       } else {
-        st.setGhost({ kind: "cand", cand: g.bar }, `${g.closes.length > 1 ? "Laranja" : "Amarelo"}: só a ${code} até ${fmt(g.pos)} (${g.text}). R: com ${nTxt.replace(/ que fecham?/, "")}.${tabInfo}`);
+        st.setGhost({ kind: "cand", cand: g.bar }, `${color}: só a ${code} até ${fmt(g.pos)} (${g.text}). R: com ${nTxt.replace(/ que fecham?/, "")}.${tabInfo}`);
       }
       return true;
     }
