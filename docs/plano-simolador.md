@@ -287,7 +287,7 @@ Objetivo: o siMOLAdor pode ser **baixado no site da equipe** e usado sem interne
 
 O número aparece no rodapé, depois das logos; o histórico fica em `CHANGELOG.md` e cada versão tem uma etiqueta no Git (`v1.0.0`, `v1.8.2`…).
 
-- **1.x — geométrica** (atual: oficial 1.10.9; BETA 2.0.0-beta.19): montar com as peças e regras reais do kit e gerar as pranchas.
+- **1.x — geométrica** (atual: oficial 1.10.9; BETA 2.0.0-beta.19; próxima fase: §15, Fase R): montar com as peças e regras reais do kit e gerar as pranchas.
 - **2.x — arquitetônica**: flexibilidade, ajustabilidade e criação de peças próprias para representar e simular estruturas que fogem das limitações das peças atuais do kit. O instrumento é o **Kit X** (barra, placa e RC de qualquer ângulo, catálogo próprio e arquivo `.kit`, §11).
 - **3.x — de engenharia**: deformação, estaticidade e estabilidade.
 
@@ -699,3 +699,18 @@ Kit 4 (amarelo, 2024, Kickstarter): **144 peças + chave Allen**, para **arcos e
 - **Botão provisório "BETA"** no canto de baixo à direita: leva da oficial para a BETA; na BETA, "ir para a oficial". A estrutura aberta vai junto (o navegador é o mesmo). Cada versão guarda a sua cópia para funcionar sem internet, e uma não apaga a da outra.
 - **Quando a BETA vira a oficial** (a equipe avisa): a `main` ganha o número sem "-beta" (ex.: 2.0.0), o commit vai para `.github/oficial.txt` e o push publica. A BETA continua na `main` com a próxima linha.
 - **Cuidado**: as duas dividem o navegador (estrutura aberta, recentes, configurações). Um arquivo com peças da 2.x aberto na 1.10.9 perde o que ela não conhece: as LC viram C e as RC ajustáveis somem. Desde a 2.0.0-beta.7 (A12) a BETA guarda uma cópia própria delas e as devolve ao voltar.
+
+## 15. Fase R: deixar redondo antes da física (revisão de 20/12/2026)
+
+Revisão completa em `docs/revisao-geral.md`. Os vínculos geométricos já valem para qualquer tamanho e ângulo de peça (barras criadas, RC de qualquer ângulo, placa de N lados, LC). O que falta para o ecossistema ficar redondo é a estabilidade contar os **tirantes** e haver uma **camada estrutural única** que a física herde. A física (3.1 em diante) entra depois disto.
+
+| Passo | O que é | Critério de pronto |
+|---|---|---|
+| **R1** | Tirantes, diagonais e cabos na estabilidade, como **vínculo de um lado só** (não esticam): movimentos possíveis = molas sem mudar de comprimento e nenhum tirante esticando (programação linear/cone). Mostrar "estável só para um lado" | V4 = mecanismo; V5 = rígido para o lado em que a diagonal traciona; X de tirantes = rígido nos dois; Estrutura 01 reavaliada com as 12 diagonais (hoje 3 GL com ou sem) |
+| **R2** | **Camada estrutural** `src/core/struct/` (§10.7): topologia e grade espacial em cache; elementos (mola, tirante) e condições (RC, CC, placa, GC); matriz B. O `mechanism.ts` passa a ser montado dela | todos os testes de mecanismo, etapas e ângulo (E2d, E2f, E20) passam iguais |
+| **R3** | **Estaticidade (3.0)**: hipostática / isostática / hiperestática (grau r = vínculos − posto, com os tirantes); calculada só quando pedida; o modo de mecanismo animado na cena e "o que falta travar" (onde uma diagonal ou RC resolveria) | tripé isostático; tripé + 4ª mola hiperestático 1; pórtico de esferas hipostático 3; com diagonal, 2 + 1 lado |
+| **R4** | **Geometria universal**: encaixe por distâncias (a grade espacial do `congruentPlacements`) para barras e tirantes entre esferas que já existem; consolidar barras fora dos planos ortogonais (E19, fase 4) | geodésica 2V de barras criadas montada só com cliques |
+| **R5** | **Dados** com o kit em mãos: T0 (massas do Kit 3, cabo em g/m), T2 (força dos ímãs), T3 (balanço com peso próprio), T4 (RC90) | valores na planilha com status "medido" |
+| **R6** | **Dívida técnica**: catálogo da sessão imutável na store (sem `colorRev`); cálculos pesados num Web Worker; dividir `Scene.tsx`, `edit.ts`, `PropertiesPanel.tsx`, `rules.ts`, `store.ts`; `npm run lancar`; testes de ida e volta do `.mola` entre 1.10.9 e 2.x | sem mudança de comportamento; testes iguais |
+
+Ordem sugerida: R1 → R2 → R3 (a mesma matemática, em sequência), R4 em paralelo com R5 (a equipe mede enquanto o programa avança), R6 aos poucos, junto de cada passo.
