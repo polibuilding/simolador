@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { catalog } from "../core/catalog";
 import { pieceLocations } from "../core/userPieces";
 import { tr } from "./i18n";
-import { exportPlateStl, isCreatedPlate } from "./PrintPlate";
+import { exportPlateStl, printable } from "./PrintPlate";
 import { useApp } from "./store";
 
 const Svg = ({ children }: { children: React.ReactNode }) => (
@@ -37,6 +37,7 @@ function deletePiece(code: string) {
 }
 
 export function PieceActions({ code }: { code: string }) {
+  useApp((s) => s.colorRev); // peça mudou (cor, catálogo): refaz a conferência do ímã
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [busy, setBusy] = useState(false);
   useLayoutEffect(() => {
@@ -59,14 +60,18 @@ export function PieceActions({ code }: { code: string }) {
   const p = catalog.pieces[code];
   if (!pos || p?.origin !== "user") return null;
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
-  const stl = isCreatedPlate(code);
+  // placa e RC criadas se imprimem; se o ímã não cabe, o ícone fica apagado e diz por quê (o clique repete no rodapé)
+  const print = printable(code);
+  const stl = !!print;
   return createPortal(
     <div className="piece-acts" style={{ left: pos.x, top: pos.y }} onPointerDown={stop}>
       {stl && (
         <button
           data-act="stl"
+          className={print?.error ? "off" : undefined}
           disabled={busy}
           onClick={async () => {
+            if (print?.error) return useApp.setState({ hint: print.error });
             setBusy(true);
             try {
               await exportPlateStl(code);
@@ -77,7 +82,7 @@ export function PieceActions({ code }: { code: string }) {
               setBusy(false);
             }
           }}
-          title={`Imprimir em 3D: baixa a ${code} em STL, com os furos dos ímãs nos cantos chanfrados`}
+          title={print?.error ?? `Imprimir em 3D: baixa a ${code} em STL, com ${p.type === "connector" ? "o furo do ímã no chanfro da esfera" : "os furos dos ímãs nos cantos chanfrados"}`}
           aria-label={`Imprimir a ${code} em 3D (STL)`}
         >
           <PrintIcon />

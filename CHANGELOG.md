@@ -26,6 +26,12 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 A linha 2.x é desenvolvida na **BETA** (https://polibuilding.github.io/simolador/beta/), aberta pelo botão **BETA** no canto de baixo à direita. A versão oficial continua a 1.10.9 até a equipe decidir que a BETA vira a oficial.
 
+### 2.0.0-beta.19 — RC criada para imprimir e placas que acham as esferas · 20/12/2026
+- **Imprimir a RC criada:** a RC criada também tem o ícone de imprimir em 3D. Ela sai lisa, com a espessura da RC90, deitada na mesa, com um furo para o ímã no chanfro que encosta na esfera.
+- **Quando o ímã não cabe:** numa RC de ângulo fechado (ou numa placa com um canto muito fechado), o chanfro fica estreito demais para o ímã. Aí a peça não dá para fazer: o ícone fica apagado e o rodapé diz quanto mede o chanfro, quanto o furo precisa e sugere um ímã menor.
+- **Placas criadas acham onde encaixar:** uma placa criada (um triângulo, por exemplo) mostra os pontos verdes em qualquer conjunto de esferas com o mesmo formato, com ou sem molas em volta, girado ou espelhado, desde que nada atravesse o plano dela. A busca é rápida mesmo em estruturas grandes.
+- **Correção:** a RC criada que voltava de um arquivo (.mola ou .kit) ou do catálogo perdia o ângulo e não encaixava em canto nenhum.
+
 ### 2.0.0-beta.18 — Ângulo pela rigidez e peças criadas que ficam · 20/12/2026
 - **Ângulo entre duas peças:** selecione duas molas com uma esfera em comum, ou uma GC e a mola presa nela, e mude o ângulo no painel lateral. Quando as ligações deixam, a estrutura se acomoda: no pórtico de esferas, por exemplo, ele balança para o pilar e a viga ficarem no ângulo pedido. Quando uma RC, uma CC ou uma placa trava, o rodapé diz o que trava.
 - **Peças criadas ficam na paleta:** uma barra, tirante, placa ou RC criada não some mais quando você apaga todas da montagem. Ela fica na paleta (e no seu .kit) até você apagá-la pela **lixeira**, que aparece ao lado da paleta, junto do ícone de imprimir.

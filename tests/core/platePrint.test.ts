@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { catalog, type Catalog } from "../../src/core/catalog";
 import { polyPlatePiece } from "../../src/core/adjustPlate";
 import { registerUserPieces } from "../../src/core/userPieces";
-import { platePrintGeometry, plateStl } from "../../src/render/platePrint";
+import { pieceStl, platePrintGeometry, plateStl } from "../../src/render/platePrint";
+import { platePrintCheck, printCheck, rcPrintShape } from "../../src/core/printShape";
+import { rcPiece } from "../../src/core/adjustRc";
 import type { Vec3 } from "../../src/core/model";
 
 function created(ps: Vec3[]) {
@@ -43,5 +45,41 @@ describe("placa criada para impressão 3D (P8)", () => {
     const n = new DataView(data).getUint32(80, true);
     expect(n).toBeGreaterThan(50);
     expect(data.byteLength).toBe(84 + 50 * n);
+  });
+});
+
+describe("RC criada para imprimir e ímã que não cabe (2.0.0-beta.19, P8)", () => {
+  const withRc = (deg: number) => {
+    const cat: Catalog = { ...catalog, settings: { ...catalog.settings }, pieces: { ...catalog.pieces }, kits: { ...catalog.kits } };
+    const p = rcPiece(cat, deg);
+    registerUserPieces(cat, [p]);
+    return { cat, code: p.code };
+  };
+  it("RC120: lisa, com a espessura da RC90 e um furo no chanfro", async () => {
+    const { cat, code } = withRc(120);
+    const r = rcPrintShape(cat, code);
+    expect(r.error).toBeUndefined();
+    const { data, print } = await pieceStl(cat, code);
+    expect(print.size[2]).toBeCloseTo(cat.settings.rc90_espessura_mm, 3);
+    // volume = área × espessura − o furo
+    const o = r.shape!.outline;
+    const area = Math.abs(o.reduce((s, a, i) => { const b = o[(i + 1) % o.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2;
+    const hole = Math.PI * 1.5 * 1.5 * 2;
+    expect(print.volume).toBeGreaterThan(area * print.size[2] - hole * 1.2);
+    expect(print.volume).toBeLessThan(area * print.size[2] - hole * 0.8);
+    expect(new DataView(data).getUint32(80, true)).toBeGreaterThan(20);
+  });
+  it("ângulo fechado: o ímã não cabe no chanfro e a peça não dá para fazer (diz por quê)", () => {
+    const { cat, code } = withRc(70);
+    expect(rcPrintShape(cat, code).error).toMatch(/face que encosta na esfera tem .* mm/);
+    (cat.settings as Record<string, number>).ima_impressao_diametro_mm = 2;
+    expect(rcPrintShape(cat, code).error).toBeUndefined(); // com um ímã menor, cabe
+    expect(printCheck(cat, code)).toEqual({ error: undefined });
+  });
+  it("placa com canto muito fechado: o chanfro não cabe o ímã", async () => {
+    const { cat, code } = created([[0, 0, 0], [12, 0, 0], [6, 0, 1.6]]); // cantos de ≈ 15°
+    expect(platePrintCheck(cat, code).error).toMatch(/chanfro mais estreito/);
+    await expect(platePrintGeometry(cat, code)).rejects.toThrow(/não dá para imprimir/);
+    expect(printCheck(catalog, "B6")).toBeNull();
   });
 });

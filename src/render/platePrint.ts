@@ -8,6 +8,7 @@ import wasmUrl from "manifold-3d/manifold.wasm?url";
 import type { Manifold as Solid, ManifoldToplevel } from "manifold-3d";
 import type { Catalog } from "../core/catalog";
 import { plateShape, type P2 } from "../core/plateShape";
+import { platePrintCheck, rcPrintShape } from "../core/printShape";
 
 /** sobreposição entre as partes, para a união não depender de faces encostadas */
 const LAP = 0.3;
@@ -46,6 +47,9 @@ export interface PlatePrint {
 export async function platePrintGeometry(cat: Catalog, code: string): Promise<PlatePrint> {
   const piece = cat.pieces[code];
   if (!piece?.outline) throw new Error(`${code} não é uma placa criada`);
+  // o ímã precisa caber no chanfro mais estreito e na espessura; senão a peça não dá para fazer
+  const check = platePrintCheck(cat, code);
+  if (check.error) throw new Error(check.error);
   const { Manifold } = await manifold();
   const s = cat.settings as unknown as Record<string, number>;
   const M = s.modulo_mm;
@@ -101,9 +105,6 @@ export async function platePrintGeometry(cat: Catalog, code: string): Promise<Pl
       tri[3 * k + 1] = mesh.vertProperties[v + 1];
       tri[3 * k + 2] = mesh.vertProperties[v + 2];
     }
-    const chamfer = Math.hypot(sh.outline[1][0] - sh.outline[0][0], sh.outline[1][1] - sh.outline[0][1]);
-    if (d > t - 0.8) warnings.push(`o furo do ímã (Ø ${d} mm) quase atravessa a espessura da placa (${t} mm)`);
-    if (d > chamfer - 0.8) warnings.push(`o furo do ímã (Ø ${d} mm) é quase da largura do chanfro (${chamfer.toFixed(1)} mm)`);
     const b2 = solid.boundingBox();
     return {
       triangles: tri,
@@ -140,8 +141,49 @@ export function stlBinary(tri: Float32Array, name = "siMOLAdor"): ArrayBuffer {
   return buf;
 }
 
+/**
+ * RC criada para imprimir (2.0.0-beta.19, P8): a forma de `rcPrintShape` (lisa, espessura da RC90), deitada na mesa,
+ * com o furo do ímã saindo do chanfro que encosta na esfera, no meio da espessura.
+ */
+export async function rcPrintGeometry(cat: Catalog, code: string): Promise<PlatePrint> {
+  const r = rcPrintShape(cat, code);
+  if (r.error || !r.shape) throw new Error(r.error ?? `Não deu para fazer a ${code}.`);
+  const { outline, t, hole } = r.shape;
+  const { Manifold } = await manifold();
+  const made: Solid[] = [];
+  const keep = (m: Solid) => (made.push(m), m);
+  try {
+    const body = keep(Manifold.extrude([ccw(outline)], t));
+    const out = 0.6; // o furo começa um pouco fora da face, para cortar limpo
+    const cyl = keep(Manifold.cylinder(hole.h + out, hole.d / 2, hole.d / 2, SEGS, true));
+    const ang = (Math.atan2(hole.dir[1], hole.dir[0]) * 180) / Math.PI;
+    const c: P2 = [hole.at[0] + (hole.dir[0] * (hole.h - out)) / 2, hole.at[1] + (hole.dir[1] * (hole.h - out)) / 2];
+    const drill = keep(keep(cyl.rotate([0, 90, ang])).translate(c[0], c[1], t / 2));
+    let solid = keep(body.subtract(drill));
+    const bb = solid.boundingBox();
+    solid = keep(solid.translate(-(bb.min[0] + bb.max[0]) / 2, -(bb.min[1] + bb.max[1]) / 2, -bb.min[2]));
+    const mesh = solid.getMesh();
+    const tri = new Float32Array(mesh.triVerts.length * 3);
+    for (let k = 0; k < mesh.triVerts.length; k++) {
+      const v = mesh.triVerts[k] * mesh.numProp;
+      tri[3 * k] = mesh.vertProperties[v];
+      tri[3 * k + 1] = mesh.vertProperties[v + 1];
+      tri[3 * k + 2] = mesh.vertProperties[v + 2];
+    }
+    const b2 = solid.boundingBox();
+    return { triangles: tri, size: [b2.max[0] - b2.min[0], b2.max[1] - b2.min[1], b2.max[2] - b2.min[2]], volume: solid.volume(), warnings: [], magnet: { d: hole.d, h: hole.h } };
+  } finally {
+    for (const m of made) m.delete();
+  }
+}
+
+/** STL binário de uma peça criada que se imprime (placa ou RC), em mm. */
+export async function pieceStl(cat: Catalog, code: string): Promise<{ data: ArrayBuffer; print: PlatePrint }> {
+  const print = cat.pieces[code]?.type === "connector" ? await rcPrintGeometry(cat, code) : await platePrintGeometry(cat, code);
+  return { data: stlBinary(print.triangles, code), print };
+}
+
 /** STL binário da placa criada (mm). */
 export async function plateStl(cat: Catalog, code: string): Promise<{ data: ArrayBuffer; print: PlatePrint }> {
-  const print = await platePrintGeometry(cat, code);
-  return { data: stlBinary(print.triangles, code), print };
+  return pieceStl(cat, code);
 }

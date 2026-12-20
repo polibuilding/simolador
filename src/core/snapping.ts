@@ -1,8 +1,8 @@
 // Posições candidatas (encaixe) para cada tipo de peça, já validadas.
 import type { Catalog } from "./catalog";
-import { plateFaces, sameShape } from "./adjustPlate";
+import { congruentPlacements } from "./adjustPlate";
 import { rcSpots } from "./adjustRc";
-import { polyNormal, polyTo2D } from "./geom";
+import { polyNormal } from "./geom";
 import type { InventoryConfig } from "./inventory";
 import { boardAt, boardSize, frameRadAt, fromBoardLocal, nearestBoard, toBoardLocal } from "./boards";
 import {
@@ -331,16 +331,38 @@ export function allCandidates(cat: Catalog, inv: InventoryConfig, model: Model, 
   return ids.flatMap((id) => memberCandidates(cat, inv, model, code, id, opts));
 }
 
-/** Placa criada (P5, P5-2…): os vãos fechados de molas com o mesmo formato dela (girado, espelhado, em qualquer plano). */
+/**
+ * Placa criada (P5, P5-2…): todo conjunto de esferas com o mesmo formato dela (girado, espelhado, em qualquer plano),
+ * com ou sem molas em volta (2.0.0-beta.19). As que têm obstrução no plano ficam com o motivo (`validatePolyPlate`).
+ */
 function userPlateCandidates(cat: Catalog, model: Model, code: string): Candidate[] {
   const outline = cat.pieces[code]?.outline;
   if (!outline) return [];
-  return plateFaces(cat, model)
-    .filter((ids) => ids.length === outline.length && sameShape(outline, polyTo2D(ids.map((id) => model.nodes[id].pos)).pts))
-    .map((ids) => {
-      const corners = ids.map((id) => model.nodes[id].pos);
-      return { kind: "plate" as const, code, geom: { corners, normal: polyNormal(corners) }, check: validatePolyPlate(cat, model, ids) };
-    });
+  const places = congruentPlacements(cat, model, outline);
+  if (!places.length) return [];
+  // a conferência de cada lugar olha só as peças perto dele (caixa envolvente + 1 M), não a estrutura inteira
+  type Box = [number, number, number, number, number, number];
+  const boxOf = (ps: Vec3[]): Box => {
+    const b: Box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+    for (const p of ps) for (let k = 0; k < 3; k++) (b[k] = Math.min(b[k], p[k])), (b[k + 3] = Math.max(b[k + 3], p[k]));
+    return b;
+  };
+  const meets = (a: Box, b: Box) => a[0] <= b[3] && b[0] <= a[3] && a[1] <= b[4] && b[1] <= a[4] && a[2] <= b[5] && b[2] <= a[5];
+  const P = (id: string) => model.nodes[id].pos;
+  const members = Object.values(model.members).map((m) => ({ m, b: boxOf([P(m.a), P(m.b)]) }));
+  const plates = Object.values(model.plates).map((p) => ({ p, b: boxOf(p.corners.map(P)) }));
+  return places.map((ids) => {
+    const corners = ids.map(P);
+    const bb = boxOf(corners);
+    const big: Box = [bb[0] - 1, bb[1] - 1, bb[2] - 1, bb[3] + 1, bb[4] + 1, bb[5] + 1];
+    const local: Model = { ...model, nodes: {}, members: {}, plates: {}, connectors: {} };
+    const keepNode = (id: string) => (local.nodes[id] = model.nodes[id]);
+    for (const n of Object.values(model.nodes)) if (meets(boxOf([n.pos]), big)) keepNode(n.id);
+    for (const { m, b } of members) if (meets(b, big)) ((local.members[m.id] = m), keepNode(m.a), keepNode(m.b));
+    for (const { p, b } of plates) if (meets(b, big)) ((local.plates[p.id] = p), p.corners.forEach(keepNode));
+    for (const c of Object.values(model.connectors)) if (local.nodes[c.node]) local.connectors[c.id] = c;
+    return { kind: "plate" as const, code, geom: { corners, normal: polyNormal(corners) }, check: validatePolyPlate(cat, local, ids) };
+  });
 }
 
 /**

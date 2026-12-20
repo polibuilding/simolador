@@ -128,9 +128,9 @@ describe("peças criadas encontram onde encaixar (2.0.0-beta.9)", () => {
     for (const p of pts) m = { ...m, nextId: m.nextId + 1, nodes: { ...m.nodes, [`w${m.nextId}`]: { id: `w${m.nextId}`, kind: "sphere", pos: p } } };
     const ids = pts.map((p) => findNodeAt(m, p)!.id);
     for (let i = 0; i < 5; i++) m = addMember(m, "B6", ids[i], pts[(i + 1) % 5]).model;
-    const c = allCandidates(cat, { kits: {}, unlimited: true }, m, "P5");
+    // o pentágono que já tem a placa também é achado, mas não vale (P4)
+    const c = allCandidates(cat, { kits: {}, unlimited: true }, m, "P5").filter((x) => x.check.ok);
     expect(c).toHaveLength(1);
-    expect(c[0].check.ok).toBe(true);
   });
 
   it("RC120 criada: os cantos de 120° aparecem, os de 90° não", () => {

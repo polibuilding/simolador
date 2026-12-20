@@ -4,7 +4,7 @@
 import { type Catalog, type PieceDef } from "./catalog";
 import { isRectangle, polyTo2D } from "./geom";
 import { remaining, type InventoryConfig } from "./inventory";
-import { addPlate, type Model, type Vec3 } from "./model";
+import { add, addPlate, dot, len, norm, scale, sub, type Model, type Vec3 } from "./model";
 import { validatePolyPlate, type Check } from "./rules";
 import { KIT_X_COLOR, plateCode } from "./userPieces";
 import { ADJ_PLATE, ensureAdjustable } from "./adjustable";
@@ -177,4 +177,73 @@ export function plateFaces(cat: Catalog, model: Model, max = 12): string[][] {
     }
   }
   return out;
+}
+
+/**
+ * Onde uma placa de contorno `outline` (módulos, 2D) cabe: conjuntos de esferas (ou GCs) que formam exatamente esse
+ * polígono, girado ou espelhado, em qualquer plano, com ou sem molas em volta (2.0.0-beta.19, P6). Devolve os nós de
+ * cada lugar, na ordem do contorno, sem repetir o mesmo conjunto de esferas.
+ *
+ * Sem testar todas as combinações: as esferas vão para uma grade espacial; para cada par na distância do 1º lado,
+ * procura perto da 2ª a esfera do 3º canto (as duas distâncias certas); os três cantos fixam o plano e o resto do
+ * polígono, e cada canto que falta é só uma consulta à grade. O custo cresce com os pares no comprimento do 1º lado,
+ * não com o número de lados nem com o tamanho da placa.
+ */
+export function congruentPlacements(cat: Catalog, model: Model, outline: P2[]): string[][] {
+  const n = outline.length;
+  if (n < 3) return [];
+  const tol = cat.settings.tolerancia_encaixe_mm / cat.settings.modulo_mm;
+  const nodes = Object.values(model.nodes).filter((x) => x.kind === "sphere" || x.kind === "support");
+  const d2 = (a: P2, b: P2) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const s01 = d2(outline[0], outline[1]);
+  const s12 = d2(outline[1], outline[2]);
+  const s02 = d2(outline[0], outline[2]);
+  const cell = Math.max(s01, s12, 1);
+  const key = (p: Vec3) => `${Math.floor(p[0] / cell)},${Math.floor(p[1] / cell)},${Math.floor(p[2] / cell)}`;
+  const grid = new Map<string, typeof nodes>();
+  for (const x of nodes) (grid.get(key(x.pos)) ?? grid.set(key(x.pos), []).get(key(x.pos))!).push(x);
+  /** esferas a até `r` (≤ uma célula) de `p` */
+  const near = (p: Vec3) => {
+    const [cx, cy, cz] = [0, 1, 2].map((k) => Math.floor(p[k] / cell));
+    const out: typeof nodes = [];
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) out.push(...(grid.get(`${cx + i},${cy + j},${cz + k}`) ?? []));
+    return out;
+  };
+  const dist = (a: Vec3, b: Vec3) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  const at = (p: Vec3) => near(p).find((x) => dist(x.pos, p) <= tol);
+  // o contorno no referencial do 1º lado: cada canto como (ao longo do lado, de lado)
+  const f1: P2 = [(outline[1][0] - outline[0][0]) / s01, (outline[1][1] - outline[0][1]) / s01];
+  const local = outline.map((v): P2 => {
+    const q: P2 = [v[0] - outline[0][0], v[1] - outline[0][1]];
+    return [q[0] * f1[0] + q[1] * f1[1], -q[0] * f1[1] + q[1] * f1[0]];
+  });
+  if (Math.abs(local[2][1]) < 1e-9) return []; // três primeiros cantos numa reta: não acontece numa placa convexa
+  const sign = Math.sign(local[2][1]);
+  const seen = new Set<string>();
+  const found: string[][] = [];
+  for (const A of nodes) {
+    for (const B of near(A.pos)) {
+      if (B === A || Math.abs(dist(A.pos, B.pos) - s01) > tol) continue;
+      for (const C of near(B.pos)) {
+        if (C === A || C === B || Math.abs(dist(B.pos, C.pos) - s12) > tol || Math.abs(dist(A.pos, C.pos) - s02) > tol) continue;
+        const e1 = norm(sub(B.pos, A.pos));
+        const ac = sub(C.pos, A.pos);
+        const perp = sub(ac, scale(e1, dot(ac, e1)));
+        if (len(perp) < 1e-6) continue;
+        const e2 = scale(norm(perp), sign); // o 3º canto do lado certo (assim também vale espelhada)
+        const ids: string[] = [A.id, B.id, C.id];
+        for (let m = 3; m < n && ids.length === m; m++) {
+          const p = add(A.pos, add(scale(e1, local[m][0]), scale(e2, local[m][1])));
+          const hit = at(p);
+          if (hit && !ids.includes(hit.id)) ids.push(hit.id);
+        }
+        if (ids.length !== n) continue;
+        const k = [...ids].sort().join("|");
+        if (seen.has(k)) continue;
+        seen.add(k);
+        found.push(ids);
+      }
+    }
+  }
+  return found;
 }

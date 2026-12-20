@@ -202,6 +202,7 @@ button { font: inherit; color: inherit; }
 }
 .piece-acts button:hover:not(:disabled) { color: var(--ink); background: var(--hover); }
 .piece-acts button:disabled { opacity: 0.5; cursor: progress; }
+.piece-acts button.off { opacity: 0.4; }
 .piece-acts button.trash { color: var(--bad); }
 .piece-acts button.trash:hover { background: var(--c-fdf0f0); color: var(--bad); }
 .kit-dots { display: flex; gap: 4px; }

@@ -94,7 +94,7 @@ export function cleanUserPiece(raw: unknown): PieceDef | string {
   if (spanM === undefined) return `${p.code}: medidas inválidas`;
   const geometry: PieceDef["geometry"] = {};
   for (const [k, v] of Object.entries(p.geometry ?? {})) {
-    if (!/^[a-z_][a-z0-9_]{0,40}$/.test(k)) continue;
+    if (!/^[A-Za-z_][A-Za-z0-9_]{0,40}$/.test(k)) continue; // nomes como angleDeg (RC criada) também
     if (v === null || typeof v === "boolean" || num(v)) geometry[k] = v as number | boolean | null;
   }
   let outline: [number, number][] | undefined;

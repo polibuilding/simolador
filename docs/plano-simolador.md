@@ -287,7 +287,7 @@ Objetivo: o siMOLAdor pode ser **baixado no site da equipe** e usado sem interne
 
 O número aparece no rodapé, depois das logos; o histórico fica em `CHANGELOG.md` e cada versão tem uma etiqueta no Git (`v1.0.0`, `v1.8.2`…).
 
-- **1.x — geométrica** (atual: oficial 1.10.9; BETA 2.0.0-beta.18): montar com as peças e regras reais do kit e gerar as pranchas.
+- **1.x — geométrica** (atual: oficial 1.10.9; BETA 2.0.0-beta.19): montar com as peças e regras reais do kit e gerar as pranchas.
 - **2.x — arquitetônica**: flexibilidade, ajustabilidade e criação de peças próprias para representar e simular estruturas que fogem das limitações das peças atuais do kit. O instrumento é o **Kit X** (barra, placa e RC de qualquer ângulo, catálogo próprio e arquivo `.kit`, §11).
 - **3.x — de engenharia**: deformação, estaticidade e estabilidade.
 
@@ -587,7 +587,8 @@ Outro produto da Mola vendido à parte (embalagem, foto da equipe): **esferas de
 | Placa criada para imprimir em 3D | ✅ 2.0.0-beta.16 (regra P8): STL com furos dos ímãs nos chanfros; superímã nas Configurações. Falta a verificação com a peça impressa (§11.11) |
 | `.kit`, salvar no catálogo, × apagar, bolinhas pretas | ✅ 2.0.0-beta.17 (regra A13): ícones flutuantes ao lado da paleta (imprimir em 3D e guardar), × ao passar o mouse, X5 com bolinhas pretas, grupo `.kit` na barra de cima |
 | Peças criadas ficam na paleta; ângulo pela rigidez | ✅ 2.0.0-beta.18 (A13, E20): toda peça criada fica na paleta (e no `.kit`) até a lixeira flutuante; ângulo entre duas molas ou GC + mola pelo modelo cinemático; bolinhas dos kits só com limite; grupo Outros |
-| Próximos | STL da RC criada; desenho técnico das peças criadas (folha de detalhamento); ideias do §11.9 |
+| RC criada para imprimir; ímã que não cabe; placa em esferas soltas | ✅ 2.0.0-beta.19 (P8, P6): STL da RC (lisa, espessura da RC90, furo no chanfro); placa e RC sem lugar para o ímã não saem (o rodapé diz a medida); placa criada acha qualquer conjunto de esferas com o mesmo formato (busca por pares na grade espacial, conferência só com as peças perto) |
+| Próximos | desenho técnico das peças criadas (folha de detalhamento); ideias do §11.9 |
 | Placa côncava | não entra por enquanto (equipe 13/12) |
 | Peças criadas encontram onde encaixar | ✅ 2.0.0-beta.9: P5 nos vãos com o mesmo formato; RC72.5 nos cantos com o mesmo ângulo. ✅ 2.0.0-beta.10: com bolinhas verdes como as da PX/RCX (a RC no canto) |
 | Cor das peças criadas | ✅ 2.0.0-beta.10 (regra S5): pretas de saída; mini-paleta R, G, B com cores recentes ao escolher a peça na paleta; vai no `.mola`; pranchas em cinza. ✅ 2.0.0-beta.11: roda de cores, conta-gotas e cor pelo painel da peça selecionada. ✅ 2.0.0-beta.12: a cor fica só no painel lateral (saiu da paleta) |
