@@ -28,7 +28,7 @@ export function mergeUserPieces(cat: Catalog, pieces: PieceDef[]): MergeResult {
         out.codes.push(twin.code);
         continue;
       }
-      const code = cat.pieces[p.code] ? plateCode(cat, p.outline.length) : p.code;
+      const code = cat.pieces[p.code] ? plateCode(cat, p.outline) : p.code;
       const r = registerUserPieces(cat, [{ ...p, code }]);
       if (r.refused.length) out.refused.push(...r.refused);
       else {

@@ -777,7 +777,11 @@ function enterScope(set: SetFn, get: () => State, ref: MoveRef, level: number, v
   const head = `${lead}${n > 1 ? `Etapa ${level + 1} de ${n}: ${sc.label}${sc.frozen ? " (a forma das etapas anteriores fica travada)" : ""}. ` : ""}`;
   const tail = n > 1 ? " Espaço amplia, Shift+Espaço volta; Esc cancela." : " Esc cancela.";
   if (sc.kind === "local") {
-    set({ tool: { kind: "moveNode", nodeId: ref.id, viaDrag }, ghost: null, hint: `${head}Leve a esfera pelo caminho: azul pode, vermelho não. Tab percorre as referências.${tail}` });
+    // sem lugar para ir (barras e diagonais presas em volta, E2b): o rodapé diz que está presa, em vez do caminho
+    const no = nodeMoveOptions(catalog, m, ref.id);
+    const here = m.nodes[ref.id]?.pos;
+    const stuck = no.locked ?? (here && !no.options.some((o) => o.check.ok && Math.hypot(o.pos[0] - here[0], o.pos[1] - here[1], o.pos[2] - here[2]) > 1e-6) ? "As peças presas a essa esfera não deixam ela sair do lugar: barras e diagonais mantêm o comprimento (E2b)." : null);
+    set({ tool: { kind: "moveNode", nodeId: ref.id, viaDrag }, ghost: null, hint: stuck ? `${head}${stuck}${tail}` : `${head}Leve a esfera pelo caminho: azul pode, vermelho não. Tab percorre as referências.${tail}` });
     return;
   }
   const g = globalMoveAt(catalog, m, ref, sc);

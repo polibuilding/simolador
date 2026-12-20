@@ -287,7 +287,7 @@ Objetivo: o siMOLAdor pode ser **baixado no site da equipe** e usado sem interne
 
 O número aparece no rodapé, depois das logos; o histórico fica em `CHANGELOG.md` e cada versão tem uma etiqueta no Git (`v1.0.0`, `v1.8.2`…).
 
-- **1.x — geométrica** (atual: oficial 1.10.9; BETA 2.0.0-beta.19; próxima fase: §15, Fase R): montar com as peças e regras reais do kit e gerar as pranchas.
+- **1.x — geométrica** (atual: oficial 1.10.9; BETA 2.0.0-beta.20; em andamento: §15, Fase R — R1 feito): montar com as peças e regras reais do kit e gerar as pranchas.
 - **2.x — arquitetônica**: flexibilidade, ajustabilidade e criação de peças próprias para representar e simular estruturas que fogem das limitações das peças atuais do kit. O instrumento é o **Kit X** (barra, placa e RC de qualquer ângulo, catálogo próprio e arquivo `.kit`, §11).
 - **3.x — de engenharia**: deformação, estaticidade e estabilidade.
 
@@ -535,7 +535,7 @@ O Kit X mexe em três coisas que hoje são fixas no programa: a **geometria** (t
 |---|---|---|
 | X1 | Nome da linha 2.x | Continua **arquitetônica**. O nome passa a significar o conjunto: flexibilidade, ajustabilidade e criação de peças específicas para estruturas que fogem das limitações do kit atual. O Kit X é o instrumento dessa linha. |
 | X2 | Códigos das peças criadas | **Ponto** como separador decimal: B2.34, RC45.2. Precisão: **0.01 M** no comprimento e **0.1°** no ângulo. |
-| X3 | Placas com o mesmo número de lados | **P4-2**, P4-3… (a primeira é P4). |
+| X3 | Placas com o mesmo número de lados | **P4-2**, P4-3… (a primeira é P4). **Retângulos** (equipe 20/12/2026): **P(lado)x(lado)**, como as do kit (P5x5, P4.5x7.25). |
 | X4 | Barra fora das faixas comerciais (menor que B3 ou maior que B15, pela embalagem de 17/11) | **Permitida**, mas com indicação clara de que **não sai das Barras de Comprimento Regulável** atuais: precisa ser **fabricada**. Vale no painel da peça, no resumo, na lista de peças e nas pranchas. |
 | X5 | Excluir peça guardada que ainda está na montagem | **Bloqueia**. O aviso diz que ela ainda está na montagem e o modelo mostra **uma bolinha preta em cada lugar** onde ela está. |
 | X6 | A RC ajustável existe? | **Não existe ajustável.** O plano da equipe: imprimir em 3D RCs de **ângulos notáveis** descobertos no siMOLAdor e, em paralelo, projetar uma RC ajustável. As medidas de partida (furo, ímã, espessura) saem da RC90. |
@@ -706,7 +706,7 @@ Revisão completa em `docs/revisao-geral.md`. Os vínculos geométricos já vale
 
 | Passo | O que é | Critério de pronto |
 |---|---|---|
-| **R1** | Tirantes, diagonais e cabos na estabilidade, como **vínculo de um lado só** (não esticam): movimentos possíveis = molas sem mudar de comprimento e nenhum tirante esticando (programação linear/cone). Mostrar "estável só para um lado" | V4 = mecanismo; V5 = rígido para o lado em que a diagonal traciona; X de tirantes = rígido nos dois; Estrutura 01 reavaliada com as 12 diagonais (hoje 3 GL com ou sem) |
+| **R1** ✅ 2.0.0-beta.20 (E2i) | Tirantes, diagonais e cabos na estabilidade, como **vínculo de um lado só** (não esticam): movimentos possíveis = molas sem mudar de comprimento e nenhum tirante esticando (programação linear/cone). Mostrar "estável só para um lado" | V4 = mecanismo; V5 = rígido para o lado em que a diagonal traciona; X de tirantes = rígido nos dois; Estrutura 01 reavaliada com as 12 diagonais (hoje 3 GL com ou sem) |
 | **R2** | **Camada estrutural** `src/core/struct/` (§10.7): topologia e grade espacial em cache; elementos (mola, tirante) e condições (RC, CC, placa, GC); matriz B. O `mechanism.ts` passa a ser montado dela | todos os testes de mecanismo, etapas e ângulo (E2d, E2f, E20) passam iguais |
 | **R3** | **Estaticidade (3.0)**: hipostática / isostática / hiperestática (grau r = vínculos − posto, com os tirantes); calculada só quando pedida; o modo de mecanismo animado na cena e "o que falta travar" (onde uma diagonal ou RC resolveria) | tripé isostático; tripé + 4ª mola hiperestático 1; pórtico de esferas hipostático 3; com diagonal, 2 + 1 lado |
 | **R4** | **Geometria universal**: encaixe por distâncias (a grade espacial do `congruentPlacements`) para barras e tirantes entre esferas que já existem; consolidar barras fora dos planos ortogonais (E19, fase 4) | geodésica 2V de barras criadas montada só com cliques |
@@ -714,3 +714,5 @@ Revisão completa em `docs/revisao-geral.md`. Os vínculos geométricos já vale
 | **R6** | **Dívida técnica**: catálogo da sessão imutável na store (sem `colorRev`); cálculos pesados num Web Worker; dividir `Scene.tsx`, `edit.ts`, `PropertiesPanel.tsx`, `rules.ts`, `store.ts`; `npm run lancar`; testes de ida e volta do `.mola` entre 1.10.9 e 2.x | sem mudança de comportamento; testes iguais |
 
 Ordem sugerida: R1 → R2 → R3 (a mesma matemática, em sequência), R4 em paralelo com R5 (a equipe mede enquanto o programa avança), R6 aos poucos, junto de cada passo.
+
+**R1 feito (2.0.0-beta.20, 20/12/2026).** `src/core/stability.ts`: os tirantes esticados entram como vínculos de um lado só sobre a base exata dos movimentos de primeira ordem (`mobility(...).tangent`); uma programação linear pequena (`coneMin`, simplex com a regra de Bland, sem biblioteca) acha um movimento que só afrouxa tirantes, conferido com um passo finito (`survives`). `structureStability` (por parte), `tieStability` e `handTieMotion` (duplo clique e painel). Conferido nos casos V4 (mecanismo), V5 (estável para um lado), X (estável no plano), estai e mastro com 4 estais, e na Estrutura 01 (estável com as diagonais; 3 graus sem elas). Fica para a R3: mostrar isso no Simolar e o modo animado. Limite conhecido: anéis e pontos no ar do Kit 3 (nós só de cabos) ainda não entram no conjunto analisado (cabos, 3.5).

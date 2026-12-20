@@ -906,6 +906,13 @@ function MobilityRow({ refx }: { refx: MoveRef }) {
     }
   }, [model, refx.kind, refx.id]);
   if (!m) return null;
-  const text = m.free ? "solta (sem GC): arraste para mover" : m.hand === 0 ? "travada pelas ligações" : m.hand === 1 ? "1 grau de liberdade: anda num caminho" : `livre: ${m.hand} graus de liberdade`;
+  // E2i: as diagonais (só tração) podem segurar tudo, ou só um lado
+  const text = m.free
+    ? "solta (sem GC): arraste para mover"
+    : m.hand === 0
+      ? "travada pelas ligações"
+      : m.tie === "nenhum"
+        ? "travada pelas diagonais (só tração)"
+        : `${m.hand === 1 ? "1 grau de liberdade: anda num caminho" : `livre: ${m.hand} graus de liberdade`}${m.tie === "um" ? " · as diagonais seguram um lado" : ""}`;
   return <Row k="Movimento (duplo clique)" v={text} />;
 }

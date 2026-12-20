@@ -42,10 +42,31 @@ export function tieCode(cat: Catalog, lenM: number): string {
 }
 
 /** Placa de `sides` lados: "P5"; se já existe, "P5-2", "P5-3"… (X3). */
-export function plateCode(cat: Catalog, sides: number): string {
-  const first = `P${sides}`;
+export function plateCode(cat: Catalog, shape: number | [number, number][]): string {
+  const rect = Array.isArray(shape) ? rectSides(shape) : null;
+  // retângulo (quadrado inclusive): P5x5, P4.5x7.25 (lados em módulos, o menor primeiro; equipe 20/12/2026, X3).
+  // Os outros polígonos: P3, P5, P4-2… (número de lados)
+  const first = rect ? `P${num2(rect[0])}x${num2(rect[1])}` : `P${Array.isArray(shape) ? shape.length : shape}`;
   if (!cat.pieces[first]) return first;
   for (let i = 2; ; i++) if (!cat.pieces[`${first}-${i}`]) return `${first}-${i}`;
+}
+
+/** número com até 2 casas, ponto como separador (X2): 5, 7.5, 4.24 */
+const num2 = (v: number) => String(Math.round(v * 100) / 100);
+
+/** Lados de um contorno 2D (módulos) que é retângulo, o menor primeiro; senão null. */
+export function rectSides(o: [number, number][]): [number, number] | null {
+  if (o.length !== 4) return null;
+  const side = (i: number) => [o[(i + 1) % 4][0] - o[i][0], o[(i + 1) % 4][1] - o[i][1]];
+  const ls = [0, 1, 2, 3].map((i) => Math.hypot(...side(i)));
+  for (let i = 0; i < 4; i++) {
+    const a = side(i);
+    const b = side((i + 1) % 4);
+    if (Math.abs(a[0] * b[0] + a[1] * b[1]) > 1e-2 * ls[i] * ls[(i + 1) % 4]) return null;
+  }
+  const a = Math.min(ls[0], ls[1]);
+  const b = Math.max(ls[0], ls[1]);
+  return [a, b];
 }
 
 // ---------- barra fora das Barras de Comprimento Regulável (X4) ----------

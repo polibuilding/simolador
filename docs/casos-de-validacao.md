@@ -22,7 +22,7 @@ Etapa: em que versão da 3.x o caso passa a valer (3.0 estaticidade, 3.1 estáti
 | V2 | mola apoiada em dois apoios, vão 110 mm (deve ser B12) | 84,2 g no meio / 132 g no meio | flecha **7–8 mm** / **13 mm** | TFG §4.3 | 3.1 |
 | V3 | B6 em balanço como V1, **só com uma esfera na ponta** | peso próprio | estimativa 6–11 mm; vale o T3 da equipe | ensaio T3 | 3.1 |
 | V4 | pórtico B6–B12–B6, GC sem RC90, topo em esferas | empurrão lateral | **mecanismo** (tomba) | TFG Fig. 11 | já na 1.7 |
-| V5 | V4 + uma diagonal | empurrão lateral | **rígido** para o lado em que a diagonal traciona; mecanismo para o outro | TFG Fig. 12 | 3.0 / 3.2 |
+| V5 | V4 + uma diagonal | empurrão lateral | **rígido** para o lado em que a diagonal traciona; mecanismo para o outro | TFG Fig. 12 | ✅ 2.0.0-beta.20 (E2i, geometria); força na 3.2 |
 | V6 | B12 vertical, GC embaixo e esfera em cima | peso no topo | flamba; estimativa 95–110 g; vale o T5 | §5.1 da física; T5 | 3.3 |
 | V7 | B12 vertical em GC + RC90, topo livre | peso no topo | flamba; estimativa 23–28 g; vale o T5 | idem | 3.3 |
 

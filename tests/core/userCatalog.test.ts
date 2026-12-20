@@ -47,3 +47,22 @@ describe("catálogo de peças criadas e .kit (2.0.0-beta.17)", () => {
     expect(r.refused[0]).toMatch(/B6 já é uma peça do kit/);
   });
 });
+
+describe("nome das placas retangulares criadas: P(lado)x(lado) (2.0.0-beta.20)", () => {
+  it("quadrado e retângulo ganham os lados no nome; losango continua P4", () => {
+    const cat = fresh();
+    const sq = polyPlatePiece(cat, [[0, 0, 0], [5, 0, 0], [5, 0, 5], [0, 0, 5]]);
+    expect(sq.code).toBe("P5x5");
+    expect(sq.name).toBe("Placa ajustável 5 × 5");
+    registerUserPieces(cat, [sq]);
+    const re = polyPlatePiece(cat, [[0, 0, 0], [7.25, 0, 0], [7.25, 0, 4.5], [0, 0, 4.5]]);
+    expect(re.code).toBe("P4.5x7.25");
+    // o mesmo retângulo, girado e em pé: a mesma peça
+    registerUserPieces(cat, [re]);
+    expect(polyPlatePiece(cat, [[0, 0, 0], [0, 4.5, 0], [0, 4.5, 7.25], [0, 0, 7.25]]).code).toBe("P4.5x7.25");
+    // com as medidas de uma placa do kit (sem estoque dela): não pega o nome da peça do kit
+    expect(polyPlatePiece(cat, [[0, 0, 0], [6, 0, 0], [6, 0, 6], [0, 0, 6]]).code).toBe("P6x6-2");
+    // losango: número de lados
+    expect(polyPlatePiece(cat, [[0, 0, 0], [6, 0, 0], [9, 0, 5.196], [3, 0, 5.196]]).code).toBe("P4");
+  });
+});

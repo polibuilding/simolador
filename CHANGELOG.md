@@ -26,6 +26,12 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 A linha 2.x é desenvolvida na **BETA** (https://polibuilding.github.io/simolador/beta/), aberta pelo botão **BETA** no canto de baixo à direita. A versão oficial continua a 1.10.9 até a equipe decidir que a BETA vira a oficial.
 
+### 2.0.0-beta.20 — Diagonais contam na estabilidade · 20/12/2026
+- **Diagonais e tirantes seguram a estrutura:** o programa agora sabe que diagonais, tirantes e cabos só trabalham à tração: não deixam as esferas se afastarem, mas deixam chegar mais perto. Um pórtico com uma diagonal fica rígido para o lado em que ela traciona; com duas em X, rígido no plano; um mastro com estais em volta, travado. A Estrutura 01 do Desafio 2022, que antes aparecia com 3 graus de liberdade mesmo com as diagonais, agora aparece estável (sem elas, continua com 3).
+- **Duplo clique e painel:** a peça que as diagonais seguram fica "travada pelas diagonais"; quando elas seguram só um lado, o painel diz "as diagonais seguram um lado". Diagonal frouxa não segura nada.
+- **Esfera presa:** no duplo clique numa esfera que não tem para onde ir, o rodapé diz que ela está presa, em vez de pedir para levá-la pelo caminho.
+- **Placas retangulares criadas** se chamam pelos lados, como as do kit: **P5x5**, **P4.5x7.25**. As de outros formatos continuam P3, P5, P4-2…
+
 ### 2.0.0-beta.19 — RC criada para imprimir e placas que acham as esferas · 20/12/2026
 - **Imprimir a RC criada:** a RC criada também tem o ícone de imprimir em 3D. Ela sai lisa, com a espessura da RC90, deitada na mesa, com um furo para o ímã no chanfro que encosta na esfera.
 - **Quando o ímã não cabe:** numa RC de ângulo fechado (ou numa placa com um canto muito fechado), o chanfro fica estreito demais para o ímã. Aí a peça não dá para fazer: o ícone fica apagado e o rodapé diz quanto mede o chanfro, quanto o furo precisa e sugere um ímã menor.

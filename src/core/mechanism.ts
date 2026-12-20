@@ -30,7 +30,8 @@ export interface Mech {
   lerps: { n: number; a: number; b: number; wa: number; wb: number }[];
   /** corpos rígidos (placas e a forma travada das etapas anteriores): os 3 primeiros pontos fora de uma reta */
   rigids: { idx: number[]; rest: Vec3[]; planar: boolean }[];
-  ties: { a: number; b: number; L: number; member: string }[];
+  /** diagonais e cabos (só tração): `taut` = esticado agora (frouxo não segura nada até esticar) */
+  ties: { a: number; b: number; L: number; member: string; taut?: boolean }[];
   /** ponto preso a um plano fixo: dot(x[i] − p, n) = 0 (RC90 na base: o pilar não tomba no plano dela) */
   planes?: { i: number; p: Vec3; n: Vec3 }[];
   /** ligações e as molas que elas seguram (para acertar as direções depois de mexer) */
@@ -61,6 +62,11 @@ export function mechComponent(cat: Catalog, model: Model, start: string[]): Set<
     if (model.nodes[k].kind === "support" && !start.includes(k)) continue;
     for (const nb of adj.get(k) ?? []) if (!seen.has(nb)) stack.push(nb);
   }
+  // tirante (só tração) até uma GC fora do conjunto: a GC entra como ponto fixo, para o tirante contar (estai)
+  for (const m of Object.values(model.members)) {
+    if (!isTie(cat, m.code)) continue;
+    for (const [a, b] of [[m.a, m.b], [m.b, m.a]]) if (seen.has(a) && !seen.has(b) && model.nodes[b]?.kind === "support") seen.add(b);
+  }
   return seen;
 }
 
@@ -84,7 +90,11 @@ export function buildMech(cat: Catalog, model: Model, ids: Set<string>): Mech {
     if (a === undefined && b === undefined) continue;
     const L = len(sub(P(m.b), P(m.a)));
     if (isTie(cat, m.code)) {
-      if (a !== undefined && b !== undefined) (ties.push({ a, b, L, member: m.id }), locks.ties++);
+      // frouxa: as esferas estão mais perto que o comprimento da peça (o cabo do Kit 3 é contado na medida: esticado)
+      const span = cat.pieces[m.code]?.spanM;
+      const nominal = cat.pieces[m.code]?.type === "cable" && span?.length ? Math.hypot(span[0], span[1] ?? 0) : L;
+      const tol = cat.settings.tolerancia_encaixe_mm / cat.settings.modulo_mm;
+      if (a !== undefined && b !== undefined) (ties.push({ a, b, L, member: m.id, taut: L >= nominal - tol }), locks.ties++);
       continue;
     }
     // barra para fora do conjunto (não deveria acontecer: o conjunto é fechado por barras)
@@ -594,6 +604,10 @@ export interface Mobility {
    * os "modos" que o usuário escolhe seguir no arraste livre (cada um vira um caminho).
    */
   modes?: Float64Array[];
+  /** base dos movimentos de verdade (os que sobreviveram ao teste finito), cada um com 3 números por esfera */
+  basis?: number[][];
+  /** base exata dos movimentos de primeira ordem (núcleo da matriz de vínculos), 3 números por esfera */
+  tangent?: number[][];
 }
 
 /**
@@ -610,6 +624,11 @@ export function mobility(mech: Mech, x: Float64Array, hand: number[], opts: { fi
   if (!C) return { dof: 0, hand: 0 };
   const { basis } = nullSpace(rigidityRows(mech, x, (i) => colOf[i]), C);
   if (!basis.length) return { dof: 0, hand: 0 };
+  const tangent = basis.map((b) => {
+    const v = new Array(3 * n).fill(0);
+    for (let i = 0; i < n; i++) if (colOf[i] >= 0) for (let k = 0; k < 3; k++) v[3 * i + k] = b[colOf[i] + k];
+    return v;
+  });
   // estruturas muito grandes: fica a conta linear (o teste finito custaria caro)
   const finite = C <= 450 && opts.finite !== false;
   // teste finito de cada direção
@@ -678,7 +697,7 @@ export function mobility(mech: Mech, x: Float64Array, hand: number[], opts: { fi
       if (nv > 0.3 * m) (kept.push(v.map((x) => x / nv)), modes.push(d));
     }
   }
-  return { dof: dofKeep.length, hand: best > 0.05 ? Math.max(1, handKeep.length) : 0, v0: best > 0.05 ? v0 : undefined, moving, modes };
+  return { dof: dofKeep.length, hand: best > 0.05 ? Math.max(1, handKeep.length) : 0, v0: best > 0.05 ? v0 : undefined, moving, modes, basis: dofKeep, tangent };
 }
 
 /**

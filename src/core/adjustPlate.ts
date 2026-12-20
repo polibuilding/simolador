@@ -6,7 +6,7 @@ import { isRectangle, polyTo2D } from "./geom";
 import { remaining, type InventoryConfig } from "./inventory";
 import { add, addPlate, dot, len, norm, scale, sub, type Model, type Vec3 } from "./model";
 import { validatePolyPlate, type Check } from "./rules";
-import { KIT_X_COLOR, plateCode } from "./userPieces";
+import { KIT_X_COLOR, plateCode, rectSides } from "./userPieces";
 import { ADJ_PLATE, ensureAdjustable } from "./adjustable";
 
 /** massa por área das placas do kit (P6x6: 19,6 g em 36 M²; P6x12: 41,2 g em 72 M²; pesagens de 13/11/2026) */
@@ -63,9 +63,11 @@ export function polyPlatePiece(cat: Catalog, ps: Vec3[]): PieceDef {
   const same = Object.values(cat.pieces).find((p) => p.origin === "user" && p.type === "plate" && p.outline && sameShape(p.outline, outline));
   if (same) return same;
   const n = ps.length;
+  const rect = rectSides(outline);
+  const fmt = (v: number) => String(Math.round(v * 100) / 100).replace(".", ",");
   return {
-    code: plateCode(cat, n),
-    name: `Placa ajustável de ${n} lados`,
+    code: plateCode(cat, outline),
+    name: rect ? `Placa ajustável ${fmt(rect[0])} × ${fmt(rect[1])}` : `Placa ajustável de ${n} lados`,
     type: "plate",
     spanM: null,
     geometry: {},

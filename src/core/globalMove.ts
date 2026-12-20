@@ -3,6 +3,7 @@
 // 2 ou mais = arraste livre (mexe o mínimo para a peça chegar onde o cursor está).
 import type { Catalog } from "./catalog";
 import type { NodeMove, NodeMoveSet } from "./edit";
+import { handTieMotion } from "./stability";
 import {
   buildMech, dragTo, freezeShapes, mechComponent, mobility, modelAt, newtonProject, positionsOf, stretchedTies, tracePath, weightsFrom, type Mech,
 } from "./mechanism";
@@ -111,6 +112,11 @@ export function globalMoveOptions(cat: Catalog, model: Model, ref: MoveRef, free
       locks.frozen && "a forma da etapa anterior",
     ].filter(Boolean).join(", ");
     return { mode: "locked", reason: `Travado: o conjunto não deixa essa peça mexer${what ? ` (${what})` : ""}. M leva a peça para outro lugar.`, dof: mob.dof };
+  }
+  // E2i: diagonais e tirantes esticados não deixam as esferas se afastarem; se seguram todos os movimentos da peça,
+  // ela fica travada (só "para um lado" segue o caminho, com o vermelho onde algum tirante esticaria)
+  if (handTieMotion(mech, x0, hand) === "nenhum") {
+    return { mode: "locked", reason: `Travado pelas diagonais: ${locks.ties > 1 ? "elas só trabalham à tração e seguram" : "ela só trabalha à tração e segura"} os movimentos dessa peça (E2i). M leva a peça para outro lugar.`, dof: mob.dof };
   }
   const tracked = trackedFor(cat, model, ref, nodes);
   const evalX = (x: Float64Array): NodeMove => {
@@ -406,7 +412,7 @@ export function mobilityText(g: GlobalMove): string {
 }
 
 /** Mobilidade de uma peça sem traçar o caminho (para o painel): 0 = travada, 1 = caminho, 2+ = livre. */
-export function pieceMobility(cat: Catalog, model: Model, ref: MoveRef): { hand: number; dof: number; free: boolean } | null {
+export function pieceMobility(cat: Catalog, model: Model, ref: MoveRef): { hand: number; dof: number; free: boolean; tie?: "dois" | "um" | "nenhum" } | null {
   const nodes = handNodes(model, ref).filter((id) => model.nodes[id]);
   if (!nodes.length) return null;
   const comp = mechComponent(cat, model, nodes);
@@ -416,7 +422,7 @@ export function pieceMobility(cat: Catalog, model: Model, ref: MoveRef): { hand:
   const hand = nodes.map((id) => mech.index.get(id)!).filter((i) => i !== undefined && !mech.fixed[i]);
   if (!hand.length) return { hand: 0, dof: 0, free: false };
   const m = mobility(mech, x, hand);
-  return { hand: m.hand, dof: m.dof, free: false };
+  return { hand: m.hand, dof: m.dof, free: false, tie: m.hand ? handTieMotion(mech, x, hand) : undefined };
 }
 
 export interface PartMobility {
