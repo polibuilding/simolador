@@ -10,9 +10,13 @@ import {
   findNodeAt, len, membersAt, directionFrom, norm, plateKey, rotDir, samePos, scale, sidesAround, sub, toDisp,
 } from "./model";
 import {
-  inclineStep, validateConnector, validateMember, validatePlate, validatePolyPlate, validateSupport,
-  type Check, type ConnectorSpec, type PlateGeom,
+  validateConnector, validateMember, validateSupport,
+  type Check, type ConnectorSpec,
 } from "./rules";
+import { inclineStep } from "./rulesGeom";
+import { validatePolyPlate } from "./rulesPlates";
+import { validatePlate } from "./rulesPlates";
+import { type PlateGeom } from "./rulesPlates";
 import { circleOnSphere, refSpheres } from "./struct/spheres";
 import { topologyOf } from "./struct/topology";
 

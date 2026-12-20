@@ -113,6 +113,6 @@ Os vínculos geométricos estão prontos para qualquer tamanho e ângulo. **O qu
 3. ✅ **R3 · Estaticidade (3.0) e "o que falta travar"** (feito na 2.0.0-beta.22): classificação, e o modo de mecanismo mostrado na cena, com a sugestão de onde pôr uma diagonal ou uma RC.
 4. ✅ **R4 · Geometria universal** (feito na 2.0.0-beta.23): encaixe por distâncias, reaproveitando a grade espacial, para barras e tirantes entre esferas que já existem; consolidar as barras fora dos planos (E19).
 5. **R5 · Dados** T0–T4 com o kit em mãos (ímãs, RC90, Kit 3).
-6. **R6 · Dívida técnica**: catálogo imutável, Worker, dividir arquivos grandes.
+6. ✅ **R6 · Dívida técnica** (em parte, na 2.0.0-beta.24: Worker do Simolar, arquivos divididos, `npm run lancar`, ida e volta do `.mola`; o catálogo imutável ficou para depois, ver plano §15): catálogo imutável, Worker, dividir arquivos grandes.
 
 Depois disso, a **3.1 (estática linear)** entra sobre uma base em que o que se monta, o que se mexe e o que se calcula são o mesmo modelo.

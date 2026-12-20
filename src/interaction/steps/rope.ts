@@ -1,7 +1,9 @@
 // Kit 3: cabo (esferas e bolinhas de outros cabos) e enrijecedor.
 import { catalog } from "../../core/catalog";
 import { addRing, len, sub, toDisp, type Model, type Vec3 } from "../../core/model";
-import { validateRing, validateRope, validateStiffener } from "../../core/rules";
+import { validateRing } from "../../core/rulesCable";
+import { validateStiffener } from "../../core/rulesCable";
+import { validateRope } from "../../core/rulesCable";
 import { airCode, moveRingTo, ropeBalls, ropeChainOf, ropeEndAt, ropeInfo, ropeLink, ropeText, type RopeBall, type RopeEnd, type RopePick, type RopeRef } from "../../core/rope";
 import { type Candidate } from "../../core/snapping";
 import { useApp } from "../../ui/store";

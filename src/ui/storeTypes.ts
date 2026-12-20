@@ -1,5 +1,6 @@
 // Tipos do estado da aplicação (store.ts): ferramenta, fantasma, câmera e o estado inteiro.
-import type { LinkMode, Sel } from "../core/edit";
+import type { Sel } from "../core/edit";
+import type { LinkMode } from "../core/nodeMove";
 import type { MoveRef } from "../core/globalMove";
 import type { History } from "../core/history";
 import type { InventoryConfig } from "../core/inventory";

@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { catalog } from "../../src/core/catalog";
 import { addConnector, addMember, addSupport, emptyModel, findNodeAt, len, sub, type Model, type Vec3 } from "../../src/core/model";
 import { globalMoveAt, moveScopes } from "../../src/core/globalMove";
-import { nodeMoveOptions, sphereRings } from "../../src/core/edit";
+import { sphereRings } from "../../src/core/loci";
+import { nodeMoveOptions } from "../../src/core/nodeMove";
 
 const id = (m: Model, p: Vec3) => findNodeAt(m, p)!.id;
 const dist = (m: Model, a: string, b: string) => len(sub(m.nodes[a].pos, m.nodes[b].pos));

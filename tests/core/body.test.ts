@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { catalog } from "../../src/core/catalog";
 import { addConnector, addMember, addPlate, addSupport, emptyModel, findNodeAt, len, sub, type Model, type Vec3 } from "../../src/core/model";
-import { bodyMoveOptions } from "../../src/core/edit";
+import { bodyMoveOptions } from "../../src/core/bodyMove";
 
 const id = (m: Model, p: Vec3) => findNodeAt(m, p)!.id;
 

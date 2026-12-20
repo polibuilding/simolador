@@ -7,7 +7,7 @@ import { emptyModel, type Model, type Vec3 } from "../../src/core/model";
 import { buildMech, mechComponent, mobility, positionsOf } from "../../src/core/mechanism";
 import { fromFile, toFile } from "../../src/core/serialization";
 import { insetPolygon2, isConvex2, isPlanar, isRectangle, isSimple2, polyNormal } from "../../src/core/geom";
-import { segmentHitsPlate } from "../../src/core/rules";
+import { segmentHitsPlate } from "../../src/core/rulesGeom";
 import {
   adjustableModel, adjustableModels, adjustableRange, barCode, tieCode, fromKitFile, KIT_X, mustFabricate, pieceLocations, plateCode, rcCode, registerUserPieces,
   removeUserPiece, toKitFile, userPiecesUsed, withUserPieces,

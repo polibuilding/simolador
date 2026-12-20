@@ -19,7 +19,7 @@ import { openProject, saveProject } from "./ui/files";
 import { logError } from "./ui/errorlog";
 import { available } from "./core/inventory";
 import { viewArrows } from "./core/boards";
-import { LINK_MODES } from "./core/edit";
+import { LINK_MODES } from "./core/nodeMove";
 import { view } from "./interaction/ctx";
 
 /** Retângulo de seleção: azul = só o que está inteiro dentro; verde tracejado = o que tocar. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { catalog } from "../../src/core/catalog";
-import { connectReach } from "../../src/core/edit";
+import { connectReach } from "../../src/core/nodeMove";
 import { len, sub, type Model } from "../../src/core/model";
 import { validateMovedModel } from "../../src/core/rules";
 

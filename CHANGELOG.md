@@ -26,6 +26,13 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 A linha 2.x é desenvolvida na **BETA** (https://polibuilding.github.io/simolador/beta/), aberta pelo botão **BETA** no canto de baixo à direita. A versão oficial continua a 1.10.9 até a equipe decidir que a BETA vira a oficial.
 
+### 2.0.0-beta.24 — Por dentro: Simolar fora da tela, código dividido e lançamento automático · 20/12/2026
+Passo R6 da Fase R (dívida técnica), sem mudança no jeito de usar.
+- **Simolar fora da tela:** a estaticidade e "o que falta travar" rodam num Web Worker. Em estruturas grandes, a montagem continua respondendo enquanto a conta corre. A conta recebe uma cópia do modelo e das peças no momento do pedido (o que se muda depois não entra nela). Sem worker, ela roda na tela, como antes.
+- **Arquivos grandes divididos por assunto:** a cena, o painel lateral, as regras, as edições e o estado do programa viraram arquivos menores (o maior caiu de 1.100 para 550 linhas). Nada muda no uso: os 304 testes do núcleo e os 21 de interface passam iguais.
+- **Ida e volta do .mola com a oficial:** testes novos conferem que um arquivo salvo na BETA abre na oficial 1.10.9 (as peças do kit ficam; a esfera super leve abre como C; as peças criadas vão junto no arquivo) e que um arquivo da oficial abre igual na BETA.
+- **Lançamento com um comando** (`npm run lancar`): sobe a versão nos lugares de sempre, confere o CHANGELOG, roda todos os testes, faz os commits, o envio e a linha da etiqueta.
+
 ### 2.0.0-beta.23 — Cúpulas e geodésicas com cliques · 20/12/2026
 Passo R4 da Fase R (geometria universal).
 - **Pontos de cúpula:** com uma barra na mão (do kit ou criada), os pontos amarelos e laranja agora acham os vértices de uma cúpula. Basta um anel de cinco ou mais GC na mesma circunferência (o polígono regular de GC faz isso): a cúpula nasce dele, e cada esfera nova fica na esfera de referência, à distância certa das vizinhas. Depois de cinco esferas na cúpula, ela mesma vira a referência. O rodapé diz "cúpula:" (regra B7).

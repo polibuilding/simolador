@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { catalog } from "../../src/core/catalog";
 import { addMember, addSupport, emptyModel, findNodeAt, type Model, type Vec3 } from "../../src/core/model";
-import { locusStatus, nodeMoveOptions, scanPath, sphereMeridianLimits } from "../../src/core/edit";
+import { sphereMeridianLimits } from "../../src/core/loci";
+import { locusStatus } from "../../src/core/loci";
+import { scanPath } from "../../src/core/loci";
+import { nodeMoveOptions } from "../../src/core/nodeMove";
 
 const id = (m: Model, p: Vec3) => findNodeAt(m, p)!.id;
 

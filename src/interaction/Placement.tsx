@@ -13,6 +13,7 @@ import { type Vec3 } from "../core/model";
 import { STIFF_TOOL } from "../core/rope";
 import { len, sub } from "../core/model";
 import { freeOn, inclineOn, panelOpen, useApp, workingModel } from "../ui/store";
+import { simolarWhere } from "../ui/simolarClient";
 import { M, toWorld } from "../render/units";
 import { PROPS_W } from "../render/Scene";
 import { freshCmd, makeCtx, view } from "./ctx";
@@ -297,6 +298,7 @@ export function Placement() {
       projectPlate: (x: number, z: number) => toScreen(new THREE.Vector3(x * M, 0, z * M), el.getBoundingClientRect()),
       cameraY: () => camera.position.y,
       catalog,
+      simolarWhere: () => simolarWhere,
     };
 
     // R também atualiza o fantasma sem mexer o mouse

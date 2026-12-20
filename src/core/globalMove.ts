@@ -2,13 +2,15 @@
 // Usa o modelo cinemático (mechanism.ts): 0 graus de liberdade = travado; 1 = caminho azul/vermelho;
 // 2 ou mais = arraste livre (mexe o mínimo para a peça chegar onde o cursor está).
 import type { Catalog } from "./catalog";
-import type { NodeMove, NodeMoveSet } from "./edit";
+import type { NodeMoveSet } from "./nodeMove";
+import type { NodeMove } from "./nodeMove";
 import { handTieMotion } from "./stability";
 import {
   buildMech, dragTo, freezeShapes, mechComponent, mobility, modelAt, newtonProject, positionsOf, stretchedTies, tracePath, weightsFrom, type Mech,
 } from "./mechanism";
 import { RC90_BASE_ENGASTA, cross, dot, len, membersAt, sub, type Model, type Vec3 } from "./model";
-import { segmentHitsPlate, validateMovedModel } from "./rules";
+import { validateMovedModel } from "./rules";
+import { segmentHitsPlate } from "./rulesGeom";
 
 export type MoveRef = { kind: "node" | "member" | "plate"; id: string };
 

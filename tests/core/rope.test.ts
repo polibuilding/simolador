@@ -3,8 +3,10 @@ import { catalog } from "../../src/core/catalog";
 import { addMember, addSupport, emptyModel, findNodeAt, removeMember, removeNode, type Model, type Vec3 } from "../../src/core/model";
 import { usage } from "../../src/core/inventory";
 import { ballsPerRoll, ropeBalls, ropeChains, ropeInfo, ropeLink, ropeMinMm, ropePlan, ropeRefs, ropeSpec, type RopeBall } from "../../src/core/rope";
-import { validateMember, validateRope, validateStiffener } from "../../src/core/rules";
-import { nodeMoveOptions } from "../../src/core/edit";
+import { validateMember } from "../../src/core/rules";
+import { validateStiffener } from "../../src/core/rulesCable";
+import { validateRope } from "../../src/core/rulesCable";
+import { nodeMoveOptions } from "../../src/core/nodeMove";
 import { fromFile, toFile } from "../../src/core/serialization";
 
 const id = (m: Model, p: Vec3) => findNodeAt(m, p)!.id;

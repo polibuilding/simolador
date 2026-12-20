@@ -3,7 +3,7 @@ import { catalog } from "../../src/core/catalog";
 import { defaultInventory } from "../../src/core/inventory";
 import { addMember, addSupport, emptyModel, findNodeAt, len, sub, type Model, type Vec3 } from "../../src/core/model";
 import { validateMember } from "../../src/core/rules";
-import { nodeMoveNearest } from "../../src/core/edit";
+import { nodeMoveNearest } from "../../src/core/nodeMove";
 
 const inv = { ...defaultInventory(catalog), unlimited: true };
 const id = (m: Model, p: Vec3) => findNodeAt(m, p)!.id;

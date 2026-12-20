@@ -1,7 +1,10 @@
 // Mexer peças: caminho azul, arraste livre, mover a estrutura, colar.
 import * as THREE from "three";
 import { catalog } from "../../core/catalog";
-import { locusCirclePoint, moveGroup, nearestOnRing, type LocusCircle } from "../../core/edit";
+import { moveGroup } from "../../core/edit";
+import { nearestOnRing } from "../../core/loci";
+import { type LocusCircle } from "../../core/loci";
+import { locusCirclePoint } from "../../core/loci";
 import { pasteClip, transformClip } from "../../core/clipboard";
 import { add, len, scale, sub, toDisp, type Vec3 } from "../../core/model";
 import { componentOf } from "../../core/model";

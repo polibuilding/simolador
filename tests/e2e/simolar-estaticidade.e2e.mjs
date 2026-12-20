@@ -15,6 +15,7 @@ export default async function () {
     const panel = page.locator(".sim-panel");
     await panel.getByText("Hipostática").waitFor({ timeout: 5000 });
     let text = await panel.innerText();
+    assert((await page.evaluate(() => window.__simolador.simolarWhere())) === "worker", "a conta rodou no Web Worker (R6)");
     assert(/3 movimentos livres/.test(text), `pórtico: 3 movimentos livres (veio ${text})`);
     // o movimento na cena: as esferas de cima andam
     await panel.locator(".sim-play").click();

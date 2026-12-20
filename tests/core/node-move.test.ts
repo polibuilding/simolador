@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { catalog } from "../../src/core/catalog";
 import { addConnector, addMember, addSupport, emptyModel, findNodeAt, len, sub, type Model, type Vec3 } from "../../src/core/model";
-import { nodeMoveOptions } from "../../src/core/edit";
+import { nodeMoveOptions } from "../../src/core/nodeMove";
 
 const id = (m: Model, p: Vec3) => findNodeAt(m, p)!.id;
 const close = (a: Vec3, b: Vec3) => len(sub(a, b)) < 1e-3;

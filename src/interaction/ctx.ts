@@ -2,7 +2,7 @@
 // retângulo). Todo estado de comando mora em `Cmd`: `freshCmd()` é o "zerar" que roda a cada troca de comando, então
 // um campo novo aqui já nasce zerado na troca (era a sobra de estado que deixava o clique sem colocar a peça).
 import * as THREE from "three";
-import type { LocusCircle } from "../core/edit";
+import type { LocusCircle } from "../core/loci";
 import type { RopeBall } from "../core/rope";
 import type { Vec3 } from "../core/model";
 import { BASE_Y, M } from "../render/units";

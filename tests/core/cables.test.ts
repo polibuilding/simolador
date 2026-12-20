@@ -3,7 +3,9 @@ import { catalog } from "../../src/core/catalog";
 import { defaultInventory, usage } from "../../src/core/inventory";
 import { addRing, addSupport, emptyModel, findNodeAt, type Model, type Vec3 } from "../../src/core/model";
 import { ballsPerRoll, kit3Usage, nodeEnd, ropeChains, ropeLink, ropePlan, ropeSpec } from "../../src/core/rope";
-import { validateMember, validateRing, validateRope } from "../../src/core/rules";
+import { validateMember } from "../../src/core/rules";
+import { validateRing } from "../../src/core/rulesCable";
+import { validateRope } from "../../src/core/rulesCable";
 
 const id = (m: Model, p: Vec3) => findNodeAt(m, p)!.id;
 const inv = { ...defaultInventory(catalog), unlimited: true };

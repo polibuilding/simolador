@@ -2,22 +2,26 @@
 import { create } from "zustand";
 import { IS_BETA } from "../channel";
 import { rememberBalls } from "./betaCopy";
-import { markTutorial, pushRecentColor } from "./prefs";
+import { markTutorial } from "./prefs";
 import { catalog } from "../core/catalog";
-import { codeOf, moveGroup, nodeMoveNearest, nodeMoveOptions, removeMany, removeSelection, rotateSelection, selAfter, type Sel } from "../core/edit";
-import { globalMoveAt, globalMoveOptions, moveScopes, type GlobalMove, type MoveRef, type MoveScope } from "../core/globalMove";
+import { codeOf, moveGroup, removeMany, removeSelection, type Sel } from "../core/edit";
+import { nodeMoveNearest } from "../core/nodeMove";
+import { nodeMoveOptions } from "../core/nodeMove";
+import { globalMoveAt, moveScopes, type GlobalMove, type MoveRef, type MoveScope } from "../core/globalMove";
 import { createHistory, push, redo, undo } from "../core/history";
 import { defaultInventory, withExtraKits } from "../core/inventory";
-import { boardsOf, emptyModel, rotateNodes, samePos, toDisp, type Model, type Vec3 } from "../core/model";
+import { boardsOf, emptyModel, toDisp, type Model, type Vec3 } from "../core/model";
 import { dropUnknownPieces, fromFile, toFile, type SheetMeta } from "../core/serialization";
-import { LIGHT_BALL, lightBallBlock, toggleBall } from "../core/lightBalls";
 import { applyCandidate } from "../core/snapping";
-import { cutSelection, makeClip, pasteClip, repeatClip } from "../core/clipboard";
+import { makeClip, repeatClip } from "../core/clipboard";
 import { VERSION as APP_VERSION } from "../version";
-import { registerUserPieces, removeUserPiece, userPiecesUsed } from "../core/userPieces";
-import { addBoard, boardAsModel, boardCenter, boardName, boardRad, boardSelection, filterByBoards, moveBoards, removeBoard, renameBoard, rotateBoard, setBoardCenter, setBoardsGap } from "../core/boards";
+import { registerUserPieces, userPiecesUsed } from "../core/userPieces";
+import { filterByBoards } from "../core/boards";
 import type { State, Tool } from "./storeTypes";
-import { loadSavedCatalog, overlapReport, readPref, restore, STORAGE_KEY, uses2x, writePref, writeSavedCatalog } from "./storeSaved";
+import { loadSavedCatalog, overlapReport, readPref, restore, STORAGE_KEY, uses2x, writePref } from "./storeSaved";
+import { boardsSlice } from "./storeBoards";
+import { moveSlice } from "./storeMove";
+import { piecesSlice } from "./storePieces";
 export type { BarMode, CameraView, Ghost, Tool } from "./storeTypes";
 
 
@@ -56,77 +60,7 @@ export const useApp = create<State>((set, get) => ({
   linkMode: "second",
   ropeBall: null,
   ballHover: null,
-  adjustable: readPref("simolador:ajustavel", false),
-  setAdjustable: (adjustable) => (
-    writePref("simolador:ajustavel", adjustable),
-    set((s) => ({
-      adjustable,
-      ...(!adjustable && s.tool.kind === "place" && s.tool.code === LIGHT_BALL ? { tool: { kind: "select" as const }, ghost: null } : {}),
-      hint: adjustable
-        ? "Ajustável ligada: as ligações super leves (LC) aparecem na paleta e no Estoque."
-        : "Ajustável desligada: o que já está na montagem continua; só some das opções.",
-    }))
-  ),
-  toggleBall: (nodeId) => {
-    const s = get();
-    const r = toggleBall(catalog, s.history.present, nodeId, s.inventory);
-    if (!r.model) return set({ hint: r.error ?? null });
-    set({ history: push(s.history, r.model), ghost: null, hint: r.to === LIGHT_BALL ? "Esfera trocada por ligação super leve (LC)." : "Ligação super leve trocada de volta pela esfera C." });
-  },
-  applyModel: (model, hint) => set((s) => ({ history: push(s.history, model), hint })),
-  colorRev: 0,
-  dropper: null,
-  setDropper: (codes) =>
-    set({ dropper: codes?.length ? codes : null, ghost: null, hint: codes?.length ? "Conta-gotas: clique numa peça da cena para copiar a cor dela (Esc cancela)." : "" }),
-  pickColorFrom: (hex, from) => {
-    const codes = get().dropper ?? [];
-    for (const c of codes) get().setPieceColor(c, hex);
-    pushRecentColor(hex);
-    set({ dropper: null, hint: `${codes.join(", ")}: cor de ${from} (${hex.toUpperCase()}).` });
-  },
-  setPieceColor: (code, hex) => {
-    const p = catalog.pieces[code];
-    if (p?.origin !== "user" || !/^#[0-9a-fA-F]{6}$/.test(hex) || p.color?.toLowerCase() === hex.toLowerCase()) return;
-    catalog.pieces[code] = { ...p, color: hex.toLowerCase() };
-    if (get().savedPieces.includes(code)) writeSavedCatalog(get().savedPieces); // a cor vai junto no catálogo
-    set((s) => ({ colorRev: s.colorRev + 1 }));
-  },
-  pieceDots: null,
-  addToCatalog: (codes) => {
-    const savedPieces = [...new Set([...get().savedPieces, ...codes])];
-    writeSavedCatalog(savedPieces);
-    set({ savedPieces });
-  },
-  deletePiece: (code) => {
-    const s = get();
-    const r = removeUserPiece(catalog, code, s.history.present);
-    if (!r.ok) {
-      return set({ pieceDots: r.where.length ? r.where : null, hint: r.where.length ? `${code} não sai: ainda está na montagem (bolinhas pretas). Tire essas peças antes (X5).` : r.reason });
-    }
-    const savedPieces = s.savedPieces.filter((c) => c !== code);
-    writeSavedCatalog(savedPieces);
-    const armed = s.tool.kind === "place" && s.tool.code === code;
-    set({ savedPieces, pieceDots: null, ...(armed ? { tool: { kind: "select" as const }, ghost: null } : {}), ...(s.lastCode === code ? { lastCode: null } : {}), colorRev: s.colorRev + 1, hint: `${code} apagada da paleta e do .kit.` });
-  },
-  toggleSelectedBalls: () => {
-    const s = get();
-    const model = s.history.present;
-    const ids = [...new Set([...s.multi, ...(s.selection ? [s.selection] : [])].filter((x) => x.kind === "node").map((x) => x.id))].filter((k) => model.nodes[k]?.kind === "sphere");
-    if (!ids.length) return false;
-    const allLight = ids.every((k) => model.nodes[k].ball === LIGHT_BALL);
-    // S6: as Super leves do Estoque limitam quantas viram LC
-    const block = allLight ? null : lightBallBlock(catalog, s.inventory, model, ids.filter((k) => model.nodes[k].ball !== LIGHT_BALL).length);
-    if (block) return set({ hint: block }), true;
-    const nodes = { ...model.nodes };
-    for (const k of ids) {
-      const n = { ...nodes[k] };
-      if (allLight) delete n.ball;
-      else n.ball = LIGHT_BALL;
-      nodes[k] = n;
-    }
-    set({ history: push(s.history, { ...model, nodes }), hint: allLight ? `${ids.length} ${ids.length === 1 ? "ligação super leve voltou" : "ligações super leves voltaram"} para C.` : `${ids.length} ${ids.length === 1 ? "esfera trocada" : "esferas trocadas"} por ligação super leve (LC).` });
-    return true;
-  },
+  ...piecesSlice(set, get),
   inertia: readPref("simolador:inercia", true),
   setInertia: (inertia) => (writePref("simolador:inercia", inertia), set({ inertia, hint: inertia ? "Inércia ligada: a vista desliza um pouco depois de soltar o mouse (B)." : "Vista firme: para assim que você solta o mouse (B)." })),
   render: readPref("simolador:render", false),
@@ -241,279 +175,8 @@ export const useApp = create<State>((set, get) => ({
     return true;
   },
 
-  rotate: () => {
-    const s = get();
-    if (s.tool.kind === "place") return set({ rotIndex: s.rotIndex + 1 });
-    if (s.tool.kind === "moveGroup") return set({ tool: { ...s.tool, turns: s.tool.turns + 1 } });
-    if (s.tool.kind === "paste") return set({ tool: { ...s.tool, turns: s.tool.turns + 1 } });
-    if (!s.selection) return set({ hint: "Selecione uma peça para girar, ou gire enquanto posiciona (R)." });
-    const r = rotateSelection(catalog, s.inventory, s.history.present, s.selection, { inclined: inclineOn(s) });
-    if (!r.model) return set({ hint: r.error ?? null });
-    // R seguidos na mesma peça: a peça continua selecionada e os giros viram um passo só no Desfazer
-    const chain = s.rotChain === s.history.present;
-    const history = chain ? { ...s.history, present: r.model } : push(s.history, r.model);
-    const selection = selAfter(s.history.present, r.model, s.selection);
-    set({ history, selection, rotChain: r.model, hint: "Girada. R de novo continua girando; Esc termina. Ctrl+Z volta à posição inicial." });
-  },
-
-  startMoveNode: (viaDrag) => {
-    const sel = get().selection;
-    if (sel?.kind !== "node") return set({ hint: "Selecione uma esfera ou ligação de base para mover só o nó." });
-    set({ tool: { kind: "moveNode", nodeId: sel.id, viaDrag }, ghost: null, hint: "Leve a esfera pelo caminho: azul pode, vermelho não. Tab percorre as referências; Espaço amplia o que mexe junto; Esc cancela." });
-  },
-  startMoveBody: () => {
-    markTutorial("rigidez");
-    const s = get();
-    const sel = s.selection;
-    if (!sel || sel.kind === "connector") return s.startMove(false);
-    const m = s.history.present;
-    // anel de cabo: anda no ar, com os cabos acompanhando (recontados)
-    if (sel.kind === "node" && m.nodes[sel.id]?.kind === "ring") return startRingMove(set, get, sel.id, false);
-    // ponto de cabo (K9): anda sozinho na linha do pendural
-    if (sel.kind === "node" && m.nodes[sel.id]?.kind === "clip") {
-      return set({ tool: { kind: "moveNode", nodeId: sel.id, viaDrag: false }, ghost: null, hint: "O ponto anda na linha do pendural, bolinha a bolinha: o cabo principal acompanha, esticado. Esc cancela." });
-    }
-    const ref: MoveRef = { kind: sel.kind, id: sel.id };
-    const scopes = scopesOf(m, ref);
-    if (!scopes.length) {
-      const g = globalMoveOptions(catalog, m, ref);
-      return set({ hint: g.mode === "locked" ? g.reason : "Essa peça não mexe com a estrutura no lugar." });
-    }
-    enterScope(set, get, ref, 0);
-  },
-  cycleDofMode: () => {
-    const s = get();
-    const t = s.tool;
-    if (t.kind !== "moveBody") return set({ hint: "G troca o modo só no arraste livre (duplo clique numa peça com 2 ou mais graus de liberdade)." });
-    const g0 = globalOf(s.history.present, t.ref, t.level, 0);
-    if (g0.mode !== "free" || g0.modes < 2) return set({ hint: "Aqui não há modos para escolher: a peça já anda num caminho só (ou está travada)." });
-    const next = ((t.dofMode ?? 0) + 1) % (g0.modes + 1);
-    const g = globalOf(s.history.present, t.ref, t.level, next);
-    if (g.mode === "free") g.reset();
-    set({
-      tool: { ...t, dofMode: next },
-      ghost: null,
-      hint: next
-        ? `Modo ${next} de ${g0.modes}: a peça segue só essa liberdade (caminho azul/vermelho). G: próximo modo.`
-        : `Livre de novo (${g0.hand} graus de liberdade): arraste para qualquer lado. G: seguir um modo só.`,
-    });
-  },
-  cycleScope: (dir) => {
-    const s = get();
-    const t = s.tool;
-    if (t.kind !== "moveBody" && t.kind !== "moveNode") return;
-    const ref: MoveRef = t.kind === "moveBody" ? t.ref : { kind: "node", id: t.nodeId };
-    const level = t.kind === "moveBody" ? t.level : 0;
-    // edição por etapas: o que já mexeu nesta etapa fica (um passo no Desfazer) e a forma dela trava na próxima
-    const g = s.ghost;
-    const p0 = s.history.present;
-    const keep = g?.kind === "group" && g.check.ok && [...g.ids].some((k) => p0.nodes[k] && g.model.nodes[k] && !samePos(g.model.nodes[k].pos, p0.nodes[k].pos, 1e-6));
-    const model = keep ? g.model : s.history.present;
-    const scopes = scopesOf(model, ref);
-    if (scopes.length < 2) {
-      if (keep) set({ history: push(s.history, model), ghost: null });
-      return set({ hint: scopes.length ? `Só há uma etapa aqui: ${scopes[0].label}.${keep ? " A posição ficou." : ""}` : "Nada mais pode mexer junto com essa peça." });
-    }
-    if (keep) set({ history: push(s.history, model), ghost: null });
-    const to = level + dir;
-    const edge = to < 0 ? "Já está na primeira etapa. " : to >= scopes.length ? "Já está na última etapa. " : "";
-    enterScope(set, get, ref, Math.max(0, Math.min(scopes.length - 1, to)), t.viaDrag, `${edge}${keep ? "A posição da etapa anterior ficou (Ctrl+Z volta). " : ""}`);
-  },
-  startMoveStructure: (viaDrag) => {
-    const s = get();
-    const sel = s.selection;
-    const m = s.history.present;
-    if (!sel) return;
-    if (sel.kind === "node" && m.nodes[sel.id]?.kind === "ring") return startRingMove(set, get, sel.id, viaDrag);
-    // a peça pega pela mão: esfera = ela mesma; barra, placa ou ligação = uma esfera dela
-    const anchor =
-      sel.kind === "node" ? sel.id
-      : sel.kind === "member" ? m.members[sel.id]?.a
-      : sel.kind === "plate" ? m.plates[sel.id]?.corners[0]
-      : m.connectors[sel.id]?.node;
-    if (!anchor || !m.nodes[anchor]) return;
-    set({ tool: { kind: "moveGroup", nodeId: anchor, turns: 0, viaDrag }, ghost: null, hint: "Leve a estrutura até o novo lugar. R gira 90°." });
-  },
-
-  clip: null,
-  copySelection: () => {
-    const s = get();
-    const sels = s.multi.length ? s.multi : s.selection ? [s.selection] : [];
-    const clip = makeClip(s.history.present, sels);
-    if (!clip) return set({ hint: "Selecione peças para copiar." });
-    const n = clip.members.length + clip.plates.length + clip.connectors.length + clip.nodes.length;
-    set({ clip, hint: `${n} peças copiadas. Ctrl+V cola (R gira, X/Z espelha, ↑/↓ muda a altura).` });
-  },
-  startPaste: () => {
-    const { clip } = get();
-    if (!clip) return set({ hint: "Nada copiado ainda: selecione peças e Ctrl+C." });
-    set({ tool: { kind: "paste", clip, turns: 0, mirrorX: false, mirrorZ: false, dy: 0, viaDrag: false }, selection: null, multi: [], ghost: null });
-  },
-  startMoveSelection: () => {
-    const s = get();
-    const sels = s.multi.length ? s.multi : s.selection ? [s.selection] : [];
-    const clip = makeClip(s.history.present, sels);
-    if (!clip) return;
-    const base = cutSelection(s.history.present, sels);
-    set({
-      tool: { kind: "paste", clip, turns: 0, mirrorX: false, mirrorZ: false, dy: 0, viaDrag: false, moving: { base } },
-      selection: null, multi: [], ghost: null,
-      hint: "Leve as peças até o novo lugar. R gira, X/Z espelha, ↑/↓ muda a altura. Esc cancela.",
-    });
-  },
-  pasteAdjust: ({ dy, flip }) => {
-    const t = get().tool;
-    if (t.kind !== "paste") return;
-    set({
-      tool: {
-        ...t,
-        dy: t.dy + (dy ?? 0),
-        mirrorX: flip === "x" ? !t.mirrorX : t.mirrorX,
-        mirrorZ: flip === "z" ? !t.mirrorZ : t.mirrorZ,
-      },
-    });
-  },
-  selectedBoard: null,
-  boardExtra: [],
-  lastNudge: "",
-  lastNudgeAt: 0,
-  pinBoard: (selectedBoard) => set({ selectedBoard, boardExtra: [], selection: null, multi: [], hint: selectedBoard ? `${boardName(boardsOf(get().history.present).find((b) => b.id === selectedBoard) ?? { id: selectedBoard, x: 0, z: 0 })} selecionada.` : null }),
-  toggleBoard: (id) => {
-    const s = get();
-    const cur = boardSel(s);
-    const next = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
-    set({ selectedBoard: next[0] ?? null, boardExtra: next.slice(1), selection: null, multi: [], hint: next.length > 1 ? `${next.length} chapas selecionadas.` : null });
-  },
-  removeSelectedBoard: () => {
-    const s = get();
-    const ids = boardSel(s);
-    if (!ids.length) return;
-    const pieces = ids.reduce((n, id) => n + boardSelection(catalog, s.history.present, id).length, 0);
-    const names = ids.map((id) => boardName(boardsOf(s.history.present).find((b) => b.id === id)!)).join(", ");
-    if (pieces && !window.confirm(`Apagar ${names} e as ${pieces} peças que estão só ${ids.length > 1 ? "nelas" : "nela"}?`)) return;
-    for (const id of ids) {
-      const err = get().removeBoardId(id);
-      if (err) return set({ hint: err });
-    }
-  },
-  hoverBoard: null,
-  setHoverBoard: (hoverBoard) => (get().hoverBoard === hoverBoard ? undefined : set({ hoverBoard })),
-  addBoardAt: (fromId, side) => {
-    const s = get();
-    const r = addBoard(catalog, s.history.present, fromId, side);
-    if (!r.model) return set({ hint: r.error ?? null });
-    set({ history: push(s.history, r.model), hoverBoard: null, selectedBoard: r.id ?? null, boardExtra: [], selection: null, multi: [], hint: "Chapa nova." });
-  },
-  removeBoardId: (id) => {
-    const s = get();
-    const r = removeBoard(catalog, s.history.present, id);
-    if (!r.model) return r.error ?? null;
-    set({ history: push(s.history, r.model), hoverBoard: null, selectedBoard: null, boardExtra: [], selection: null, multi: [], hint: "Chapa apagada. Ctrl+Z desfaz." });
-    return null;
-  },
-  nudgeBoards: (delta) => {
-    const s = get();
-    const ids = boardSel(s);
-    if (!ids.length) return;
-    const r = moveBoards(catalog, s.history.present, ids, delta);
-    if (!r.model) return set({ hint: r.error ?? null });
-    const b = boardsOf(r.model).find((x) => x.id === ids[0])!;
-    const [cx, cz] = boardCenter(catalog, b);
-    const f = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
-    // setas seguidas na mesma chapa viram um passo só no desfazer
-    const merge = s.lastNudge === ids.join(",") && performance.now() - s.lastNudgeAt < 1500;
-    set({
-      history: merge ? { ...s.history, present: r.model } : push(s.history, r.model),
-      lastNudge: ids.join(","), lastNudgeAt: performance.now(),
-      hint: `${ids.length > 1 ? `${ids.length} chapas` : boardName(b)}: centro em (${f(cx)}; ${f(cz)}).`,
-    });
-  },
-  setBoardCenterOf: (id, cx, cz) => {
-    const s = get();
-    const r = setBoardCenter(catalog, s.history.present, id, cx, cz);
-    if (!r.model) return r.error ?? null;
-    set({ history: push(s.history, r.model), hint: null });
-    return null;
-  },
-  turnSelectedBoard: (deg) => {
-    const s = get();
-    const ids = boardSel(s);
-    if (ids.length !== 1) return set({ hint: ids.length ? "Para girar, selecione uma chapa só." : null });
-    const b = boardsOf(s.history.present).find((x) => x.id === ids[0]);
-    if (!b) return;
-    // até o próximo múltiplo de 15° (um giro livre, como 7°, vai para 15° ou 0°)
-    const rot = b.rot ?? 0;
-    const to = deg > 0 ? Math.floor(rot / 15 + 1e-6) * 15 + 15 : Math.ceil(rot / 15 - 1e-6) * 15 - 15;
-    const r = rotateBoard(catalog, s.history.present, b.id, to);
-    if (!r.model) return set({ hint: r.error ?? null });
-    const nb = boardsOf(r.model).find((x) => x.id === b.id)!;
-    const shown = String(nb.rot ?? 0).replace(".", ",");
-    set({ history: push(s.history, r.model), hint: r.note ?? `${boardName(nb)}: giro ${shown}° (Shift + ← / →).` });
-  },
-  rotateBoardOf: (id, deg) => {
-    const s = get();
-    const r = rotateBoard(catalog, s.history.present, id, deg);
-    if (!r.model) return r.error ?? null;
-    set({ history: push(s.history, r.model), hint: r.note ?? null });
-    return null;
-  },
-  setBoardsGapOf: (gap) => {
-    const s = get();
-    const r = setBoardsGap(catalog, s.history.present, boardSel(s), gap);
-    if (!r.model) return r.error ?? null;
-    set({ history: push(s.history, r.model), hint: null });
-    return null;
-  },
-  renameBoardOf: (id, name) => {
-    const s = get();
-    const next = renameBoard(s.history.present, id, name);
-    const was = boardsOf(s.history.present).find((b) => b.id === id)?.name ?? "";
-    const now = boardsOf(next).find((b) => b.id === id)?.name ?? "";
-    if (was !== now) set({ history: push(s.history, next) });
-  },
-  selectBoard: (id) => {
-    const sels = boardSelection(catalog, get().history.present, id);
-    get().setMulti(sels, false);
-    set({ hint: sels.length ? `${sels.length} peças da chapa selecionadas: Ctrl+C copia, M move, Delete apaga.` : "Essa chapa ainda está vazia." });
-  },
-  exportBoard: (id) => {
-    const s = get();
-    const m = boardAsModel(catalog, s.history.present, id);
-    const b = boardsOf(s.history.present).find((x) => x.id === id);
-    return JSON.stringify(toFile(m, s.inventory, `${s.name} - ${b ? boardName(b) : `chapa ${id.slice(1)}`}`, catalog.settings.modulo_mm, s.sheet, undefined, userPiecesUsed(catalog, m)), null, 2);
-  },
-  importToBoard: (id, raw) => {
-    const s = get();
-    let src: Model;
-    try {
-      const f = fromFile(raw);
-      registerUserPieces(catalog, f.pieces);
-      src = f.model;
-    } catch (e) {
-      return e instanceof Error ? e.message : "Arquivo inválido.";
-    }
-    const target = boardsOf(s.history.present).find((b) => b.id === id);
-    if (!target) return "Chapa não encontrada.";
-    const sels: Sel[] = [
-      ...Object.keys(src.nodes).map((k) => ({ kind: "node" as const, id: k })),
-      ...Object.keys(src.members).map((k) => ({ kind: "member" as const, id: k })),
-      ...Object.keys(src.plates).map((k) => ({ kind: "plate" as const, id: k })),
-      ...Object.keys(src.connectors).map((k) => ({ kind: "connector" as const, id: k })),
-    ];
-    const from = boardsOf(src)[0];
-    // chapa de destino girada: a estrutura gira junto (em torno do canto da chapa de origem)
-    const turn = boardRad(target) - boardRad(from);
-    if (turn) src = rotateNodes(src, new Set(Object.keys(src.nodes)), [from.x, 0, from.z], turn);
-    const clip = makeClip(src, sels);
-    if (!clip) return "O arquivo não tem peças.";
-    const r = pasteClip(catalog, s.inventory, s.history.present, clip, [clip.anchor[0] + target.x - from.x, clip.anchor[1], clip.anchor[2] + target.z - from.z]);
-    if (!r.check.ok) return r.check.errors[0];
-    set({ history: push(s.history, r.model), hint: `${r.added} peças importadas na chapa.` });
-    return null;
-  },
-  sheetBoards: null,
-  setSheetBoards: (sheetBoards) => set({ sheetBoards }),
-
+  ...moveSlice(set, get),
+  ...boardsSlice(set, get),
   repeatSelection: (step, times) => {
     const s = get();
     const sels = s.multi.length ? s.multi : s.selection ? [s.selection] : [];
@@ -776,8 +439,8 @@ export function scopeTag(model: Model, tool: Tool): string {
   return ` Etapa ${i + 1} de ${scopes.length}: ${scopes[i]?.short ?? "?"} (Espaço amplia, Shift+Espaço volta).${modeTag(model, tool)}`;
 }
 
-type SetFn = (p: Partial<State>) => void;
-function enterScope(set: SetFn, get: () => State, ref: MoveRef, level: number, viaDrag = false, lead = "") {
+export type SetFn = (p: Partial<State>) => void;
+export function enterScope(set: SetFn, get: () => State, ref: MoveRef, level: number, viaDrag = false, lead = "") {
   const m = get().history.present;
   const scopes = scopesOf(m, ref);
   const sc = scopes[level];
@@ -808,7 +471,7 @@ function enterScope(set: SetFn, get: () => State, ref: MoveRef, level: number, v
 }
 
 /** Mover um anel de cabo: segue o cursor na altura dele (↑/↓ mudam), e os cabos presos nele são recontados. */
-function startRingMove(set: SetFn, get: () => State, id: string, viaDrag: boolean) {
+export function startRingMove(set: SetFn, get: () => State, id: string, viaDrag: boolean) {
   const m = get().history.present;
   const n = m.nodes[id];
   if (!n) return;

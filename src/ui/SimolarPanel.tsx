@@ -5,10 +5,12 @@ import { useEffect, useRef, useState } from "react";
 import { catalog } from "../core/catalog";
 import { modelAt } from "../core/mechanism";
 import type { Model } from "../core/model";
-import { lockPlan, modeFrames, staticsReport, type LockSuggestion, type PartStatics } from "../core/struct/statics";
+import { modeFrames, type LockSuggestion } from "../core/struct/statics";
+import type { SimolarPart } from "../core/struct/simolarRun";
+import { runSimolar } from "./simolarClient";
 import { useApp, workingModel } from "./store";
 
-type Part = PartStatics & { locks: LockSuggestion[]; left: number };
+type Part = SimolarPart;
 interface Report { model: Model; parts: Part[] }
 interface Play { part: number; mode: number }
 
@@ -35,17 +37,11 @@ function lockLabel(s: LockSuggestion): string {
   return `${s.code} (mola contínua)`;
 }
 
-function compute(): Report {
-  const model = workingModel(useApp.getState());
-  const inv = useApp.getState().inventory;
-  const parts = staticsReport(catalog, model).map((p) => {
-    try {
-      const { list, left } = lockPlan(catalog, inv, model, p);
-      return { ...p, locks: list, left };
-    } catch {
-      return { ...p, locks: [], left: 0 };
-    }
-  });
+/** A conta pesada vai para o Web Worker (R6); o modelo de origem fica aqui, para saber se a estrutura mudou. */
+async function compute(): Promise<Report> {
+  const st = useApp.getState();
+  const model = workingModel(st);
+  const parts = await runSimolar(catalog, model, st.inventory);
   return { model, parts };
 }
 
@@ -91,18 +87,19 @@ export function SimolarPanel({ onClose }: { onClose: () => void }) {
   const current = useApp((s) => workingModel(s));
   const stale = !!report && report.model !== current;
   const timer = useRef(0);
+  // só vale a resposta do último pedido (Recalcular duas vezes seguidas, ou pôr uma peça durante a conta)
+  const asked = useRef(0);
 
   const run = () => {
     setPlay(null);
     setBusy(true);
     // deixa a tela mostrar "Calculando…" antes da conta
     window.clearTimeout(timer.current);
+    const ticket = ++asked.current;
     timer.current = window.setTimeout(() => {
-      try {
-        setReport(compute());
-      } finally {
-        setBusy(false);
-      }
+      compute()
+        .then((r) => ticket === asked.current && setReport(r))
+        .finally(() => ticket === asked.current && setBusy(false));
     }, 30);
   };
   useEffect(() => {

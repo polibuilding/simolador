@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildCatalog, type Catalog } from "../../src/core/catalog";
 import { addPolyPlate, outlineArea, polyPlatePiece, sameShape } from "../../src/core/adjustPlate";
 import { addMember, addSupport, emptyModel, findNodeAt, type Model, type Vec3 } from "../../src/core/model";
-import { validatePolyPlate } from "../../src/core/rules";
+import { validatePolyPlate } from "../../src/core/rulesPlates";
 import catalogJson from "../../data/catalog.json";
 import kitsJson from "../../data/kits.json";
 

@@ -7,7 +7,11 @@ import { available, usage, type InventoryConfig } from "./inventory";
 import {
   type Connector, type Member, type Model, type NodeKind, type Vec3, add, canonicalDir, chainOf, findNodeAt, membersAt, plateKey, prune, rotY, round4, samePos, sub, isRigidConn
 } from "./model";
-import { validateConnector, validateMember, validateMovedModel, validatePlate, validatePolyPlate, validateRope, validateSupport, type Check, type PlateGeom } from "./rules";
+import { validateConnector, validateMember, validateMovedModel, validateSupport, type Check } from "./rules";
+import { validateRope } from "./rulesCable";
+import { validatePolyPlate } from "./rulesPlates";
+import { validatePlate } from "./rulesPlates";
+import { type PlateGeom } from "./rulesPlates";
 
 export interface Clip {
   nodes: { key: string; kind: NodeKind; rel: Vec3; ring?: string; ball?: string }[];
