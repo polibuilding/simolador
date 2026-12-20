@@ -898,3 +898,5 @@ depois destas, ainda 1 movimento livre	after these, 1 free motion remains	despu�
 depois destas, ainda {1} movimentos livres	after these, {1} free motions remain	después de estas, aún {1} movimientos libres
 Travada nos vínculos não quer dizer que não deforma: a deformação vem no Simolar 3.1.	Locked by its constraints does not mean it does not deform: deformation comes with Simolar 3.1.	Trabada por sus vínculos no quiere decir que no se deforme: la deformación llega con el Simolar 3.1.
 Simolar: estaticidade, movimentos livres e o que falta travar (a deformação vem depois)	Simolar: statics, free motions and what still needs bracing (deformation comes later)	Simolar: estaticidad, movimientos libres y lo que falta trabar (la deformación llega después)
+cúpula: {1}	dome: {1}	cúpula: {1}
+triângulos com {1} esferas vizinhas	triangles with {1} neighbor spheres	triángulos con {1} esferas vecinas

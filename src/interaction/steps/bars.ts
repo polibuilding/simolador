@@ -139,9 +139,13 @@ export function triangleStep(ctx: Ctx, ev: PointerEvent, rect: DOMRect, model: M
       best = { g: order[i], d: 0 };
       tabInfo = ` (ponto ${i + 1} de ${n}: Tab próximo, Shift+Tab volta)`;
     } else {
+      // perto do cursor; quando dois caem juntos na tela (um atrás do outro), o que fecha mais barras e o da cúpula
+      // (B7) têm a vez
       for (const g of guides) {
         const d = dpx(g.pos);
-        if (d < Q.TRI_PX && (!best || d < best.d)) best = { g, d };
+        if (d >= Q.TRI_PX) continue;
+        const score = d - (g.dome ? 8 : 0) - 4 * (g.closes.length - 1);
+        if (!best || score < best.d) best = { g, d: score };
       }
       if (best) tabInfo = ` Tab percorre os ${guides.length} pontos.`;
     }

@@ -26,6 +26,14 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 A linha 2.x é desenvolvida na **BETA** (https://polibuilding.github.io/simolador/beta/), aberta pelo botão **BETA** no canto de baixo à direita. A versão oficial continua a 1.10.9 até a equipe decidir que a BETA vira a oficial.
 
+### 2.0.0-beta.23 — Cúpulas e geodésicas com cliques · 20/12/2026
+Passo R4 da Fase R (geometria universal).
+- **Pontos de cúpula:** com uma barra na mão (do kit ou criada), os pontos amarelos e laranja agora acham os vértices de uma cúpula. Basta um anel de cinco ou mais GC na mesma circunferência (o polígono regular de GC faz isso): a cúpula nasce dele, e cada esfera nova fica na esfera de referência, à distância certa das vizinhas. Depois de cinco esferas na cúpula, ela mesma vira a referência. O rodapé diz "cúpula:" (regra B7).
+- **Fecha tudo de uma vez:** o clique põe a barra e as que fecham em todas as esferas a um vão das mesmas barras, então a esfera da cúpula entra já com duas, três ou quatro barras. Uma barra de outro tamanho que caia perto por acaso não entra.
+- **Geodésica 2V só com cliques:** a meia esfera de 26 esferas e 65 barras de dois tamanhos (B3.28 e B3.71, das reguláveis A.B3-B4) sobre um anel de 10 GC sai inteira, e o Simolar mostra que ela fica de pé.
+- **Encaixe mais leve:** o fechamento em esferas que já existem e as vizinhas dos pontos amarelos são procurados só perto (pela grade da camada estrutural), não na estrutura toda.
+- Quando dois pontos caem juntos na tela (um atrás do outro), o da cúpula e o que fecha mais barras têm a vez.
+
 ### 2.0.0-beta.22 — Simolar: estaticidade e o que falta travar · 20/12/2026
 O botão **Simolar** deixou de ser "em breve" na BETA: é a primeira parte da simulação (passo R3 da Fase R; a 3.0 do plano).
 - **Estaticidade de cada parte da estrutura:** solta, **hipostática** (com quantos movimentos livres e quantos as diagonais seguram só para um lado), **estável só para um lado**, **isostática** ou **hiperestática** (com o grau: quantos vínculos a mais). Movimentos que só existem na conta linear de uma forma plana aparecem à parte. Exemplos: um tripé de molas é isostático; com uma quarta perna, hiperestático grau 1; o pórtico de esferas tem 3 movimentos livres; com uma diagonal, 2 e mais 1 só para um lado (regra M1).

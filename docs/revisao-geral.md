@@ -111,7 +111,7 @@ Os vínculos geométricos estão prontos para qualquer tamanho e ângulo. **O qu
 1. ✅ **R1 · Tirantes e cabos na estabilidade** (vínculo unilateral; feito na 2.0.0-beta.20). Critério: V4 = mecanismo; V5 = rígido para um lado; X de tirantes = rígido; Estrutura 01 com as diagonais avaliada de novo.
 2. ✅ **R2 · Camada estrutural** (`src/core/struct/`; feito na 2.0.0-beta.21). Critério: o mecanismo de hoje sai dela, com os mesmos testes passando.
 3. ✅ **R3 · Estaticidade (3.0) e "o que falta travar"** (feito na 2.0.0-beta.22): classificação, e o modo de mecanismo mostrado na cena, com a sugestão de onde pôr uma diagonal ou uma RC.
-4. **R4 · Geometria universal**: encaixe por distâncias, reaproveitando a grade espacial, para barras e tirantes entre esferas que já existem; consolidar as barras fora dos planos (E19).
+4. ✅ **R4 · Geometria universal** (feito na 2.0.0-beta.23): encaixe por distâncias, reaproveitando a grade espacial, para barras e tirantes entre esferas que já existem; consolidar as barras fora dos planos (E19).
 5. **R5 · Dados** T0–T4 com o kit em mãos (ímãs, RC90, Kit 3).
 6. **R6 · Dívida técnica**: catálogo imutável, Worker, dividir arquivos grandes.
 
