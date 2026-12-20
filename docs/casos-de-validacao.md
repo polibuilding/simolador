@@ -1,6 +1,6 @@
 # Casos de validação da simulação (linha 3.x)
 
-Versão 1.0 · 04/11/2026. Lista dos casos que a simulação precisa reproduzir antes de ser publicada. Eles viram testes automáticos em `tests/core/sim/` e, quando der, modelos de exemplo em `examples/validacao/`. Física das peças: `fisica-das-pecas.md`. Plano: `plano-simolador.md` §10.
+Versão 1.1 · 20/12/2026 (1.1: V8, a mesa da competição). Lista dos casos que a simulação precisa reproduzir antes de ser publicada. Eles viram testes automáticos em `tests/core/sim/` e, quando der, modelos de exemplo em `examples/validacao/`. Física das peças: `fisica-das-pecas.md`. Plano: `plano-simolador.md` §10.
 
 Há três famílias:
 
@@ -25,6 +25,7 @@ Etapa: em que versão da 3.x o caso passa a valer (3.0 estaticidade, 3.1 estáti
 | V5 | V4 + uma diagonal | empurrão lateral | **rígido** para o lado em que a diagonal traciona; mecanismo para o outro | TFG Fig. 12 | ✅ 2.0.0-beta.20 (E2i, geometria); força na 3.2 |
 | V6 | B12 vertical, GC embaixo e esfera em cima | peso no topo | flamba; estimativa 95–110 g; vale o T5 | §5.1 da física; T5 | 3.3 |
 | V7 | B12 vertical em GC + RC90, topo livre | peso no topo | flamba; estimativa 23–28 g; vale o T5 | idem | 3.3 |
+| V8 | mesa da competição: tampo com as duas chapas sobre molas, torre de ≈ 6 pavimentos do vídeo | bola na rampa, batida no meio da lateral menor | tampo a **≈ 3,5 Hz**, ζ ≈ 10 %, ≈ 5 mm de amplitude; o topo da torre continua oscilando depois que a mesa para. Com o T15 (massas e vídeo sem torre), vira caso com número para a mesa sozinha | vídeo da equipe (ABECE Mola 2026); `fisica-das-pecas.md` §5.4 | 3.4 |
 
 ## 2. Ensaios planos de 2008 (O-P)
 

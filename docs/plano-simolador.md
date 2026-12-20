@@ -355,6 +355,41 @@ Base física, com cada número e sua fonte: `docs/fisica-das-pecas.md` (TFG da U
 
 **O Simolar simula o kit.** O que ele prevê é o que acontece com o Mola montado: a flecha que se vê, o ímã que solta, a GC que escorrega. Como lembra Oliveira (2008), "o modo de colapso da Maquete Estrutural não corresponde à situação real". Prever a estrutura real em escala (1 M ≈ 1 m, a modulação de origem do kit) é outro problema, que fica para a 2.x/3.x.
 
+### 10.0 O ensaio da competição: a mesa e a bola (equipe e vídeo, 20/12/2026)
+
+**Este é o objetivo principal do Simolar.** O ensaio da competição de Mola (até hoje o único) é dinâmico:
+
+- **Montagem.** A torre fica sobre as **duas chapas de base** unidas, presas a um tampo de madeira. O tampo se apoia sobre molas de rigidez diferente e **só anda para o lado e volta** (um grau de liberdade).
+- **Batida.** Ao lado da mesa há uma rampa de perfil metálico. A bola desce a rampa e bate **no meio da lateral menor** do tampo, e a torre vibra.
+- **O que varia de um ensaio para outro:** a massa da bola e a altura de onde ela é solta.
+- **Critério:** passa quem faz **a torre mais alta que resiste a uma gama de ensaios**.
+
+O pedido original da 3.x, "peso próprio e cargas em gramas", continua valendo, mas como meio: a carga que decide é a batida.
+
+**Modelo:**
+
+1. **Rampa.** A bola rola e chega com v = η·√(10/7 · g · h). O 10/7 vem da bola maciça rolando sem escorregar; η junta as perdas no perfil e é estimado em ≈ 0,9.
+2. **Batida.** Dura milésimos de segundo, muito menos que um período (≈ 0,3 s), então é tratada como **impulso** no tampo: J = (1 + e)·m_bola·v·M/(m_bola + M), onde e é a restituição, estimada em ≈ 0,5, e M é a massa do tampo. A torre ainda está parada nesse instante.
+3. **Mesa.** O tampo é uma massa com mola e amortecedor, num grau só, no eixo da batida.
+4. **Torre.** Usa a rigidez K da 3.1 e a massa M da 3.4. As GC andam junto com o tampo. O sistema acoplado (torre + tampo) é integrado no tempo por 2–3 s (Newmark), com o amortecimento da mesa e o das ligações.
+5. **Resultado.** O programa mostra a animação e o deslocamento máximo do topo. A cada instante, compara a força de cada ímã e da GC na chapa com os limites da aba Física. Daí sai "aguenta" ou "o ímã da mola X solta aos 0,15 s". Para cada **par (massa da bola, altura)** da gama de ensaios, sai verde ou vermelho.
+6. **Projeto.** A **primeira frequência da torre** aparece ao lado da **frequência da mesa**, com um alerta de ressonância quando as duas ficam próximas.
+
+O que isso ensina:
+
+- **A massa da bola pesa mais que a altura.** O golpe depende de m·v, e v cresce com √h: dobrar a massa dobra o golpe, enquanto dobrar a altura o aumenta em 41 %.
+- **A ressonância é o perigo.** Fugir dela muda mais o resultado do que só acrescentar peças.
+
+**Do vídeo da equipe** (competição ABECE Mola 2026, 30 s, 5 batidas, rastreado quadro a quadro; detalhes em `fisica-das-pecas.md` §5.4):
+
+- o tampo oscila a **f ≈ 3,5 Hz** (3,41–3,51 nas cinco batidas), com amortecimento **ζ ≈ 10 %** (9,6–11,6 %), e quase para em ≈ 1 s;
+- a amplitude é de ≈ 5 mm (±30 %, pela escala da chapa), o que dá ≈ 0,11 m/s e ≈ 2,4 m/s² (≈ 0,25 g) no tampo;
+- o topo da torre balança em relação ao tampo com amplitude parecida e numa frequência próxima, e **continua depois que a mesa para**. Isso indica que a torre do vídeo tinha a primeira frequência perto da frequência da mesa.
+
+Esses números valem para o conjunto mesa + aquela torre. Para separar a mesa, falta a massa do tampo (ou um vídeo da mesa sem torre). Para a batida, faltam as massas das bolas, as alturas e a restituição: ensaio T15.
+
+**Ordem nova da 3.x (20/12/2026).** 3.0 ✅ → **3.1** (rigidez K e estática, a base de tudo) → **3.4 com o ensaio da mesa** (massa, modos, integração no tempo e conferência dos ímãs ao longo do tempo, no linear) → 3.2 (não linear e colapso passo a passo) → 3.3 (flambagem) → 3.5 (cabos). Os números das etapas ficam como estão, para não confundir as referências nos documentos; só a ordem de entrega muda.
+
 ### 10.1 O que o Simolar precisa responder
 
 1. **Fica de pé?** Mecanismo ou não, e com quantos graus de liberdade. Já existe (1.7).
@@ -364,6 +399,7 @@ Base física, com cada número e sua fonte: `docs/fisica-das-pecas.md` (TFG da U
 5. **O que solta ou dobra primeiro, e com quantos gramas**: flambagem, ímã que solta, ligação que cede, GC que escorrega, cabo frouxo.
 6. **Como balança**: frequências e modos de vibrar, e a resposta a um empurrão.
 7. **É deslocável ou indeslocável?** O efeito P-Δ é visível no kit (Oliveira, Estudo 3). O critério é o de "estrutura contraventada": o contraventamento reduz a flexibilidade lateral em ≥ 80 % (ECCS), ou o fator de carga crítica é ≥ 10.
+8. **Aguenta o ensaio da mesa?** Com qual bola e de que altura, e o que solta primeiro (§10.0). É a pergunta da competição.
 
 ### 10.2 Modelo mecânico: o grafo vira um pórtico espacial
 
@@ -393,7 +429,7 @@ Consequência didática, que o modelo reproduz de graça: numa estrutura só de 
 | **3.1 Estática linear** | Matriz de rigidez do pórtico espacial (§10.2); peso próprio; cargas em gramas; deformada em escala real (e ampliada, opcional); N e M com cores e diagramas; reações nas GC; lista de esforços | **V1** balanço B6 em GC + RC90 com 11 g → 8,0 mm (±10 %; TFG); **V2** flexão em 3 pontos, vão 110 mm, 84 g → 7–8 mm (TFG); **V3** balanço com uma esfera na ponta = T3 da equipe; **forma** de todos os ensaios O-P5 a O-P29 (sem os arcos), O-E1 a O-E14 e S1 de Oliveira (`casos-de-validacao.md`) |
 | **3.2 Não linear e falhas** | Grandes deslocamentos (corrotacional, passos de carga, Newton, reaproveitando o `newtonProject`); diagonais e cabos só tração (conjunto ativo); **ímã solta** quando a tração na ponta passa da força medida, **GC escorrega**, **RC90 cede**: o programa tira a ligação e recalcula (colapso passo a passo, ou só o aviso, conforme a equipe decidir) | V1 e V2 com cargas maiores (o leve amolecimento do TFG); pórtico de T8; ímã soltando no peso de T2 (±15 %); **S3** de Oliveira: o prédio todo engastado é "deslocável" (P-Δ visível), e com X ou núcleo de placas é "indeslocável" |
 | **3.3 Flambagem** | Por barra: Euler com o comprimento efetivo pelo tipo de ponta (rótula, RC90, GC + RC90). Global: autovalor (K + λ·K_G) → "a estrutura flamba com x g", com o modo animado | B12 rotulada ≈ 100 g e B12 em balanço ≈ 25 g (estimativas, `fisica-das-pecas.md` §5.1), ajustadas pelo T5; formas O-P1 a O-P4; **S2**: a treliça plana longa perde a estabilidade lateral só com o peso próprio, e a multiplanar não |
-| **3.4 Dinâmica** | Matriz de massa (esferas concentradas, molas e placas distribuídas); **modos e frequências** (animação); resposta a um empurrão no tempo (Newmark), com o amortecimento medido | balanço B6 + esfera ≈ 5–6 Hz e pórtico B6 com GC + RC90 ≈ 4,5 Hz (estimativas), ajustados pelo T7 |
+| **3.4 Dinâmica e ensaio da mesa** (vem logo depois da 3.1, §10.0) | Matriz de massa (esferas concentradas, molas e placas distribuídas); **modos e frequências** (animação); resposta no tempo (Newmark) a um empurrão e ao **ensaio da mesa**: tampo de um grau sobre molas, impulso da bola (massa, altura), forças nos ímãs e na GC comparadas aos limites a cada instante; varredura da gama de ensaios (verde/vermelho) e alerta de ressonância torre × mesa | balanço B6 + esfera ≈ 5–6 Hz e pórtico B6 com GC + RC90 ≈ 4,5 Hz (estimativas), ajustados pelo T7; **V8**: mesa do vídeo a 3,5 Hz com ζ ≈ 10 % (T15) |
 | **3.5 Cabos do Kit 3** | Busca de forma por densidade de forças: redes de cabos, **anel na posição de equilíbrio**, pontes pênseis; formas funiculares com pesos; cabo frouxo de verdade (com barriga) | rede em sela e cobertura suspensa do manual do Kit 3 |
 | **3.6 Calibração e confiança** | Aba "Física" nas Configurações (valores da planilha, sobrescrevíveis com proteção, como as medidas); faixa de incerteza (EI ±10 %) mostrada como "≈"; tabela "quanto confiar" por tipo de estrutura; **comparar com a foto**: sobrepor a foto do kit montado à deformada simulada na mesma vista (o método de validação de Oliveira, 2008, automatizado) | ensaios T0–T11 da equipe incorporados; pranchas podem levar uma folha "Simulação" (deformada e esforços) |
 
@@ -402,6 +438,7 @@ A ordem segue o que dá mais retorno com menos dado. A 3.0 não precisa de nenhu
 ### 10.4 Interface
 
 - **Simolar** liga o modo de simulação: a estrutura montada fica clara e a deformada aparece por cima, em escala real. O peso próprio já vem ligado.
+- **Ensaio da mesa** (a tela principal, §10.0): a torre aparece sobre o tampo, com a rampa ao lado. O usuário escolhe a massa da bola e a altura e aperta "Soltar": vê a animação, o deslocamento do topo e, se algo soltar, o quê e quando. "Gama de ensaios" roda todos os pares e mostra a tabela verde/vermelha. As frequências da torre e da mesa aparecem lado a lado.
 - **Cargas**: uma ferramenta "peso" (clique numa esfera: 10 g, 20 g… e R gira para o lado) e o **dedo virtual** (arrastar uma esfera mostra quantos gramas de força isso pede), como o empurrão do TFG.
 - **Travamento fora do plano**: uma estrutura plana tem graus de liberdade fora do plano. O rodapé sugere o artifício de Oliveira (2008): dois tirantes do topo até a chapa, ou travar o plano só na simulação.
 - **Cores**: tração azul, compressão vermelha, espessura proporcional ao esforço; momento como diagrama nas molas com RC90/CC; reações nas GC como setas.

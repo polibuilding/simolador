@@ -1,6 +1,6 @@
 # Física das peças e ligações do Kit Mola
 
-Versão 1.3 · 20/12/2026 (1.3: estimativas para tudo o que faltava medir, na aba Física da planilha e nas Configurações › Física, §8b; 1.2: massas pesadas pela equipe, formato da CC e da CC90 pelas fotos, passo do cabo medido; 1.1: dissertação de Oliveira, 2008). Base de dados física para a linha **3.x** (simulação). Reúne o que se sabe sobre massa, rigidez, resistência e comportamento dinâmico de cada peça e de cada ligação, com a fonte e o grau de confiança de cada número. Dimensões geométricas: `kit-mola-pecas.md`. Plano da simulação: `plano-simolador.md` §10. Regras de montagem: `regras-de-encaixe.md`.
+Versão 1.4 · 20/12/2026 (1.4: a mesa do ensaio da competição medida no vídeo da equipe, §5.4, e o ensaio T15; 1.3: estimativas para tudo o que faltava medir, na aba Física da planilha e nas Configurações › Física, §8b; 1.2: massas pesadas pela equipe, formato da CC e da CC90 pelas fotos, passo do cabo medido; 1.1: dissertação de Oliveira, 2008). Base de dados física para a linha **3.x** (simulação). Reúne o que se sabe sobre massa, rigidez, resistência e comportamento dinâmico de cada peça e de cada ligação, com a fonte e o grau de confiança de cada número. Dimensões geométricas: `kit-mola-pecas.md`. Plano da simulação: `plano-simolador.md` §10. Regras de montagem: `regras-de-encaixe.md`.
 
 **Status dos valores** (o mesmo da planilha `parametros.xlsx`):
 
@@ -384,6 +384,29 @@ Conferir com o ensaio T5. Atenção: se a pré-tensão (§2.4) amolecer a mola e
 
 São frequências fáceis de filmar (câmera lenta do celular, 120–240 quadros/s), ver T7. O amortecimento não tem estimativa: o aço quase não amortece, mas o atrito entre espiras encostadas e nos ímãs deve amortecer. É preciso medir.
 
+### 5.4 A mesa do ensaio da competição (vídeo da equipe, 20/12/2026)
+
+O ensaio da competição está descrito no plano, §10.0: tampo sobre molas, que só anda para o lado, e uma bola que desce a rampa e bate no meio da lateral menor. A equipe mandou um vídeo da competição ABECE Mola 2026: 30 s, 1280 × 720, 30 quadros/s, câmera na mão, com **5 batidas** da mesma torre de ≈ 6 pavimentos.
+
+**Método.** Pontos do tampo de cima e da base fixa foram rastreados quadro a quadro (fluxo óptico, com conferência de ida e volta). A diferença entre os dois tira o tremor da câmera. Em cada batida, o deslocamento no eixo da batida foi ajustado a uma oscilação amortecida.
+
+| Batida (s no vídeo) | Frequência | Amortecimento ζ | Pico a pico na tela |
+|---|---|---|---|
+| 12,6 | 3,51 Hz | 9,7 % | 3,7 px |
+| 17,3 | 3,51 Hz | 9,6 % | 4,2 px |
+| 21,4 | 3,47 Hz | 9,6 % | 3,7 px |
+| 25,1 | 3,41 Hz | 11,6 % | 4,2 px |
+| 29,4 | 3,47 Hz | 10,3 % | 4,2 px |
+| **Conjunto** | **≈ 3,5 Hz** | **≈ 10 %** | ≈ 4 px ≈ **10 mm** |
+
+- **Escala.** A chapa tem 356,8 mm no eixo da batida e ocupa ≈ 142 px, o que dá ≈ 2,5 mm/px (±30 %, pela perspectiva). A amplitude do tampo é de ≈ 5 mm, com velocidade máxima ≈ 0,11 m/s e aceleração máxima ≈ 2,4 m/s² (≈ 0,25 g).
+- **Status: medido em vídeo**, para o conjunto mesa + aquela torre. A frequência é confiável (cinco batidas iguais). O amortecimento inclui a energia que passa para a torre, então o da mesa sozinha deve ser menor. A amplitude vale como ordem de grandeza.
+- **A torre.** O topo balança em relação ao tampo com amplitude parecida (≈ 10–15 mm pico a pico), primeiro em oposição de fase ao tampo, numa frequência próxima (≈ 3,3 Hz), e **continua oscilando depois que a mesa para** (≈ 1 s). Isso indica que a torre tinha a primeira frequência perto da frequência da mesa, ou seja, estava perto da ressonância.
+- **A rigidez das molas da mesa** sai de k = (2π·f)²·M_total, quando se souber a massa: com 2 kg no total, por exemplo, dá ≈ 970 N/m.
+- **Ainda não dá para separar** a massa do tampo, a massa e a velocidade da bola nem a restituição. O vídeo mostra uma bola metálica pequena, de tamanho parecido com o de uma esfera do kit, mas sem escala segura. É o ensaio T15.
+
+Parâmetros a criar na aba Física quando a etapa começar: `mesa_frequencia_Hz` (3,5, medido em vídeo), `mesa_amortecimento_fracao` (0,10, idem), `mesa_massa_g` (a medir), `bola_massa_g` e `bola_altura_mm` (a gama de ensaios; a medir), `bola_restituicao` (0,5, estimado) e `rampa_perdas` (0,9, estimado).
+
 ---
 
 ## 6. Como o modelo físico "falha" (o que a simulação precisa prever)
@@ -435,6 +458,7 @@ Registro: `docs/ensaios-template.csv` (uma linha por leitura). Fotos: o método 
 | **T11** | Enrijecedor | Balanço do T3 com a B6 enrijecida | EI enrijecida | baixa |
 | **T12** | Onde a mola começa a curvar (RC90) | Balanço do T3 com 2 ou 3 moedas: foto de perfil, bem de perto, com o papel milimetrado atrás. Medir o trecho reto junto da RC90 e a inclinação da mola logo na saída dela | trecho rígido e mola de rotação da RC90 (§2b.4: H1 × H2) | **alta** (junto com o T3) |
 | **T13** | Pórtico com GC sozinha | Pórtico B6–B12–B6 com RC90 só nos cantos de cima e GC sem RC90; empurrar o topo de lado: as colunas giram na base (como na Fig. 5.12 de 2008)? | confirma GC = rótula no kit atual | média (2 min) |
+| **T15** | Mesa da competição | Pesar o tampo com as duas chapas (sem torre). Pesar e medir cada bola da gama de ensaios e anotar as alturas de soltura e o comprimento e a inclinação da rampa. Filmar a batida **sem torre**, de lado, com uma régua presa à base e em câmera lenta (120–240 quadros/s): dá a frequência e o amortecimento só da mesa, a velocidade da bola antes e depois da batida (restituição) e o deslocamento do tampo em mm. Um vídeo por bola, na menor e na maior altura | mesa e bola (§5.4; plano §10.0) | **alta** (não precisa do kit, só da mesa) |
 | **T14** | Viga contínua com CC | Três GC com colunas B6 e duas B12 em linha; CC na esfera do meio; peso no meio de um vão: o outro vão sobe? Ir pondo peso até a CC soltar | CC (continuidade e limite), como os ensaios 19 e 21 de 2008 | média |
 
 ---
@@ -489,3 +513,4 @@ A equipe vai ficar um tempo sem o kit. Para a simulação (3.1) não esperar, ca
 5. ~~Dissertação do criador do Mola~~: lida em 04/11 (§1b e §2b). Ela não tem números; os números continuam dependendo dos ensaios da §7.
 6. **O Simolar simula o kit, não o prédio.** O colapso do kit (ímã que solta) "não corresponde à situação real" (Oliveira). Proposta: o programa diz "no kit, isto acontece" e não tenta prever a falha de uma estrutura de aço real. Uma eventual "escala real" (1 M ≈ 1 m, como na concepção da Maquete) fica para a 2.x/3.x.
 7. **Trecho rígido da RC90**: a equipe vê, no kit, a mola sair reta da RC90 e só curvar depois? É a hipótese H2 da §2b.4 (ensaio T12).
+8. **A gama de ensaios da competição**: quais bolas (massa, diâmetro) e quais alturas? A ordem de soltura é fixa (da mais leve à mais pesada)? A torre precisa aguentar todas, ou conta até onde aguentou? "Resistir" quer dizer não cair ou não soltar nenhuma peça?
