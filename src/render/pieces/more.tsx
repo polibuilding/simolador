@@ -1,3 +1,4 @@
+import { useThree } from "@react-three/fiber";
 // Diagonais, placas e ligações em 3D. Medidas do catálogo (CC e CC90: estimadas pelas fotos da equipe, 13/11/2026).
 import { useMemo } from "react";
 import * as THREE from "three";
@@ -130,11 +131,13 @@ export function Rope({ a, b, ends = ["sphere", "sphere"], lead = [true, true], l
   const dark = useMaterial(look, DARK ? "#a9b2b8" : "#7c858c", 0.85, 0.3);
   const hit = useMemo(() => new THREE.MeshBasicMaterial({ visible: false }), []);
   const ref = useRef<THREE.InstancedMesh>(null);
+  const invalidate = useThree((st) => st.invalidate);
   useEffect(() => {
     const m = new THREE.Matrix4();
     for (let i = 0; i < balls; i++) ref.current?.setMatrixAt(i, m.makeTranslation(0, first + i * sp.pitch, 0));
     if (ref.current) (ref.current.count = balls), (ref.current.instanceMatrix.needsUpdate = true);
-  }, [balls, first, sp.pitch]);
+    invalidate(); // desenho sob demanda: as bolinhas mudaram depois do quadro
+  }, [balls, first, sp.pitch, invalidate]);
   const chainLen = Math.max(0.1, (balls - 1) * sp.pitch);
   return (
     <group position={mid} quaternion={quat} {...pickProps(p)}>

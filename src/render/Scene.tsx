@@ -252,6 +252,7 @@ function Markers() {
   const blueRef = useRef<THREE.InstancedMesh>(null);
   const yellowRef = useRef<THREE.InstancedMesh>(null);
   const orangeRef = useRef<THREE.InstancedMesh>(null);
+  const invalidate = useThree((st) => st.invalidate);
   const code = tool.kind === "place" ? tool.code : null;
   // GC: pontos azuis (a um vão de barra de outra GC) e amarelos (vértice de triângulo), nos dois modos de encaixe
   const present = useApp((s) => s.history.present);
@@ -338,7 +339,9 @@ function Markers() {
       list.forEach((p, i) => r.current?.setMatrixAt(i, m.makeTranslation(p.x, p.y, p.z)));
       if (r.current) (r.current.count = list.length), (r.current.instanceMatrix.needsUpdate = true);
     }
-  }, [dots, rings, blue, yellow, orange]);
+    // a cena só desenha sob demanda: os pontos mudaram depois do quadro, então pede outro (senão os de antes ficam)
+    invalidate();
+  }, [dots, rings, blue, yellow, orange, invalidate]);
 
   const max = 2000;
   return (

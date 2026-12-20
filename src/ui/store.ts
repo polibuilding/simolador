@@ -92,13 +92,6 @@ export const useApp = create<State>((set, get) => ({
     set((s) => ({ colorRev: s.colorRev + 1 }));
   },
   pieceDots: null,
-  savePiece: (code) => {
-    const s = get();
-    if (catalog.pieces[code]?.origin !== "user") return;
-    const savedPieces = s.savedPieces.includes(code) ? s.savedPieces : [...s.savedPieces, code];
-    writeSavedCatalog(savedPieces);
-    set({ savedPieces, hint: `${code} guardada no catálogo: fica na paleta, mesmo sem estar na montagem (× apaga; .kit leva para outro computador).` });
-  },
   addToCatalog: (codes) => {
     const savedPieces = [...new Set([...get().savedPieces, ...codes])];
     writeSavedCatalog(savedPieces);
@@ -108,12 +101,12 @@ export const useApp = create<State>((set, get) => ({
     const s = get();
     const r = removeUserPiece(catalog, code, s.history.present);
     if (!r.ok) {
-      return set({ pieceDots: r.where.length ? r.where : null, hint: r.where.length ? `${code} não sai do catálogo: ainda está na montagem (bolinhas pretas). Tire essas peças antes (X5).` : r.reason });
+      return set({ pieceDots: r.where.length ? r.where : null, hint: r.where.length ? `${code} não sai: ainda está na montagem (bolinhas pretas). Tire essas peças antes (X5).` : r.reason });
     }
     const savedPieces = s.savedPieces.filter((c) => c !== code);
     writeSavedCatalog(savedPieces);
     const armed = s.tool.kind === "place" && s.tool.code === code;
-    set({ savedPieces, pieceDots: null, ...(armed ? { tool: { kind: "select" as const }, ghost: null } : {}), ...(s.lastCode === code ? { lastCode: null } : {}), colorRev: s.colorRev + 1, hint: `${code} apagada do catálogo.` });
+    set({ savedPieces, pieceDots: null, ...(armed ? { tool: { kind: "select" as const }, ghost: null } : {}), ...(s.lastCode === code ? { lastCode: null } : {}), colorRev: s.colorRev + 1, hint: `${code} apagada da paleta e do .kit.` });
   },
   toggleSelectedBalls: () => {
     const s = get();
@@ -813,3 +806,12 @@ function startRingMove(set: SetFn, get: () => State, id: string, viaDrag: boolea
     hint: "Leve o anel até o novo lugar (↑/↓ mudam a altura); os cabos acompanham. Esc cancela.",
   });
 }
+
+// A13 (2.0.0-beta.18): toda peça criada que entra na montagem fica no catálogo (paleta e .kit), mesmo que depois
+// saia da montagem; só a lixeira dela a tira. Vale também para as do arquivo aberto.
+function keepCreated(s: State) {
+  const add = userPiecesUsed(catalog, s.history.present).map((p) => p.code).filter((c) => !s.savedPieces.includes(c));
+  if (add.length) s.addToCatalog(add);
+}
+useApp.subscribe((s, prev) => (s.history.present !== prev.history.present ? keepCreated(s) : undefined));
+keepCreated(useApp.getState());

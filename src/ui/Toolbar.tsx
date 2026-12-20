@@ -265,6 +265,7 @@ export function Toolbar() {
   const fileName = useApp((s) => s.fileName);
   const dirty = useApp((s) => s.dirty);
   const adjustable = useApp((s) => s.adjustable);
+  const kitCount = useApp((s) => s.savedPieces.length);
   const { setName, undo, redo, setSheetsOpen } = useApp.getState();
   const [fileOpen, setFileOpen] = useState(false);
   const closeFile = useCallback(() => setFileOpen(false), []);
@@ -296,9 +297,9 @@ export function Toolbar() {
         {/* 2.x (chave Ajustável): o catálogo de peças criadas em arquivo .kit (abrir junta; salvar leva o catálogo) */}
         {adjustable && (
           <span className="file-tools kit-tools" role="group" aria-label="Catálogo .kit">
-            <span className="file-ext" aria-hidden>.kit</span>
-            <button className="icon ghost" onClick={() => void openKit()} title="Abrir .kit: junta as peças do arquivo ao catálogo" aria-label="Abrir .kit"><Icon d={Ico.open} /></button>
-            <button className="icon ghost" onClick={() => void saveKit()} title="Salvar .kit: as peças do catálogo num arquivo" aria-label="Salvar .kit"><Icon d={Ico.save} /></button>
+            <span className="file-ext" title={`O seu kit de peças criadas: as ${kitCount} peças pretas da paleta (abaixo de BX, TX, PX e RCX)`}>.kit</span>
+            <button className="icon ghost" onClick={() => void openKit()} title="Abrir um .kit: as peças criadas do arquivo entram na paleta" aria-label="Abrir .kit"><Icon d={Ico.open} /></button>
+            <button className="icon ghost" onClick={() => void saveKit()} title={`Salvar o .kit: as ${kitCount} peças criadas da paleta num arquivo, para levar a outro computador ou juntar com a equipe`} aria-label="Salvar .kit"><Icon d={Ico.save} /></button>
           </span>
         )}
         <span className="file-tools" role="group" aria-label="Arquivo .mola">

@@ -1,9 +1,11 @@
 // Botões flutuantes da peça criada escolhida na paleta (2.0.0-beta.17), como a lixeira do corte nas pranchas: ícones
-// pequenos ao lado da linha, fora da paleta, só enquanto a peça está escolhida. Imprimir em 3D (placas, P8) e guardar
-// no catálogo (§11.2). O × para apagar do catálogo fica na própria linha (ao passar o mouse).
+// pequenos ao lado da linha, fora da paleta, só enquanto a peça está escolhida. Imprimir em 3D (placas, P8) e apagar
+// do catálogo (A13; desde a 2.0.0-beta.18 toda peça criada fica na paleta até ser apagada aqui).
 import { useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { catalog } from "../core/catalog";
+import { pieceLocations } from "../core/userPieces";
+import { tr } from "./i18n";
 import { exportPlateStl, isCreatedPlate } from "./PrintPlate";
 import { useApp } from "./store";
 
@@ -20,16 +22,21 @@ const PrintIcon = () => (
     <path d="M1.5 14.5h13" />
   </Svg>
 );
-/** catálogo: marcador de página */
-const SaveIcon = () => (
+/** lixeira (a mesma do corte nas pranchas) */
+const TrashIcon = () => (
   <Svg>
-    <path d="M4 2h8v12l-4-3-4 3z" />
-    <path d="M8 4.8v3.6M6.2 6.6h3.6" />
+    <path d="M2.5 4.5h11M6.5 4.5V3h3v1.5M4 4.5l.7 9h6.6l.7-9M6.7 7v4.5M9.3 7v4.5" />
   </Svg>
 );
 
+/** Apaga a peça criada do catálogo: pede confirmação; se ela está na montagem, não apaga e marca onde (X5). */
+function deletePiece(code: string) {
+  const st = useApp.getState();
+  if (pieceLocations(st.history.present, code).length) return st.deletePiece(code);
+  if (window.confirm(tr(`Apagar a ${code}? Ela sai da paleta e do .kit.`))) st.deletePiece(code);
+}
+
 export function PieceActions({ code }: { code: string }) {
-  const saved = useApp((s) => s.savedPieces.includes(code));
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [busy, setBusy] = useState(false);
   useLayoutEffect(() => {
@@ -53,7 +60,6 @@ export function PieceActions({ code }: { code: string }) {
   if (!pos || p?.origin !== "user") return null;
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
   const stl = isCreatedPlate(code);
-  if (!stl && saved) return null;
   return createPortal(
     <div className="piece-acts" style={{ left: pos.x, top: pos.y }} onPointerDown={stop}>
       {stl && (
@@ -77,11 +83,9 @@ export function PieceActions({ code }: { code: string }) {
           <PrintIcon />
         </button>
       )}
-      {!saved && (
-        <button data-act="save" onClick={() => useApp.getState().savePiece(code)} title={`Guardar a ${code} no catálogo: fica na paleta, mesmo sem estar na montagem`} aria-label={`Guardar a ${code} no catálogo`}>
-          <SaveIcon />
-        </button>
-      )}
+      <button data-act="delete" className="trash" onClick={() => deletePiece(code)} title={`Apagar a ${code} da paleta e do .kit (só se ela não estiver na montagem)`} aria-label={`Apagar a ${code}`}>
+        <TrashIcon />
+      </button>
     </div>,
     document.body,
   );

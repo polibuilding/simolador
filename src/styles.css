@@ -202,11 +202,8 @@ button { font: inherit; color: inherit; }
 }
 .piece-acts button:hover:not(:disabled) { color: var(--ink); background: var(--hover); }
 .piece-acts button:disabled { opacity: 0.5; cursor: progress; }
-/* × da peça guardada no catálogo: no lugar da quantidade, ao passar o mouse */
-.piece-del { display: none; grid-column: 3; justify-self: end; width: 20px; height: 20px; align-items: center; justify-content: center; border-radius: 6px; color: var(--muted); font-size: 15px; line-height: 1; }
-.piece.can-del:hover .piece-del { display: inline-flex; }
-.piece.can-del:hover .piece-count { display: none; }
-.piece-del:hover { color: var(--bad); background: var(--c-fdf0f0); }
+.piece-acts button.trash { color: var(--bad); }
+.piece-acts button.trash:hover { background: var(--c-fdf0f0); color: var(--bad); }
 .kit-dots { display: flex; gap: 4px; }
 .kit-dots i { width: 7px; height: 7px; border-radius: 50%; display: block; }
 .i-steel { fill: var(--c-c3c8cd); stroke: var(--graphite); stroke-width: 1; }

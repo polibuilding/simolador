@@ -1,5 +1,5 @@
-// 2.0.0-beta.17: Estoque limpo (Reguláveis e Super leves como os kits, sem textos a mais), catálogo de peças criadas
-// (guardar pelo ícone flutuante, × ao passar o mouse, bloqueio X5 com bolinhas pretas) e arquivo .kit (salvar e abrir).
+// 2.0.0-beta.17/18: Estoque limpo (Reguláveis e Super leves como os kits, sem textos a mais), peças criadas que ficam
+// na paleta (lixeira flutuante, bloqueio X5 com bolinhas pretas), arquivo .kit (salvar e abrir) e grupo "Outros".
 import { readFileSync, writeFileSync } from "node:fs";
 import { assert, clickAt, hover, load, mola, openApp, OUT } from "./lib.mjs";
 
@@ -40,29 +40,29 @@ export default async function () {
     await st(page, () => { const s = window.__simolador.store.getState(); s.setInventory({ ...s.inventory, kits: { ...s.inventory.kits, LC: 1 } }); s.toggleBall("a0"); });
     assert(await st(page, () => window.__simolador.store.getState().history.present.nodes.a0.ball) === "LC", "com 1 pacote, troca");
 
-    // --- placa criada → guardar no catálogo pelo ícone flutuante
+    // --- placa criada: entra sozinha no catálogo (paleta e .kit)
     await st(page, () => window.__simolador.store.getState().arm("PX"));
     await hover(page, [5, 8, 3]);
     await clickAt(page, [5, 8, 3], { wait: 500 });
-    await st(page, () => window.__simolador.store.getState().arm("P5"));
-    const save = page.locator('.piece-acts button[data-act="save"]');
-    await save.waitFor({ timeout: 3000 });
-    await page.screenshot({ path: `${OUT}/catalogo-acoes.png`, clip: { x: 0, y: 380, width: 420, height: 300 } });
-    await save.click();
-    assert(JSON.stringify(await st(page, () => window.__simolador.store.getState().savedPieces)) === '["P5"]', "P5 no catálogo");
-    assert(await save.count() === 0, "guardada: o ícone de guardar some");
+    assert(JSON.stringify(await st(page, () => window.__simolador.store.getState().savedPieces)) === '["P5"]', "P5 no catálogo sozinha");
     assert(/"P5"/.test(await st(page, () => localStorage.getItem("simolador:catalogo"))), "catálogo gravado no navegador");
+    await st(page, () => window.__simolador.store.getState().arm("P5"));
+    const trash = page.locator('.piece-acts button[data-act="delete"]');
+    await trash.waitFor({ timeout: 3000 });
+    assert(await page.locator('.piece-acts button[data-act="save"]').count() === 0, "não há mais botão de guardar");
+    await page.screenshot({ path: `${OUT}/catalogo-acoes.png`, clip: { x: 0, y: 380, width: 420, height: 400 } });
 
-    // --- × com a P5 na montagem: não apaga, marca onde está (X5)
-    await page.keyboard.press("Escape");
-    const row = page.locator('.palette .piece[data-code="P5"]');
-    await row.hover();
-    const del = row.locator(".piece-del");
-    assert(await del.isVisible(), "× aparece ao passar o mouse");
-    await del.click();
+    // --- lixeira com a P5 na montagem: não apaga, marca onde está (X5)
+    await trash.click();
     const dots = await st(page, () => window.__simolador.store.getState().pieceDots);
     assert(dots?.length === 1 && (await st(page, () => window.__simolador.store.getState().savedPieces)).length === 1, "na montagem: não apaga e marca com bolinha preta");
     await page.screenshot({ path: `${OUT}/catalogo-x5.png` });
+
+    // --- a placa sai da montagem: a P5 continua na paleta
+    await st(page, () => { const s = window.__simolador.store.getState(); const m = s.history.present; s.applyModel({ ...m, plates: {} }, "sem placa"); });
+    await page.waitForTimeout(200);
+    const row = page.locator('.palette .piece[data-code="P5"]');
+    assert(await row.count() === 1, "sem nenhuma P5 na montagem, ela continua na paleta");
 
     // --- .kit: salvar (baixa) e abrir noutro navegador (catálogo vazio)
     await page.evaluate(() => { delete window.showSaveFilePicker; delete window.showOpenFilePicker; });
@@ -72,11 +72,10 @@ export default async function () {
     const kit = JSON.parse(readFileSync(kitPath, "utf8"));
     assert(kit.format === "simolador-kit" && kit.pieces.length === 1 && kit.pieces[0].code === "P5", "o .kit leva a P5");
 
-    // tira a placa da montagem; agora o × apaga (com confirmação)
-    await st(page, () => { const s = window.__simolador.store.getState(); const m = s.history.present; const id = Object.keys(m.plates)[0]; s.applyModel({ ...m, plates: {} }, "sem placa"); return id; });
+    // agora a lixeira apaga (com confirmação)
+    await st(page, () => window.__simolador.store.getState().arm("P5"));
     page.once("dialog", (d) => d.accept());
-    await row.hover();
-    await row.locator(".piece-del").click();
+    await trash.click();
     await page.waitForTimeout(200);
     assert((await st(page, () => window.__simolador.store.getState().savedPieces)).length === 0, "apagada do catálogo");
     assert(await page.locator('.palette .piece[data-code="P5"]').count() === 0, "e sai da paleta");
@@ -89,7 +88,15 @@ export default async function () {
     await page.waitForFunction(() => window.__simolador.store.getState().savedPieces.includes("P5"), null, { timeout: 5000 });
     await page.locator('.palette .piece[data-code="P5"]').waitFor({ timeout: 3000 });
     const hint = await st(page, () => window.__simolador.store.getState().hint);
-    assert(/teste\.kit: 1 peça no catálogo/.test(hint), `rodapé ao abrir: ${hint}`);
+    assert(/teste\.kit: 1 peça criada na paleta/.test(hint), `rodapé ao abrir: ${hint}`);
+
+    // --- grupo "Outros" (era "Cabos") e bolinhas dos kits só com limite
+    assert(await page.locator(".palette .kit-dots").count() > 0, "com limite, as bolinhas dos kits aparecem");
+    await st(page, () => { const s = window.__simolador.store.getState(); s.setInventory({ ...s.inventory, unlimited: true }); });
+    await page.waitForTimeout(200);
+    assert(await page.locator(".palette .kit-dots").count() === 0, "sem limite, as bolinhas dos kits somem");
+    const pal = await page.locator(".palette").innerText();
+    assert(/OUTROS|Outros/.test(pal) && !/CABOS|Cabos/.test(pal), "o grupo do cabo e do enrijecedor se chama Outros");
     assert(!errors.length, `erros na página: ${errors.join(" | ")}`);
   } finally {
     await browser.close();

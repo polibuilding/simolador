@@ -26,6 +26,13 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 A linha 2.x é desenvolvida na **BETA** (https://polibuilding.github.io/simolador/beta/), aberta pelo botão **BETA** no canto de baixo à direita. A versão oficial continua a 1.10.9 até a equipe decidir que a BETA vira a oficial.
 
+### 2.0.0-beta.18 — Ângulo pela rigidez e peças criadas que ficam · 20/12/2026
+- **Ângulo entre duas peças:** selecione duas molas com uma esfera em comum, ou uma GC e a mola presa nela, e mude o ângulo no painel lateral. Quando as ligações deixam, a estrutura se acomoda: no pórtico de esferas, por exemplo, ele balança para o pilar e a viga ficarem no ângulo pedido. Quando uma RC, uma CC ou uma placa trava, o rodapé diz o que trava.
+- **Peças criadas ficam na paleta:** uma barra, tirante, placa ou RC criada não some mais quando você apaga todas da montagem. Ela fica na paleta (e no seu .kit) até você apagá-la pela **lixeira**, que aparece ao lado da paleta, junto do ícone de imprimir.
+- **.kit mais claro:** o seu .kit são as peças criadas, pretas na paleta; Salvar grava todas num arquivo e Abrir traz as de um arquivo.
+- **Paleta:** "Cabos" virou **Outros**; com **Sem limite de peças**, as bolinhas coloridas dos kits somem.
+- Correção: a cena pede um quadro novo quando os pontos de encaixe mudam, para não ficarem pontos antigos na tela.
+
 ### 2.0.0-beta.17 — Catálogo de peças, arquivo .kit e Estoque limpo · 20/12/2026
 - **Estoque limpo:** volta a ter só as linhas dos kits, agora com mais duas do mesmo jeito: **Reguláveis − n +** e **Super leves − n +** (aparecem com a chave Ajustável). O número é de pacotes, e eles contam: cada pacote de Reguláveis traz 2 de cada modelo, e cada pacote de Super leves traz 12. Saíram "Kits extras" e "Trocar esferas". A caixa **Sem limite de peças** continua.
 - **Catálogo de peças criadas:** com uma peça criada escolhida na paleta, um ícone ao lado da paleta a **guarda no catálogo**: ela fica na paleta mesmo sem estar na montagem.

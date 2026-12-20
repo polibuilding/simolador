@@ -308,17 +308,17 @@ export function initFiles(): void {
 
 const KIT_TYPES = [{ description: "Catálogo de peças do siMOLAdor", accept: { "application/json": [".kit"] } }];
 
-/** Salvar .kit: as peças do catálogo deste navegador num arquivo, para levar a outro computador ou à equipe. */
+/** Salvar .kit: as peças criadas (o catálogo deste navegador, as pretas da paleta) num arquivo, para levar a outro computador ou à equipe. */
 export async function saveKit(): Promise<void> {
   const st = useApp.getState();
   const codes = st.savedPieces.filter((c) => catalog.pieces[c]?.origin === "user");
   if (!codes.length) {
-    useApp.setState({ hint: "O catálogo está vazio: escolha uma peça criada na paleta e guarde-a no catálogo." });
+    useApp.setState({ hint: "Ainda não há peças criadas: crie uma com BX, TX, PX ou RCX; ela fica na paleta e entra no .kit." });
     return;
   }
   const suggested = `${fileNameOf(st.name).replace(/\.mola$/i, "")} - pecas.kit`;
   const text = (name: string) => JSON.stringify(toKitFile(catalog, name, codes, APP_VERSION), null, 2);
-  const done = (file: string) => useApp.setState({ hint: `${file}: ${codes.length} ${codes.length === 1 ? "peça" : "peças"} do catálogo (${codes.join(", ")}).` });
+  const done = (file: string) => useApp.setState({ hint: `${file}: ${codes.length} ${codes.length === 1 ? "peça criada" : "peças criadas"} (${codes.join(", ")}).` });
   if (canSaveInPlace()) {
     try {
       const handle = await win().showSaveFilePicker!({ suggestedName: suggested, types: KIT_TYPES });
@@ -345,7 +345,7 @@ export function openKitText(text: string, fileName: string): boolean {
     if (!st.adjustable) st.setAdjustable(true); // peças criadas: a chave Ajustável liga sozinha (X11)
     const novas = r.added.length;
     const parts = [
-      `${fileName}: ${r.codes.length} ${r.codes.length === 1 ? "peça" : "peças"} no catálogo`,
+      `${fileName}: ${r.codes.length} ${r.codes.length === 1 ? "peça criada" : "peças criadas"} na paleta`,
       novas < r.codes.length ? `${r.codes.length - novas} já ${r.codes.length - novas === 1 ? "estava" : "estavam"}` : "",
       ...r.renamed.map(([a, b]) => `${a} virou ${b}`),
       [...refused, ...r.refused].length ? `fora: ${[...refused, ...r.refused].join("; ")}` : "",

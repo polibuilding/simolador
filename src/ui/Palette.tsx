@@ -3,8 +3,7 @@ import { PieceActions } from "./PieceActions";
 import { catalog } from "../core/catalog";
 import { available, stockOf, usage } from "../core/inventory";
 import { ropePlan, ropeSpec, STIFF_TOOL } from "../core/rope";
-import { pieceLocations, withUserPieces } from "../core/userPieces";
-import { tr } from "./i18n";
+import { withUserPieces } from "../core/userPieces";
 import { LIGHT_BALL, lightBallCount } from "../core/lightBalls";
 import { ADJ_BAR, ADJ_PLATE, ADJ_RC, ADJ_TIE, adjustableNeeds, isKitXTool } from "../core/adjustable";
 
@@ -21,7 +20,7 @@ export const GROUPS: { title: string; codes: string[] }[] = [
   { title: "Ligações", codes: ["RC90", "CC", "CC90"] },
   // Kit 3: o cabo (dois cliques: esfera e esfera) e o enrijecedor (clique na mola); ligações e clipes de cabo entram sozinhos
   // anéis e clip de múltiplos cabos não se colocam (2.0.0-beta.11, K10/K11): o cabo os escolhe pelo que chega em cada ponto
-  { title: "Cabos", codes: ["CABLE", STIFF_TOOL] },
+  { title: "Outros", codes: ["CABLE", STIFF_TOOL] },
 ];
 
 /** códigos de estoque por trás de uma entrada da paleta (o enrijecedor junta BS6 e BS12) */
@@ -227,6 +226,9 @@ export function Icon({ code }: { code: string }) {
 
 function KitDots({ code }: { code: string }) {
   const codes = stockCodes(code);
+  // sem limite de peças, de que kit vem cada peça não importa: as bolinhas só aparecem com o estoque contado
+  const unlimited = useApp((s) => s.inventory.unlimited);
+  if (unlimited) return null;
   return (
     <span className="kit-dots" aria-label="Kits que trazem esta peça">
       {Object.entries(catalog.kits).map(([id, k]) =>
@@ -395,16 +397,8 @@ export const Chevrons = ({ dir }: { dir: "left" | "right" }) => (
   </svg>
 );
 
-/** × da peça guardada: confirma e apaga do catálogo; se ela está na montagem, não apaga e marca onde (X5). */
-function deleteSaved(code: string) {
-  const st = useApp.getState();
-  if (pieceLocations(st.history.present, code).length) return st.deletePiece(code);
-  if (window.confirm(tr(`Apagar a ${code} do catálogo? Ela sai da paleta e deste navegador.`))) st.deletePiece(code);
-}
-
 export function Palette({ hidden = false }: { hidden?: boolean }) {
   const { groups, info, tool } = usePalette();
-  const saved = useApp((s) => s.savedPieces);
   return (
     <aside className={`palette${hidden ? " is-hidden" : ""}`} aria-label="Peças" aria-hidden={hidden}>
       <button className="palette-min" onClick={() => useApp.getState().setPaletteMini(true)} title="Recolher a paleta (fica um menu pequeno só com os símbolos)" aria-label="Recolher a paleta">
@@ -419,14 +413,12 @@ export function Palette({ hidden = false }: { hidden?: boolean }) {
             if (code === LIGHT_BALL) return <LightBalls key={code} />;
             const { total, left, armed, empty, unit } = info(code);
             const user = catalog.pieces[code]?.origin === "user";
-            // peça guardada no catálogo: ao passar o mouse, um × no lugar da quantidade apaga (pede confirmação; X5)
-            const canDel = user && saved.includes(code);
             // a cor das peças criadas fica no painel lateral (S5), não aqui
             const row = (
               <button
                 key={code}
                 data-code={code}
-                className={`piece${armed ? " armed" : ""}${empty ? " empty" : ""}${canDel ? " can-del" : ""}`}
+                className={`piece${armed ? " armed" : ""}${empty ? " empty" : ""}`}
                 aria-pressed={armed}
                 disabled={empty}
                 title={empty ? `Acabou: ${paletteName(code)}` : `${paletteName(code)} · ${code === ADJ_PLATE ? "clique nas esferas do contorno, em ordem, e feche na primeira" : code === ADJ_RC ? "clique numa mola e depois em outra da mesma esfera" : code === "CABLE" || isKitXTool(code) ? "clique numa esfera e depois em outra" : code === STIFF_TOOL ? "clique numa mola B6 ou B12" : "clique ou arraste para a cena"}`}
@@ -453,27 +445,9 @@ export function Palette({ hidden = false }: { hidden?: boolean }) {
                     )}
                   </span>
                 )}
-                {canDel && (
-                  <span
-                    className="piece-del"
-                    role="button"
-                    tabIndex={-1}
-                    aria-label={`Apagar a ${code} do catálogo`}
-                    title={`Apagar a ${code} do catálogo`}
-                    onPointerDown={(e) => e.stopPropagation()}
-                    onPointerUp={(e) => e.stopPropagation()}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      e.preventDefault();
-                      deleteSaved(code);
-                    }}
-                  >
-                    ×
-                  </span>
-                )}
               </button>
             );
-            // peça criada escolhida: imprimir em 3D (placa, P8) e guardar no catálogo, flutuando ao lado (§11.2)
+            // peça criada escolhida: imprimir em 3D (placa, P8) e apagar, flutuando ao lado (A13)
             return armed && user ? [row, <PieceActions key={`${code}-acts`} code={code} />] : row;
           })}
         </section>

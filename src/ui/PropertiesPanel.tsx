@@ -4,7 +4,8 @@ import { catalog } from "../core/catalog";
 import { available, usage, structureMass } from "../core/inventory";
 import { boardsOf, componentOf, DISP_AXIS, isRigidConn, len, nodeCode, sub, toDisp, type Model, type Vec3 } from "../core/model";
 import { LIGHT_BALL } from "../core/lightBalls";
-import { barPair, completePolygon, gcPair, setBarAngle, setGcPair } from "../core/pairs";
+import { completePolygon, gcPair, setGcPair } from "../core/pairs";
+import { anglePair, setPairAngle } from "../core/angles";
 import { boardCenter, boardName, boardSelection, boardSize, boardsGap } from "../core/boards";
 import { NumField } from "../render/Boards";
 import { Chevrons } from "./Palette";
@@ -698,18 +699,19 @@ function PairTools({ a, b }: { a: { kind: string; id: string }; b: { kind: strin
   const [sides, setSides] = useState(10);
   const apply = (r: { model?: Model; error?: string }, hint: string) => (r.model ? (useApp.getState().applyModel(r.model, hint), null) : r.error ?? "Não deu.");
   const deg = (v: number) => `${v.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}°`;
-  if (a.kind === "member" && b.kind === "member") {
-    const pr = barPair(catalog, model, a.id, b.id);
-    if (!pr) return null;
+  // ângulo entre duas molas, ou entre a GC e a mola presa nela, pela rigidez das ligações (E20)
+  const ang = anglePair(catalog, model, a, b);
+  if (ang) {
+    const bars = ang.kind === "bars";
     return (
-      <Section title="Entre as duas molas">
+      <Section title={bars ? "Entre as duas molas" : "Entre a GC e a mola"}>
         <dl>
           <Row
-            k="Ângulo"
-            v={<NumField value={Math.round(pr.angle * 100) / 100} suffix="°" width={56} title="Ângulo entre as duas molas: a segunda selecionada gira em volta da esfera comum, no plano das duas" onCommit={(v) => apply(setBarAngle(catalog, model, a.id, b.id, v), `Ângulo entre as molas: ${deg(v)}. A segunda girou em volta da esfera comum.`)} />}
+            k={bars ? "Ângulo" : "Com a chapa"}
+            v={<NumField value={Math.round(ang.angle * 100) / 100} suffix="°" width={56} title={bars ? "Ângulo entre as duas molas: a segunda selecionada gira em volta da esfera comum; se ela fecha um anel, a estrutura se acomoda, se as ligações deixarem" : "Inclinação da mola com a chapa: ela gira em volta da GC (rótula), e a estrutura se acomoda, se as ligações deixarem"} onCommit={(v) => apply(setPairAngle(catalog, model, ang, v), bars ? `Ângulo entre as molas: ${deg(v)}.` : `Mola a ${deg(v)} da chapa.`)} />}
           />
         </dl>
-        <p className="pair-note">A primeira selecionada fica; a segunda gira com o que está pendurado nela. Polígonos regulares: ângulo interno = 180° − 360°/N (pentágono 108°, hexágono 120°, decágono 144°).</p>
+        <p className="pair-note">{bars ? "A primeira selecionada fica; a segunda gira. Polígonos regulares: ângulo interno = 180° − 360°/N (pentágono 108°, hexágono 120°, decágono 144°)." : "A GC é rótula: a mola gira em volta dela. RC na base, RC nos cantos, CC e placas podem travar."}</p>
       </Section>
     );
   }

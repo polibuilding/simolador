@@ -88,10 +88,9 @@ export interface State {
   pickColorFrom: (hex: string, from: string) => void;
   /** troca a cor de uma peça criada (hex #rrggbb); vale para todas as peças com esse código */
   setPieceColor: (code: string, hex: string) => void;
-  /** peças criadas guardadas no catálogo deste navegador (2.x, §11.2): aparecem na paleta mesmo sem uso */
+  /** peças criadas do catálogo deste navegador (2.x, A13): todas as que já entraram na montagem ou vieram de um .kit;
+   * ficam na paleta (e vão no .kit) até serem apagadas pela lixeira */
   savedPieces: string[];
-  /** guarda a peça criada no catálogo */
-  savePiece: (code: string) => void;
   /** tira a peça do catálogo (X5: bloqueia se ela está na montagem e marca onde, com `pieceDots`) */
   deletePiece: (code: string) => void;
   /** junta peças ao catálogo (de um .kit); devolve o resultado para o rodapé */
