@@ -141,6 +141,10 @@ export interface State {
   /** giros seguidos com R contam como um passo só no Desfazer */
   rotChain: Model | null;
   ghost: Ghost | null;
+  /** Simolar (M2): a estrutura mostrada num movimento livre (as esferas `ids` andam) */
+  simShow: { model: Model; ids: Set<string> } | null;
+  /** Simolar (M3): põe uma peça sugerida em "o que falta travar" (com as regras de encaixe e o estoque) */
+  applyLock: (cand: Candidate) => boolean;
   hint: string | null;
   rotIndex: number;
   selection: Sel | null;

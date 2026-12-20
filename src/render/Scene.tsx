@@ -155,7 +155,8 @@ function ModelView() {
   const hoverId = useApp((s) => s.hoverId);
   const toolHover = useApp((s) => s.toolHover);
   const selecting = useApp((s) => s.tool.kind === "select" || !!s.dropper);
-  const groupGhost = useApp((s) => (s.ghost?.kind === "group" ? s.ghost : null));
+  // a peça andando (fantasma) ou o movimento livre do Simolar (M2): a estrutura original some ali
+  const groupGhost = useApp((s) => (s.ghost?.kind === "group" ? s.ghost : s.simShow));
   const multiIds = useMemo(() => new Set(multi.map((x) => x.id)), [multi]);
   const lookOf = (id: string): Look =>
     groupGhost?.ids.has(id)
@@ -201,6 +202,32 @@ function candidateModel(base: Model, c: Candidate): { model: Model } {
   return { model: m };
 }
 
+/** Só o que se move (e as barras presas a ele); as esferas fixas nas pontas já estão na cena. */
+function MovingPart({ model: g, ids, look }: { model: Model; ids: Set<string>; look: Look }) {
+  const members = Object.fromEntries(Object.entries(g.members).filter(([, m]) => ids.has(m.a) || ids.has(m.b)));
+  // placas que se mexem (algum canto anda): por exemplo, a placa apoiada em duas GC girando junto com o pórtico
+  const plates = Object.fromEntries(Object.entries(g.plates).filter(([, p]) => p.corners.some((c) => ids.has(c))));
+  const used = new Set<string>([...ids]);
+  for (const m of Object.values(members)) (used.add(m.a), used.add(m.b));
+  for (const p of Object.values(plates)) p.corners.forEach((c) => used.add(c));
+  const part: Model = {
+    ...g,
+    nodes: Object.fromEntries(Object.entries(g.nodes).filter(([k]) => used.has(k))),
+    members,
+    plates,
+    connectors: Object.fromEntries(Object.entries(g.connectors).filter(([, c]) => ids.has(c.node))),
+  };
+  const fixedEnds = new Set([...used].filter((k) => !ids.has(k)));
+  return <ModelGroup model={part} lookOf={() => look} interactive={false} hidden={fixedEnds} context={g} />;
+}
+
+/** Simolar (M2): a estrutura num movimento livre, com as peças de verdade (não fantasma). */
+function SimShowView() {
+  const show = useApp((s) => (s.ghost?.kind === "group" ? null : s.simShow));
+  if (!show) return null;
+  return <MovingPart model={show.model} ids={show.ids} look="normal" />;
+}
+
 function GhostView() {
   const ghost = useApp((s) => s.ghost);
   const base = useModel();
@@ -211,27 +238,7 @@ function GhostView() {
     const old = new Set(Object.keys(ghost.part.nodes).filter((k) => !ghost.ids.has(k)));
     return <ModelGroup model={ghost.part} lookOf={() => look} interactive={false} hidden={old} context={ghost.model} />;
   }
-  if (ghost.kind === "group") {
-    const look: Look = ghost.check.ok ? "valid" : "invalid";
-    // só o que se move (e as barras presas a ele); as esferas fixas nas pontas já estão na cena
-    const ids = ghost.ids;
-    const g = ghost.model;
-    const members = Object.fromEntries(Object.entries(g.members).filter(([, m]) => ids.has(m.a) || ids.has(m.b)));
-    // placas que se mexem (algum canto anda): por exemplo, a placa apoiada em duas GC girando junto com o pórtico
-    const plates = Object.fromEntries(Object.entries(g.plates).filter(([, p]) => p.corners.some((c) => ids.has(c))));
-    const used = new Set<string>([...ids]);
-    for (const m of Object.values(members)) (used.add(m.a), used.add(m.b));
-    for (const p of Object.values(plates)) p.corners.forEach((c) => used.add(c));
-    const part: Model = {
-      ...g,
-      nodes: Object.fromEntries(Object.entries(g.nodes).filter(([k]) => used.has(k))),
-      members,
-      plates,
-      connectors: Object.fromEntries(Object.entries(g.connectors).filter(([, c]) => ids.has(c.node))),
-    };
-    const fixedEnds = new Set([...used].filter((k) => !ids.has(k)));
-    return <ModelGroup model={part} lookOf={() => look} interactive={false} hidden={fixedEnds} context={g} />;
-  }
+  if (ghost.kind === "group") return <MovingPart model={ghost.model} ids={ghost.ids} look={ghost.check.ok ? "valid" : "invalid"} />;
   const look: Look = ghost.cand.check.ok ? "valid" : "invalid";
   const { model } = candidateModel(base, ghost.cand);
   // esferas que já existem não são redesenhadas: só a peça nova (e a esfera nova da ponta)
@@ -454,10 +461,12 @@ function TurningJoints() {
   const tool = useApp((s) => s.tool);
   const ghost = useApp((s) => s.ghost);
   const present = useApp((s) => s.history.present);
+  const sim = useApp((s) => s.simShow);
   const pts = useMemo(() => {
-    if ((tool.kind !== "moveNode" && tool.kind !== "moveBody") || ghost?.kind !== "group") return [];
-    return turningJoints(catalog, present, ghost.model, ghost.ids).map((id) => toWorld(ghost.model.nodes[id].pos));
-  }, [tool, ghost, present]);
+    const g = (tool.kind === "moveNode" || tool.kind === "moveBody") && ghost?.kind === "group" ? ghost : ghost?.kind !== "group" ? sim : null;
+    if (!g) return [];
+    return turningJoints(catalog, present, g.model, g.ids).map((id) => toWorld(g.model.nodes[id].pos));
+  }, [tool, ghost, present, sim]);
   if (!pts.length) return null;
   return (
     <group raycast={() => null}>
@@ -1039,6 +1048,7 @@ export function Scene() {
       <BoardsView />
       <ModelView />
       <GhostView />
+      <SimShowView />
       <Markers />
       <LinkMark />
       <PlateMarks />

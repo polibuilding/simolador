@@ -36,6 +36,7 @@
   --c-b3bab7: #b3bab7;
   --c-b4373b: #b4373b;
   --c-b8bfbc: #b8bfbc;
+  --c-c0761a: #c0761a;
   --c-c2c9c6: #c2c9c6;
   --c-c3c8cd: #c3c8cd;
   --c-cfd5d2: #cfd5d2;
@@ -144,6 +145,25 @@ button { font: inherit; color: inherit; }
 .stepper output { min-width: 18px; text-align: center; font-weight: 700; }
 .stock-unlimited { display: flex; gap: 8px; align-items: center; margin: 12px 0; }
 .popover-close { width: 100%; }
+/* Simolar (M1–M3): estaticidade por parte, movimento e o que falta travar */
+.sim-panel { width: 300px; max-height: calc(100vh - 120px); overflow-y: auto; }
+.sim-head { display: flex; align-items: baseline; justify-content: space-between; }
+.sim-head .popover-title { margin-bottom: 8px; }
+.popover .sim-head button { border: none; padding: 0 4px; font-size: 16px; line-height: 1; }
+.sim-muted { margin: 0 0 4px; font-size: 11px; opacity: 0.6; }
+.sim-stale { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; font-size: 12px; }
+.sim-part { padding: 8px 0; border-top: 1px solid var(--rule); }
+.sim-class { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; }
+.sim-part.sim-hipostatica .sim-class b, .sim-part.sim-solta .sim-class b { color: var(--c-b4373b); }
+.sim-part.sim-um-lado .sim-class b { color: var(--c-c0761a); }
+.popover .sim-play { padding: 1px 8px; font-size: 11px; min-width: 34px; }
+.popover .sim-play.on { border-color: var(--ink); background: var(--rule); }
+.sim-detail { margin: 2px 0 0; font-size: 12px; opacity: 0.8; }
+.sim-sub { margin: 8px 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.6; }
+.sim-locks { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.popover .sim-locks button { width: 100%; text-align: left; padding: 4px 8px; font-size: 12px; }
+.sim-note { margin: 8px 0 0; font-size: 11px; opacity: 0.6; }
+
 .toolbar-error {
   position: absolute; left: 16px; top: calc(100% + 8px); margin: 0;
   background: var(--panel); border: 1px solid var(--bad); color: var(--bad); padding: 8px 12px;
@@ -1195,6 +1215,7 @@ dl { margin: 0 0 16px; }
   --c-b3bab7: #6b7573;
   --c-b4373b: #f08a8d;
   --c-b8bfbc: #66706e;
+  --c-c0761a: #f0a85a;
   --c-c2c9c6: #4f5957;
   --c-c3c8cd: #59636a;
   --c-cfd5d2: #454e50;

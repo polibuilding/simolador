@@ -70,13 +70,11 @@ export interface StaticCount {
   selfStress: number;
 }
 
-/** Contagem de estaticidade da estrutura inteira, nas posições atuais. `ties` (padrão): tirantes esticados contam. */
-export function staticCount(cat: Catalog, model: Model, opts: { ties?: boolean } = {}): StaticCount {
-  const mech = buildMech(cat, model, new Set(Object.keys(model.nodes)));
-  const x = new Float64Array(3 * mech.ids.length);
-  mech.ids.forEach((id, i) => model.nodes[id].pos.forEach((v, k) => (x[3 * i + k] = v)));
+/** Contagem de estaticidade de um conjunto (mecanismo `mech` nas posições `x`), com a base dos movimentos livres. */
+export function staticCountOf(mech: Mech, x: Float64Array, opts: { ties?: boolean } = {}): StaticCount & { B: BMatrix; kernel: number[][] } {
   const B = compatibility(mech, x, { ties: opts.ties ?? true });
-  const rank = rankOf(B);
+  const C = 3 * B.cols.length;
+  const ns = B.rows.length ? nullSpace(B.rows, C) : { rank: 0, basis: Array.from({ length: C }, (_, i) => Array.from({ length: C }, (_, j) => (i === j ? 1 : 0))) };
   // sobra das placas: linhas do corpo rígido − posto delas sozinhas
   let spare = 0;
   for (const g of mech.rigids) {
@@ -84,7 +82,15 @@ export function staticCount(cat: Catalog, model: Model, opts: { ties?: boolean }
     const r = rigidityRows(solo, x, (i) => 3 * i, x.length);
     spare += r.length - nullSpace(r, x.length).rank;
   }
-  const free = 3 * B.cols.length;
   const links = B.rows.length - spare;
-  return { free, links, rank, mechanisms: free - rank, selfStress: links - rank };
+  return { free: C, links, rank: ns.rank, mechanisms: C - ns.rank, selfStress: links - ns.rank, B, kernel: ns.basis };
+}
+
+/** Contagem de estaticidade da estrutura inteira, nas posições atuais. `ties` (padrão): tirantes esticados contam. */
+export function staticCount(cat: Catalog, model: Model, opts: { ties?: boolean } = {}): StaticCount {
+  const mech = buildMech(cat, model, new Set(Object.keys(model.nodes)));
+  const x = new Float64Array(3 * mech.ids.length);
+  mech.ids.forEach((id, i) => model.nodes[id].pos.forEach((v, k) => (x[3 * i + k] = v)));
+  const { free, links, rank, mechanisms, selfStress } = staticCountOf(mech, x, opts);
+  return { free, links, rank, mechanisms, selfStress };
 }

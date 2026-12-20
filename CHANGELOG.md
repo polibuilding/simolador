@@ -26,6 +26,14 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 A linha 2.x é desenvolvida na **BETA** (https://polibuilding.github.io/simolador/beta/), aberta pelo botão **BETA** no canto de baixo à direita. A versão oficial continua a 1.10.9 até a equipe decidir que a BETA vira a oficial.
 
+### 2.0.0-beta.22 — Simolar: estaticidade e o que falta travar · 20/12/2026
+O botão **Simolar** deixou de ser "em breve" na BETA: é a primeira parte da simulação (passo R3 da Fase R; a 3.0 do plano).
+- **Estaticidade de cada parte da estrutura:** solta, **hipostática** (com quantos movimentos livres e quantos as diagonais seguram só para um lado), **estável só para um lado**, **isostática** ou **hiperestática** (com o grau: quantos vínculos a mais). Movimentos que só existem na conta linear de uma forma plana aparecem à parte. Exemplos: um tripé de molas é isostático; com uma quarta perna, hiperestático grau 1; o pórtico de esferas tem 3 movimentos livres; com uma diagonal, 2 e mais 1 só para um lado (regra M1).
+- **O movimento na cena:** ▶ mostra a estrutura balançando no movimento livre, com as peças de verdade e as rótulas que giram em laranja; clicar de novo passa ao próximo movimento. Esc para (M2).
+- **O que falta travar:** uma lista curta de peças do kit que travariam os movimentos livres (diagonal, RC90 num canto ou na base, CC), escolhidas uma de cada vez pela que mais trava. A diagonal vem sempre com a outra do mesmo vão (em X), porque sozinha segura um lado só. Passar o mouse mostra a peça no lugar; clicar põe (com Desfazer) e recalcula (M3).
+- A conta só roda quando pedida (ao abrir, em Recalcular ou depois de pôr uma peça), para a montagem continuar leve.
+- Na oficial (1.10.9), o Simolar continua "em breve".
+
 ### 2.0.0-beta.21 — Base da simulação: a estrutura vista como barras e vínculos · 20/12/2026
 Entrega por dentro, sem mudança no jeito de usar (passo R2 da Fase R, preparação do Simolar):
 - **Uma leitura só da estrutura:** o programa passa a ler a montagem uma vez, como engenheiro: quais esferas cada mola liga, que molas são tirantes (só tração), e o que cada ligação faz (RC trava o ângulo no plano dela, CC deixa a viga contínua, placa é corpo rígido, GC é rótula). Tudo o que mexe com rigidez — duplo clique, Espaço, ângulo entre duas peças, estabilidade com diagonais — sai dessa mesma leitura, que fica guardada até a próxima edição. Em estruturas grandes, montar o conjunto que se mexe ficou mais rápido (≈ 0,5 → 0,2 ms em 250 esferas).

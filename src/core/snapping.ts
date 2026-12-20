@@ -176,6 +176,11 @@ export function plateCandidates(cat: Catalog, inv: InventoryConfig, model: Model
 }
 
 export function connectorCandidates(cat: Catalog, inv: InventoryConfig, model: Model, code: string, nodeId: string): Candidate[] {
+  return connectorSpecs(cat, model, code, nodeId).map((spec) => ({ kind: "connector" as const, spec, check: validateConnector(cat, inv, model, spec) }));
+}
+
+/** Onde a ligação `code` poderia ir na esfera (ou GC) `nodeId`, sem conferir as regras (isso é `validateConnector`). */
+export function connectorSpecs(cat: Catalog, model: Model, code: string, nodeId: string): ConnectorSpec[] {
   const n = model.nodes[nodeId];
   if (!n) return [];
   const bars = membersAt(model, nodeId).filter((m) => cat.pieces[m.code]?.type === "bar");
@@ -206,7 +211,7 @@ export function connectorCandidates(cat: Catalog, inv: InventoryConfig, model: M
       for (const side of sidesAround(ax, frameRadAt(cat, boardsOf(model), n.pos[0], n.pos[2]))) if (!has(side)) specs.push({ code, node: nodeId, dirs: [ax], side });
     }
   }
-  return specs.map((spec) => ({ kind: "connector" as const, spec, check: validateConnector(cat, inv, model, spec) }));
+  return specs;
 }
 
 /** GC: ponto (em módulos) → posição encaixada na grade da chapa mais perto, ou livre. */

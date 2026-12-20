@@ -1,6 +1,7 @@
 import { tr } from "./i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { catalog, REG_KIT, type Catalog } from "../core/catalog";
+import { SimolarPanel } from "./SimolarPanel";
 import { minKits, usage } from "../core/inventory";
 import { LIGHT_BALL, lightBallCount } from "../core/lightBalls";
 import { adjustableNeeds } from "../core/adjustable";
@@ -241,17 +242,6 @@ function Brand() {
   );
 }
 
-/** Simolar (em breve). */
-function SimPanel({ onClose }: { onClose: () => void }) {
-  const ref = useDismiss(onClose);
-  return (
-    <div ref={ref} className="popover right" role="dialog" aria-label="Simolar">
-      <p className="popover-title">Simolar · em breve</p>
-      <p className="popover-text">Aqui vai entrar a simulação da estrutura montada: deformação, estaticidade e estabilidade (a linha 3.x, "de engenharia").</p>
-    </div>
-  );
-}
-
 function LibraryMenu({ onClose }: { onClose: () => void }) {
   const ref = useDismiss(onClose);
   return <LibraryPanel onClose={onClose} dismissRef={ref} />;
@@ -342,10 +332,10 @@ export function Toolbar() {
           <Icon d={Ico.sheet} /> Pranchas
         </button>
         <div className="menu">
-          <button className="primary" onClick={() => setSimOpen((o) => !o)} aria-expanded={simOpen} title="Simular a estrutura (em breve)">
+          <button className="primary" onClick={() => setSimOpen((o) => !o)} aria-expanded={simOpen} title="Simolar: estaticidade, movimentos livres e o que falta travar (a deformação vem depois)">
             <Icon d={Ico.sim} /> Simolar
           </button>
-          {simOpen && <SimPanel onClose={closeSim} />}
+          {simOpen && <SimolarPanel onClose={closeSim} />}
         </div>
       </div>
     </header>

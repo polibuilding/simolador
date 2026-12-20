@@ -72,50 +72,59 @@ export function structureOf(cat: Catalog, model: Model): Structure {
       elements.push({ kind: "tie", member: m.id, a: m.a, b: m.b, L, taut: L >= nominal - tol });
     } else elements.push({ kind: "bar", member: m.id, a: m.a, b: m.b, L });
   }
-  const isBar = (m: { code: string }) => memberKind(cat, m.code) === "bar";
   const conditions: Condition[] = [];
   for (const cn of Object.values(model.connectors) as Connector[]) {
-    if (!model.nodes[cn.node]) continue;
-    if (isRigidConn(cn.code) && cn.base) {
-      const col = memberAlong(model, cn.node, cn.dirs[0] ?? UP, isBar);
-      if (!col) continue;
-      const top = other(col, cn.node);
-      const side = cn.dirs[1];
-      conditions.push({ kind: "rcBase", conn: cn.id, node: cn.node, top, member: col.id, plane: RC90_BASE_ENGASTA || !side ? undefined : { p: P(top), n: norm(side) } });
-      continue;
-    }
-    if (isRigidConn(cn.code) && cn.dirs.length === 2) {
-      const m1 = memberAlong(model, cn.node, cn.dirs[0], isBar);
-      const m2 = memberAlong(model, cn.node, cn.dirs[1], isBar);
-      if (!m1 || !m2) continue;
-      const e1 = other(m1, cn.node);
-      const e2 = other(m2, cn.node);
-      conditions.push({ kind: "rc", conn: cn.id, node: cn.node, ends: [e1, e2], L: len(sub(P(e1), P(e2))), members: [m1.id, m2.id] });
-      continue;
-    }
-    if (cn.code === "CC" || cn.code === "CC90") {
-      const ax = cn.dirs[0];
-      if (!ax) continue;
-      const m1 = memberAlong(model, cn.node, ax, isBar);
-      const m2 = memberAlong(model, cn.node, scale(ax, -1), isBar);
-      if (!m1 || !m2) continue;
-      const a = other(m1, cn.node);
-      const b = other(m2, cn.node);
-      const La = len(sub(P(a), P(cn.node)));
-      const Lb = len(sub(P(b), P(cn.node)));
-      let cross: { ends: [string, string]; L: number } | undefined;
-      if (cn.code === "CC90") {
-        // trava também o ângulo com o par da CC de baixo (mesmo lado)
-        const base = Object.values(model.connectors).find((x) => x.node === cn.node && x.code === "CC" && x.side && cn.side && len(sub(x.side, cn.side)) < 1e-3);
-        const bm = base ? memberAlong(model, cn.node, base.dirs[0], isBar) : undefined;
-        if (bm) cross = { ends: [a, other(bm, cn.node)], L: len(sub(P(a), P(other(bm, cn.node)))) };
-      }
-      conditions.push({ kind: "cc", conn: cn.id, node: cn.node, ends: [a, b], wa: Lb / (La + Lb), wb: La / (La + Lb), members: [m1.id, m2.id], cross });
-    }
+    const c = connCondition(cat, model, cn);
+    if (c) conditions.push(c);
   }
   for (const p of Object.values(model.plates)) if (p.corners.every((id) => model.nodes[id])) conditions.push({ kind: "plate", plate: p.id, corners: [...p.corners] });
   const supports = new Set(Object.values(model.nodes).filter((n) => n.kind === "support").map((n) => n.id));
   const s: Structure = { model, topo, supports, elements, conditions };
   cache.set(model, { cat, s });
   return s;
+}
+
+/**
+ * O que uma ligação faz com as molas que ela segura (RC, RC na base, CC/CC90), no modelo `model`. Serve também para
+ * uma ligação que ainda não está nele (as sugestões do Simolar, M3): basta ter `id`, `code`, `node`, `dirs`…
+ */
+export function connCondition(cat: Catalog, model: Model, cn: Connector): Condition | null {
+  const P = (id: string) => model.nodes[id].pos;
+  const isBar = (m: { code: string }) => memberKind(cat, m.code) === "bar";
+  if (!model.nodes[cn.node]) return null;
+  if (isRigidConn(cn.code) && cn.base) {
+    const col = memberAlong(model, cn.node, cn.dirs[0] ?? UP, isBar);
+    if (!col) return null;
+    const top = other(col, cn.node);
+    const side = cn.dirs[1];
+    return { kind: "rcBase", conn: cn.id, node: cn.node, top, member: col.id, plane: RC90_BASE_ENGASTA || !side ? undefined : { p: P(top), n: norm(side) } };
+  }
+  if (isRigidConn(cn.code) && cn.dirs.length === 2) {
+    const m1 = memberAlong(model, cn.node, cn.dirs[0], isBar);
+    const m2 = memberAlong(model, cn.node, cn.dirs[1], isBar);
+    if (!m1 || !m2) return null;
+    const e1 = other(m1, cn.node);
+    const e2 = other(m2, cn.node);
+    return { kind: "rc", conn: cn.id, node: cn.node, ends: [e1, e2], L: len(sub(P(e1), P(e2))), members: [m1.id, m2.id] };
+  }
+  if (cn.code === "CC" || cn.code === "CC90") {
+    const ax = cn.dirs[0];
+    if (!ax) return null;
+    const m1 = memberAlong(model, cn.node, ax, isBar);
+    const m2 = memberAlong(model, cn.node, scale(ax, -1), isBar);
+    if (!m1 || !m2) return null;
+    const a = other(m1, cn.node);
+    const b = other(m2, cn.node);
+    const La = len(sub(P(a), P(cn.node)));
+    const Lb = len(sub(P(b), P(cn.node)));
+    let cross: { ends: [string, string]; L: number } | undefined;
+    if (cn.code === "CC90") {
+      // trava também o ângulo com o par da CC de baixo (mesmo lado)
+      const base = Object.values(model.connectors).find((x) => x.node === cn.node && x.code === "CC" && x.side && cn.side && len(sub(x.side, cn.side)) < 1e-3);
+      const bm = base ? memberAlong(model, cn.node, base.dirs[0], isBar) : undefined;
+      if (bm) cross = { ends: [a, other(bm, cn.node)], L: len(sub(P(a), P(other(bm, cn.node)))) };
+    }
+    return { kind: "cc", conn: cn.id, node: cn.node, ends: [a, b], wa: Lb / (La + Lb), wb: La / (La + Lb), members: [m1.id, m2.id], cross };
+  }
+  return null;
 }

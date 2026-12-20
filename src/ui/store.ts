@@ -168,6 +168,7 @@ export const useApp = create<State>((set, get) => ({
   lastCode: null,
   rotChain: null,
   ghost: null,
+  simShow: null,
   hint: null,
   rotIndex: 0,
   selection: null,
@@ -207,6 +208,14 @@ export const useApp = create<State>((set, get) => ({
   },
   disarm: () => set({ tool: { kind: "select" }, ghost: null, hint: null, pendingDrag: null, toolHover: null, ballHover: null, ropeBall: null }),
   setGhost: (ghost, hint = null) => set({ ghost, hint }),
+
+  applyLock: (cand) => {
+    const s = get();
+    if (!cand.check.ok) return set({ hint: cand.check.errors[0] }), false;
+    const next = applyCandidate(workingModel(s), cand);
+    set({ history: push(s.history, next), ghost: null, simShow: null, hint: cand.check.warnings[0] ?? null });
+    return true;
+  },
 
   commitGhost: () => {
     const { ghost, history, tool } = get();
