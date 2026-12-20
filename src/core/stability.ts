@@ -19,7 +19,7 @@ import type { Model } from "./model";
 
 /** Tirantes esticados viram vínculos de distância (para contar o que eles não seguram de jeito nenhum). */
 export function withTies(mech: Mech): Mech {
-  return { ...mech, dists: [...mech.dists, ...mech.ties.filter((t) => t.taut !== false).map((t) => ({ a: t.a, b: t.b, L: t.L }))] };
+  return { ...mech, dists: [...mech.dists, ...mech.ties.filter((t) => t.taut !== false).map((t) => ({ a: t.a, b: t.b, L: t.L, ref: t.member }))] };
 }
 
 /** Gradiente do comprimento de cada tirante esticado, nas coordenadas de todas as esferas (3 por esfera). */

@@ -16,9 +16,11 @@
 // projeção iterativa dos vínculos (barras, alinhamentos, corpos rígidos), com as esferas longe da peça pega
 // "mais pesadas" (o que não precisa mexer fica parado).
 import type { Catalog } from "./catalog";
+import { structureOf } from "./struct/elements";
+import { topologyOf } from "./struct/topology";
 import {
-  RC90_BASE_ENGASTA, add, canonicalDir, cross, directionFrom, dot, len, memberAlong, membersAt, norm, scale, sub, UP,
-  type Connector, type Member, type Model, type Vec3, isRigidConn
+  add, canonicalDir, cross, directionFrom, dot, len, membersAt, norm, scale, sub,
+  type Model, type Vec3, isRigidConn
 } from "./model";
 
 export interface Mech {
@@ -26,33 +28,26 @@ export interface Mech {
   index: Map<string, number>;
   /** inverso da massa (0 = fixo: GC e topo de pilar engastado) */
   fixed: boolean[];
-  dists: { a: number; b: number; L: number }[];
-  lerps: { n: number; a: number; b: number; wa: number; wb: number }[];
+  /** `ref` = de onde veio o vínculo (mola, ligação…): só para a matriz B nomear as linhas */
+  dists: { a: number; b: number; L: number; ref?: string }[];
+  lerps: { n: number; a: number; b: number; wa: number; wb: number; ref?: string }[];
   /** corpos rígidos (placas e a forma travada das etapas anteriores): os 3 primeiros pontos fora de uma reta */
-  rigids: { idx: number[]; rest: Vec3[]; planar: boolean }[];
+  rigids: { idx: number[]; rest: Vec3[]; planar: boolean; ref?: string }[];
   /** diagonais e cabos (só tração): `taut` = esticado agora (frouxo não segura nada até esticar) */
   ties: { a: number; b: number; L: number; member: string; taut?: boolean }[];
   /** ponto preso a um plano fixo: dot(x[i] − p, n) = 0 (RC90 na base: o pilar não tomba no plano dela) */
-  planes?: { i: number; p: Vec3; n: Vec3 }[];
+  planes?: { i: number; p: Vec3; n: Vec3; ref?: string }[];
   /** ligações e as molas que elas seguram (para acertar as direções depois de mexer) */
   conns: { id: string; members: string[] }[];
   /** o que trava, em palavras (para o painel) */
   locks: { rc90: number; rc90base: number; cc: number; plates: number; ties: number; frozen: number };
 }
 
-const isBar = (cat: Catalog) => (m: Member) => cat.pieces[m.code]?.type === "bar";
-const isTie = (cat: Catalog, code: string) => cat.pieces[code]?.type === "cable" || cat.pieces[code]?.type === "rope";
-const other = (m: Member, n: string) => (m.a === n ? m.b : m.a);
 
 /** Nós ligados (por molas, placas e ligações) a partir de `start`, sem atravessar GC. As GC tocadas entram (fixas). */
 export function mechComponent(cat: Catalog, model: Model, start: string[]): Set<string> {
-  const adj = new Map<string, Set<string>>();
-  const link = (a: string, b: string) => {
-    (adj.get(a) ?? adj.set(a, new Set()).get(a)!).add(b);
-    (adj.get(b) ?? adj.set(b, new Set()).get(b)!).add(a);
-  };
-  for (const m of Object.values(model.members)) if (!isTie(cat, m.code)) link(m.a, m.b);
-  for (const p of Object.values(model.plates)) for (let i = 0; i < p.corners.length; i++) link(p.corners[i], p.corners[(i + 1) % p.corners.length]);
+  // quem segura a forma vem da camada estrutural (topologia, em cache por modelo)
+  const topo = topologyOf(cat, model);
   const seen = new Set<string>();
   const stack = [...start];
   while (stack.length) {
@@ -60,21 +55,29 @@ export function mechComponent(cat: Catalog, model: Model, start: string[]): Set<
     if (seen.has(k) || !model.nodes[k]) continue;
     seen.add(k);
     if (model.nodes[k].kind === "support" && !start.includes(k)) continue;
-    for (const nb of adj.get(k) ?? []) if (!seen.has(nb)) stack.push(nb);
+    for (const nb of topo.shapeAdj.get(k) ?? []) if (!seen.has(nb)) stack.push(nb);
   }
   // tirante (só tração) até uma GC fora do conjunto: a GC entra como ponto fixo, para o tirante contar (estai)
-  for (const m of Object.values(model.members)) {
-    if (!isTie(cat, m.code)) continue;
-    for (const [a, b] of [[m.a, m.b], [m.b, m.a]]) if (seen.has(a) && !seen.has(b) && model.nodes[b]?.kind === "support") seen.add(b);
+  for (const [id, ms] of topo.tiesAt) {
+    if (!seen.has(id)) continue;
+    for (const m of ms) {
+      const o = m.a === id ? m.b : m.a;
+      if (!seen.has(o) && model.nodes[o]?.kind === "support") seen.add(o);
+    }
   }
   return seen;
 }
 
-/** Monta os vínculos dos nós `ids` (os demais ficam de fora, parados). */
+/**
+ * Monta os vínculos dos nós `ids` (os demais ficam de fora, parados), a partir dos elementos e das condições da
+ * camada estrutural (`structureOf`): mola → distância; tirante → só tração; RC → distância entre as pontas; RC na
+ * base → plano (ou fixo); CC/CC90 → alinhamento (e o ângulo com o par da CC); placa → corpo rígido.
+ */
 export function buildMech(cat: Catalog, model: Model, ids: Set<string>): Mech {
+  const st = structureOf(cat, model);
   const list = [...ids];
   const index = new Map(list.map((id, i) => [id, i]));
-  const fixed = list.map((id) => model.nodes[id].kind === "support");
+  const fixed = list.map((id) => st.supports.has(id));
   const dists: Mech["dists"] = [];
   const lerps: Mech["lerps"] = [];
   const rigids: Mech["rigids"] = [];
@@ -84,88 +87,54 @@ export function buildMech(cat: Catalog, model: Model, ids: Set<string>): Mech {
   const locks = { rc90: 0, rc90base: 0, cc: 0, plates: 0, ties: 0, frozen: 0 };
   const P = (id: string) => model.nodes[id].pos;
   const I = (id: string) => index.get(id);
-  for (const m of Object.values(model.members)) {
-    const a = I(m.a);
-    const b = I(m.b);
-    if (a === undefined && b === undefined) continue;
-    const L = len(sub(P(m.b), P(m.a)));
-    if (isTie(cat, m.code)) {
-      // frouxa: as esferas estão mais perto que o comprimento da peça (o cabo do Kit 3 é contado na medida: esticado)
-      const span = cat.pieces[m.code]?.spanM;
-      const nominal = cat.pieces[m.code]?.type === "cable" && span?.length ? Math.hypot(span[0], span[1] ?? 0) : L;
-      const tol = cat.settings.tolerancia_encaixe_mm / cat.settings.modulo_mm;
-      if (a !== undefined && b !== undefined) (ties.push({ a, b, L, member: m.id, taut: L >= nominal - tol }), locks.ties++);
+  for (const e of st.elements) {
+    const a = I(e.a);
+    const b = I(e.b);
+    if (a === undefined || b === undefined) continue; // peça para fora do conjunto (o conjunto é fechado por molas)
+    if (e.kind === "tie") (ties.push({ a, b, L: e.L, member: e.member, taut: e.taut }), locks.ties++);
+    else dists.push({ a, b, L: e.L, ref: e.member });
+  }
+  for (const c of st.conditions) {
+    if (c.kind === "plate") {
+      const idx = c.corners.map(I);
+      if (idx.some((i) => i === undefined)) continue;
+      const r = rigidOf(idx as number[], c.corners.map(P));
+      if (!r) continue;
+      rigids.push({ ...r, ref: c.plate });
+      locks.plates++;
       continue;
     }
-    // barra para fora do conjunto (não deveria acontecer: o conjunto é fechado por barras)
-    if (a === undefined || b === undefined) continue;
-    dists.push({ a, b, L });
-  }
-  const bar = isBar(cat);
-  for (const c of Object.values(model.connectors) as Connector[]) {
-    const n = I(c.node);
-    if (n === undefined) continue;
-    if (isRigidConn(c.code) && c.base) {
-      const col = memberAlong(model, c.node, c.dirs[0] ?? UP, bar);
-      const top = col ? I(other(col, c.node)) : undefined;
+    if (I(c.node) === undefined) continue;
+    if (c.kind === "rcBase") {
+      const top = I(c.top);
       if (top === undefined) continue;
-      const side = c.dirs[1];
-      if (RC90_BASE_ENGASTA || !side) fixed[top] = true;
-      // o topo fica no plano perpendicular ao lado da RC90 que passa por ele: não tomba para esse lado
-      else planes.push({ i: top, p: P(other(col!, c.node)), n: norm(side) });
+      if (c.plane) planes.push({ i: top, p: c.plane.p, n: c.plane.n, ref: c.conn });
+      else fixed[top] = true;
       locks.rc90base++;
-      conns.push({ id: c.id, members: [col!.id] });
-      continue;
-    }
-    if (isRigidConn(c.code) && c.dirs.length === 2) {
-      const m1 = memberAlong(model, c.node, c.dirs[0], bar);
-      const m2 = memberAlong(model, c.node, c.dirs[1], bar);
-      if (!m1 || !m2) continue;
-      const a = I(other(m1, c.node));
-      const b = I(other(m2, c.node));
+      conns.push({ id: c.conn, members: [c.member] });
+    } else if (c.kind === "rc") {
+      const a = I(c.ends[0]);
+      const b = I(c.ends[1]);
       if (a === undefined || b === undefined) continue;
-      dists.push({ a, b, L: len(sub(P(other(m1, c.node)), P(other(m2, c.node)))) });
-      conns.push({ id: c.id, members: [m1.id, m2.id] });
+      dists.push({ a, b, L: c.L, ref: c.conn });
+      conns.push({ id: c.conn, members: c.members });
       locks.rc90++;
-      continue;
-    }
-    if (c.code === "CC" || c.code === "CC90") {
-      const ax = c.dirs[0];
-      if (!ax) continue;
-      const m1 = memberAlong(model, c.node, ax, bar);
-      const m2 = memberAlong(model, c.node, scale(ax, -1), bar);
-      if (!m1 || !m2) continue;
-      const ia = I(other(m1, c.node));
-      const ib = I(other(m2, c.node));
-      if (ia === undefined || ib === undefined) continue;
-      const La = len(sub(P(other(m1, c.node)), P(c.node)));
-      const Lb = len(sub(P(other(m2, c.node)), P(c.node)));
-      // a esfera do meio fica na reta entre as pontas, na mesma proporção
-      lerps.push({ n, a: ia, b: ib, wa: Lb / (La + Lb), wb: La / (La + Lb) });
-      conns.push({ id: c.id, members: [m1.id, m2.id] });
+    } else {
+      const a = I(c.ends[0]);
+      const b = I(c.ends[1]);
+      if (a === undefined || b === undefined) continue;
+      lerps.push({ n: I(c.node)!, a, b, wa: c.wa, wb: c.wb, ref: c.conn });
+      conns.push({ id: c.conn, members: c.members });
       locks.cc++;
-      if (c.code === "CC90") {
-        // trava também o ângulo com o par da CC de baixo (mesmo lado)
-        const base = Object.values(model.connectors).find((x) => x.node === c.node && x.code === "CC" && x.side && c.side && len(sub(x.side, c.side)) < 1e-3);
-        const bm = base ? memberAlong(model, c.node, base.dirs[0], bar) : undefined;
-        const ib2 = bm ? I(other(bm, c.node)) : undefined;
-        if (bm && ib2 !== undefined) dists.push({ a: ia, b: ib2, L: len(sub(P(other(m1, c.node)), P(other(bm, c.node)))) });
-      }
+      const x = c.cross && I(c.cross.ends[1]);
+      if (c.cross && x !== undefined) dists.push({ a, b: x, L: c.cross.L, ref: c.conn });
     }
-  }
-  for (const p of Object.values(model.plates)) {
-    const idx = p.corners.map(I);
-    if (idx.some((i) => i === undefined)) continue;
-    const r = rigidOf(idx as number[], p.corners.map(P));
-    if (!r) continue;
-    rigids.push(r);
-    locks.plates++;
   }
   return { ids: list, index, fixed, dists, lerps, rigids, ties, conns, locks, planes };
 }
 
 /** Corpo rígido com os pontos em ordem boa: os 3 primeiros fora de uma reta (base das contas); plano ou não. */
-function rigidOf(idx: number[], rest: Vec3[]): Mech["rigids"][number] | null {
+export function rigidOf(idx: number[], rest: Vec3[]): Mech["rigids"][number] | null {
   const n = idx.length;
   const ord = [...Array(n).keys()];
   let found = false;
@@ -378,7 +347,7 @@ const centerOf = (x: Float64Array, idx: number[]): Vec3 => idx.reduce((s, i) => 
 // ---------- graus de liberdade (posto da matriz de rigidez) ----------
 
 /** Distâncias que seguram um corpo rígido: o triângulo da base (0, 1, 2) e cada outro ponto até os 3 da base. */
-function rigidPairs(n: number): [number, number][] {
+export function rigidPairs(n: number): [number, number][] {
   const out: [number, number][] = n >= 2 ? [[0, 1]] : [];
   if (n >= 3) out.push([0, 2], [1, 2]);
   for (let i = 3; i < n; i++) out.push([0, i], [1, i], [2, i]);
@@ -386,7 +355,7 @@ function rigidPairs(n: number): [number, number][] {
 }
 
 /** Linhas da matriz de rigidez (vínculos linearizados) nas coordenadas das esferas livres. */
-function rigidityRows(mech: Mech, x: Float64Array, col: (i: number) => number, C = 3 * mech.ids.filter((_, i) => !mech.fixed[i]).length): number[][] {
+export function rigidityRows(mech: Mech, x: Float64Array, col: (i: number) => number, C = 3 * mech.ids.filter((_, i) => !mech.fixed[i]).length): number[][] {
   const rows: number[][] = [];
   const row = () => new Array(C).fill(0);
   const set3 = (r: number[], i: number, v: Vec3, s = 1) => {
@@ -548,7 +517,7 @@ export function newtonProject(
 }
 
 /** Escalonamento: posto e base do núcleo (vetores ortonormais). */
-function nullSpace(rows: number[][], C: number): { rank: number; basis: number[][] } {
+export function nullSpace(rows: number[][], C: number): { rank: number; basis: number[][] } {
   const A = rows.map((r) => {
     const s = Math.hypot(...r) || 1;
     return r.map((v) => v / s);

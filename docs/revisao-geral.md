@@ -108,8 +108,8 @@ O `mechanism.ts` passa a ser montado a partir dela, com os mesmos resultados de 
 
 Os vínculos geométricos estão prontos para qualquer tamanho e ângulo. **O que impede chamar o ecossistema de redondo é a estabilidade ignorar tirantes**, e a falta de uma camada estrutural única que a física possa herdar. A ordem que eu seguiria está no plano, §15 (Fase R):
 
-1. **R1 · Tirantes e cabos na estabilidade** (vínculo unilateral). Critério: V4 = mecanismo; V5 = rígido para um lado; X de tirantes = rígido; Estrutura 01 com as diagonais avaliada de novo.
-2. **R2 · Camada estrutural** (`src/core/struct/`). Critério: o mecanismo de hoje sai dela, com os mesmos testes passando.
+1. ✅ **R1 · Tirantes e cabos na estabilidade** (vínculo unilateral; feito na 2.0.0-beta.20). Critério: V4 = mecanismo; V5 = rígido para um lado; X de tirantes = rígido; Estrutura 01 com as diagonais avaliada de novo.
+2. ✅ **R2 · Camada estrutural** (`src/core/struct/`; feito na 2.0.0-beta.21). Critério: o mecanismo de hoje sai dela, com os mesmos testes passando.
 3. **R3 · Estaticidade (3.0) e "o que falta travar"**: classificação, e o modo de mecanismo mostrado na cena, com a sugestão de onde pôr uma diagonal ou uma RC.
 4. **R4 · Geometria universal**: encaixe por distâncias, reaproveitando a grade espacial, para barras e tirantes entre esferas que já existem; consolidar as barras fora dos planos (E19).
 5. **R5 · Dados** T0–T4 com o kit em mãos (ímãs, RC90, Kit 3).

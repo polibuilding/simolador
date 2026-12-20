@@ -7,6 +7,7 @@ import { remaining, type InventoryConfig } from "./inventory";
 import { add, addPlate, dot, len, norm, scale, sub, type Model, type Vec3 } from "./model";
 import { validatePolyPlate, type Check } from "./rules";
 import { KIT_X_COLOR, plateCode, rectSides } from "./userPieces";
+import { topologyOf } from "./struct/topology";
 import { ADJ_PLATE, ensureAdjustable } from "./adjustable";
 
 /** massa por área das placas do kit (P6x6: 19,6 g em 36 M²; P6x12: 41,2 g em 72 M²; pesagens de 13/11/2026) */
@@ -117,13 +118,8 @@ export function addPolyPlate(cat: Catalog, model: Model, ids: string[], inv?: In
  * passa em todas as regras (validatePolyPlate). `max` limita o número de lados.
  */
 export function plateFaces(cat: Catalog, model: Model, max = 12): string[][] {
-  const isBar = (code: string) => cat.pieces[code]?.type === "bar";
-  const nb = new Map<string, string[]>();
-  for (const m of Object.values(model.members)) {
-    if (!isBar(m.code)) continue;
-    (nb.get(m.a) ?? nb.set(m.a, []).get(m.a)!).push(m.b);
-    (nb.get(m.b) ?? nb.set(m.b, []).get(m.b)!).push(m.a);
-  }
+  // vizinhas por molas: da camada estrutural (topologia, em cache por modelo)
+  const nb = topologyOf(cat, model).barAdj;
   const P = (id: string) => model.nodes[id].pos;
   const sub3 = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   const dot3 = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -195,24 +191,17 @@ export function congruentPlacements(cat: Catalog, model: Model, outline: P2[]): 
   const n = outline.length;
   if (n < 3) return [];
   const tol = cat.settings.tolerancia_encaixe_mm / cat.settings.modulo_mm;
-  const nodes = Object.values(model.nodes).filter((x) => x.kind === "sphere" || x.kind === "support");
+  const ok = (x: { kind: string }) => x.kind === "sphere" || x.kind === "support";
+  const nodes = Object.values(model.nodes).filter(ok);
   const d2 = (a: P2, b: P2) => Math.hypot(b[0] - a[0], b[1] - a[1]);
   const s01 = d2(outline[0], outline[1]);
   const s12 = d2(outline[1], outline[2]);
   const s02 = d2(outline[0], outline[2]);
-  const cell = Math.max(s01, s12, 1);
-  const key = (p: Vec3) => `${Math.floor(p[0] / cell)},${Math.floor(p[1] / cell)},${Math.floor(p[2] / cell)}`;
-  const grid = new Map<string, typeof nodes>();
-  for (const x of nodes) (grid.get(key(x.pos)) ?? grid.set(key(x.pos), []).get(key(x.pos))!).push(x);
-  /** esferas a até `r` (≤ uma célula) de `p` */
-  const near = (p: Vec3) => {
-    const [cx, cy, cz] = [0, 1, 2].map((k) => Math.floor(p[k] / cell));
-    const out: typeof nodes = [];
-    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) out.push(...(grid.get(`${cx + i},${cy + j},${cz + k}`) ?? []));
-    return out;
-  };
+  // grade espacial da camada estrutural (em cache por modelo)
+  const grid = topologyOf(cat, model).grid;
+  const near = (p: Vec3, r: number) => grid.near(p, r + tol).filter(ok);
   const dist = (a: Vec3, b: Vec3) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-  const at = (p: Vec3) => near(p).find((x) => dist(x.pos, p) <= tol);
+  const at = (p: Vec3) => near(p, 0).find((x) => dist(x.pos, p) <= tol);
   // o contorno no referencial do 1º lado: cada canto como (ao longo do lado, de lado)
   const f1: P2 = [(outline[1][0] - outline[0][0]) / s01, (outline[1][1] - outline[0][1]) / s01];
   const local = outline.map((v): P2 => {
@@ -224,9 +213,9 @@ export function congruentPlacements(cat: Catalog, model: Model, outline: P2[]): 
   const seen = new Set<string>();
   const found: string[][] = [];
   for (const A of nodes) {
-    for (const B of near(A.pos)) {
+    for (const B of near(A.pos, s01)) {
       if (B === A || Math.abs(dist(A.pos, B.pos) - s01) > tol) continue;
-      for (const C of near(B.pos)) {
+      for (const C of near(B.pos, s12)) {
         if (C === A || C === B || Math.abs(dist(B.pos, C.pos) - s12) > tol || Math.abs(dist(A.pos, C.pos) - s02) > tol) continue;
         const e1 = norm(sub(B.pos, A.pos));
         const ac = sub(C.pos, A.pos);

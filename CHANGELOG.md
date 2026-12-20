@@ -26,6 +26,13 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 A linha 2.x é desenvolvida na **BETA** (https://polibuilding.github.io/simolador/beta/), aberta pelo botão **BETA** no canto de baixo à direita. A versão oficial continua a 1.10.9 até a equipe decidir que a BETA vira a oficial.
 
+### 2.0.0-beta.21 — Base da simulação: a estrutura vista como barras e vínculos · 20/12/2026
+Entrega por dentro, sem mudança no jeito de usar (passo R2 da Fase R, preparação do Simolar):
+- **Uma leitura só da estrutura:** o programa passa a ler a montagem uma vez, como engenheiro: quais esferas cada mola liga, que molas são tirantes (só tração), e o que cada ligação faz (RC trava o ângulo no plano dela, CC deixa a viga contínua, placa é corpo rígido, GC é rótula). Tudo o que mexe com rigidez — duplo clique, Espaço, ângulo entre duas peças, estabilidade com diagonais — sai dessa mesma leitura, que fica guardada até a próxima edição. Em estruturas grandes, montar o conjunto que se mexe ficou mais rápido (≈ 0,5 → 0,2 ms em 250 esferas).
+- **Busca por vizinhança:** os encaixes das placas criadas procuram esferas só perto de onde estão, pela mesma grade de busca.
+- **Contagem de estaticidade (para o Simolar):** com a matriz de compatibilidade (cada vínculo com o nome da peça), o programa já sabe contar movimentos livres (mecanismos) e vínculos a mais (hiperestática). Ainda não aparece na tela: entra com o Simolar, no passo R3. Exemplos: um tripé de molas é isostático; com uma perna a mais, uma vez hiperestático; o pórtico simples, sem RC90, tem 3 movimentos livres; a Estrutura 01 fica sem nenhum com as diagonais.
+- **Conferência:** um teste compara, peça a peça, os vínculos montados pelo código novo com os do código anterior nos exemplos e numa montagem com todas as peças (diagonal, tirante criado, RC90, RC criada, RC na base, CC, CC90, placa): saem iguais.
+
 ### 2.0.0-beta.20 — Diagonais contam na estabilidade · 20/12/2026
 - **Diagonais e tirantes seguram a estrutura:** o programa agora sabe que diagonais, tirantes e cabos só trabalham à tração: não deixam as esferas se afastarem, mas deixam chegar mais perto. Um pórtico com uma diagonal fica rígido para o lado em que ela traciona; com duas em X, rígido no plano; um mastro com estais em volta, travado. A Estrutura 01 do Desafio 2022, que antes aparecia com 3 graus de liberdade mesmo com as diagonais, agora aparece estável (sem elas, continua com 3).
 - **Duplo clique e painel:** a peça que as diagonais seguram fica "travada pelas diagonais"; quando elas seguram só um lado, o painel diz "as diagonais seguram um lado". Diagonal frouxa não segura nada.
