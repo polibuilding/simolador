@@ -1,6 +1,6 @@
 # Física das peças e ligações do Kit Mola
 
-Versão 1.2 · 13/11/2026 (1.2: massas pesadas pela equipe, formato da CC e da CC90 pelas fotos, passo do cabo medido; 1.1: dissertação de Oliveira, 2008). Base de dados física para a linha **3.x** (simulação). Reúne o que se sabe sobre massa, rigidez, resistência e comportamento dinâmico de cada peça e de cada ligação, com a fonte e o grau de confiança de cada número. Dimensões geométricas: `kit-mola-pecas.md`. Plano da simulação: `plano-simolador.md` §10. Regras de montagem: `regras-de-encaixe.md`.
+Versão 1.3 · 20/12/2026 (1.3: estimativas para tudo o que faltava medir, na aba Física da planilha e nas Configurações › Física, §8b; 1.2: massas pesadas pela equipe, formato da CC e da CC90 pelas fotos, passo do cabo medido; 1.1: dissertação de Oliveira, 2008). Base de dados física para a linha **3.x** (simulação). Reúne o que se sabe sobre massa, rigidez, resistência e comportamento dinâmico de cada peça e de cada ligação, com a fonte e o grau de confiança de cada número. Dimensões geométricas: `kit-mola-pecas.md`. Plano da simulação: `plano-simolador.md` §10. Regras de montagem: `regras-de-encaixe.md`.
 
 **Status dos valores** (o mesmo da planilha `parametros.xlsx`):
 
@@ -8,6 +8,8 @@ Versão 1.2 · 13/11/2026 (1.2: massas pesadas pela equipe, formato da CC e da C
 - **calculado**: conta a partir de valores medidos;
 - **estimado**: conta com hipótese (material, forma) ou foto;
 - **a medir**: não há número; o ensaio está na §7.
+
+Desde a 1.3 (2.0.0-beta.26), nenhum parâmetro fica sem número: o que não foi medido ganhou uma **estimativa** (§8b), que a equipe troca nas Configurações › Física e, para virar o padrão do programa, na planilha, com o status "medido".
 
 **Fontes:**
 
@@ -245,7 +247,7 @@ Notação: c/c = centro a centro das esferas; L_f = comprimento flexível (só a
 | **Rigidez à flexão EI** | **2.966 N·mm²** (±10 %) | [TFG] | **medido** |
 | Rigidez à tração EA (= k·L₀) | 414 N, com L₀ incerto → **k ≈ 4–5,5 N/mm** | [TFG] | medido, com ressalva |
 | Rigidez à compressão | quase rígida (espiras encostadas) até flambar | [nós] §2.4 | hipótese: T1 |
-| Pré-tensão F₀ | ? | — | a medir (T1) |
+| Pré-tensão F₀ | **≈ 3 N** (faixa 1,7–4,2 N) | [nós] §8b | estimado (T1) |
 | Comprimento flexível L_f | B6 ≈ 87 mm pelo TFG (balanço); pelas pranchas, ≤ 74,6 mm | [TFG] / [2022] | **conflito**: medir a espiral sem os terminais |
 | Comportamento | inextensível na prática; flexível; flamba | [nós] | — |
 
@@ -291,8 +293,8 @@ Notação: c/c = centro a centro das esferas; L_f = comprimento flexível (só a
 | Material | plástico cinza com ímãs (2008: MDF com 3 ímãs). Com 6 mm de espessura, a RC90 e a CC dão ≈ 1,45 g/cm³ contando os ímãs: o mesmo material, e a espessura de 6 mm é coerente | site; [Oliveira]; fotos e pesagens 13/11/2026 | provável |
 | Trecho rígido | a RC90 deixa reta a parte da mola que ela cobre (≈ 18 mm) | — | — | [Oliveira] ensaios 2–8 | a medir (T12) |
 | O que trava | o ângulo entre as duas molas **no plano dela** (L10); a torção fica livre | duas molas alinhadas: a viga fica contínua e **a coluna do mesmo nó continua rotulada** | o segundo par alinhado (X) | regras; [Oliveira] ensaios 19, 21 | equipe + 2008 |
-| Rigidez à rotação | finita ("nem engaste perfeito nem rótula", [TFG] 3.3.4) | ? | ? | — | a medir (T4) |
-| Momento que solta | ? (H2 sugere poucas dezenas de gramas num balanço B6) | ? ("limite… ligado à força magnética") | ? | [Oliveira] 5.2.4; §2b.4 | a medir (T4, T14) |
+| Rigidez à rotação | finita ("nem engaste perfeito nem rótula", [TFG] 3.3.4): **≈ 90 N·mm/rad** no plano dela (H2), ≈ 9 fora | **≈ 90 N·mm/rad** | como a CC | [nós] §2b.4, §8b | estimado (T4) |
+| Momento que solta | **≈ 20 N·mm** (H2: poucas dezenas de gramas num balanço B6) | **≈ 20 N·mm** ("limite… ligado à força magnética") | como a CC | [Oliveira] 5.2.4; §2b.4, §8b | estimado (T4, T14) |
 | Na base (GC + RC90) | **engaste no plano dela**: o balanço bate com a fórmula do engaste | — | — | [TFG] §5.1 | medido indiretamente |
 
 ### 3.7 Kit 3: cabo, acessórios e enrijecedor
@@ -300,9 +302,11 @@ Notação: c/c = centro a centro das esferas; L_f = comprimento flexível (só a
 | Grandeza | Valor | Fonte | Status |
 |---|---|---|---|
 | Cabo (corrente de bolinhas): passo, bolinha, rolo | **3,31 mm** (80 bolinhas em 26,5 cm); 2,4 mm; 3.350 mm | equipe 13/11/2026; site | medido / estimado |
-| Massa do cabo | ? (pesar o rolo e dividir por 3,35 m) | — | a medir (T0) |
+| Massa do cabo | **≈ 15 g/m**: corrente de bolinhas nº 3 (2,4 mm) pesa ≈ 0,16 oz por pé; teto, com bolinha de aço maciça: 17 g/m (302 bolinhas de 56,8 mg por metro) | catálogo de correntes; [nós] | estimado (T0: pesar o rolo e dividir por 3,35 m) |
+| Massa dos acessórios | CABLE C ≈ 1,0 g (terminal de mola ≈ 0,6 g + anel); CABLE CLIP C ≈ 0,2 g; M CABLE CLIP C ≈ 0,5 g; anel pequeno ≈ 0,5 g, médio ≈ 1,0 g | [nós] | estimado (T0) |
+| Massa do enrijecedor | BS6 ≈ 2,25 g, BS12 ≈ 4,94 g: tubo de policarbonato Ø 9/7 mm (25,1 mm² × 1,2 g/cm³ = 0,030 g/mm) no comprimento da mola | [nós] | estimado (T0) |
 | Trabalha | só à tração; frouxo não segura | manual | confirmado |
-| Rigidez axial | alta (aço); o que cede são os clips e a CABLE C | — | a medir (T9) |
+| Rigidez axial | alta (aço); o que cede são os clips e a CABLE C: **EA ≈ 500 N** (≈ 5 N/mm num pedaço de 100 mm) | [nós] | estimado (T9) |
 | Força que solta o clip / a CABLE C | ? | — | a medir (T9) |
 | Enrijecedor (tubo transparente Ø ≈ 9 mm) | EI de um tubo de policarbonato Ø 9/7 mm ≈ 490.000 N·mm², **≈ 165× a mola** (Ø 8/6,5: ≈ 90×) | [nós] | estimado: na conta, a mola enrijecida vira **barra rígida** |
 
@@ -310,12 +314,12 @@ Notação: c/c = centro a centro das esferas; L_f = comprimento flexível (só a
 
 | Contato | Força para arrancar (puxando no eixo) | Força para escorregar (de lado) | Status |
 |---|---|---|---|
-| Mola × esfera | ? | ? | a medir (T2), **prioridade alta** |
-| Diagonal × esfera | ? | ? | a medir (T2) |
-| RC90 × esfera / × mola | ? | ? | a medir (T2/T4) |
-| Placa × esfera | ? | ? | a medir (T2) |
-| GC × chapa | ? | ? | a medir (T2) |
-| CABLE C × esfera | ? | ? | a medir (T9) |
+| Mola × esfera | **≈ 1,5 N (150 g)** | **≈ 0,3 N (30 g)** | estimado (§8b); a medir (T2), **prioridade alta** |
+| Diagonal × esfera | ≈ 1,5 N (mesmo terminal da mola) | ≈ 0,3 N | estimado; T2 |
+| RC90 × esfera / × mola | ≈ 1,5 N | — | estimado; T2/T4 |
+| Placa × esfera (um canto) | ≈ 0,8 N | — | estimado; T2 |
+| GC × chapa | ≈ 5 N (500 g) para levantar | ≈ 1 N (100 g) | estimado; T2 |
+| CABLE C × esfera | ≈ 1,5 N | — | estimado; T9 |
 
 Material: neodímio [TFG]. Sem esses números, a simulação não sabe dizer **o que solta primeiro**, que é o colapso mais comum no kit.
 
@@ -437,21 +441,44 @@ Registro: `docs/ensaios-template.csv` (uma linha por leitura). Fotos: o método 
 
 ## 8. Onde os números vão morar
 
-Quando houver medida, os valores entram em **`data/parametros.xlsx`**, numa aba nova **"Física"** (uma linha por parâmetro, com valor, unidade, fonte e status). O script os leva ao `catalog.json`, e a tela de Configurações ganha a aba "Física" para calibrar. Nomes propostos:
+**Feito na 2.0.0-beta.26.** Os números estão na aba **Física** de `data/parametros.xlsx` (uma linha por parâmetro: valor, unidade, grupo, descrição, fonte, status e ensaio). `npm run dados` os leva ao `catalog.json` (nas `settings`, e a lista `physics` com fonte, status e ensaio), e as **Configurações › Física** mostram cada um com o status ("medido", "estimado"; "seu valor" quando a equipe troca) e deixam calibrar. As massas ficam na aba Peças ("Massa (g)"), com a coluna nova **"Massa: status"** (pesado, estimado ou fabricante). Quando a equipe medir: trocar o valor nas Configurações para testar e, para virar o padrão do programa, na planilha, com o status "medido" e a fonte (o ensaio e a data).
 
-| Parâmetro | Valor inicial | Status |
-|---|---|---|
-| `mola_EI_Nmm2` | 2966 | medido [TFG] |
-| `mola_k_tracao_N_mm` | 4,5 | medido com ressalva [TFG] |
-| `mola_pretensao_N` | — | a medir (T1) |
-| `mola_comprimento_flexivel_desconto_mm` | — | a medir (T1): peça − espiral |
-| Massa de cada peça: coluna **"Massa (g)"** da aba Peças (desde a 1.10.6); vira `weightG` no catálogo e aparece no resumo ("Massa ≈ … g") | Kits 1 e 2 e chapa: pesados (13/11/2026) | **feito**; falta o Kit 3 (cabo em g/m, CABLE C, clips, anéis, enrijecedores) |
-| `ima_mola_esfera_N`, `ima_diagonal_esfera_N`, `ima_placa_N`, `ima_rc90_N`, `gc_chapa_N` (arrancar e escorregar) | — | a medir (T2) |
-| `rc90_rigidez_Nmm_rad`, `rc90_momento_solta_Nmm`, `cc_rigidez_Nmm_rad`, `cc_momento_solta_Nmm` | rígido (a H2 sugere ≈ 90 N·mm/rad) | a medir (T4, T14) |
-| `rc90_trecho_rigido_mm` | 0 (H1) ou 18 (H2) | a medir (T12) |
-| `diagonal_EA_N` (fio + molinhas das pontas), `diagonal_folga_mm` | rígido / 0 | a medir (T6) |
-| `amortecimento` (fração do crítico) | 0,02 | a medir (T7) |
-| `enrijecedor_fator_EI` | 100 | estimado |
+| Parâmetro | Valor | Status | Ensaio |
+|---|---|---|---|
+| `mola_EI_Nmm2` | 2.966 N·mm² | medido [TFG] | T3 confere |
+| `mola_k_tracao_N_mm` | 4,5 N/mm | medido com ressalva [TFG] | T1 |
+| `mola_pretensao_N` | 3 N | estimado (§8b) | T1 |
+| `mola_terminal_mm` | 3,8 mm (comprimento flexível = peça − 2 × terminal) | estimado | T1 |
+| `enrijecedor_fator_EI` | 165 × | estimado (§3.7) | T11 |
+| `ima_mola_esfera_N` / `_lateral_N` | 1,5 / 0,3 N | estimado (§8b) | T2 |
+| `ima_diagonal_esfera_N`, `ima_rc90_N`, `ima_cable_c_N` | 1,5 N | estimado | T2, T4, T9 |
+| `ima_placa_canto_N` | 0,8 N | estimado | T2 |
+| `gc_chapa_arrancar_N` / `gc_chapa_escorregar_N` | 5 / 1 N | estimado | T2 |
+| `rc90_trecho_rigido_mm` | 18,3 mm (H2) | estimado (§2b.4) | T12 |
+| `rc90_rigidez_Nmm_rad` | 90 N·mm/rad (H2) | estimado (§2b.4) | T4 |
+| `rc90_rigidez_fora_Nmm_rad` | 9 N·mm/rad (≈ 10 %) | estimado (equipe 08/11: "um pouco mais rígida") | T4 |
+| `rc90_momento_solta_Nmm` | 20 N·mm | estimado (§2b.4) | T4 |
+| `cc_rigidez_Nmm_rad` / `cc_momento_solta_Nmm` | 90 N·mm/rad / 20 N·mm | estimado (mesma ordem da RC90) | T14 |
+| `diagonal_rigidez_N_mm` / `diagonal_folga_mm` | 2 N/mm / 0,5 mm | estimado | T6 |
+| `cabo_EA_N` | 500 N | estimado | T9 |
+| `amortecimento_fracao` | 0,03 | estimado | T7 |
+| Massas do Kit 3 (aba Peças) | cabo 15 g/m; CABLE C 1,0; CLIP-C 0,2; MCLIP-C 0,5; anéis 0,5/1,0; BS6 2,25; BS12 4,94 g | estimado (§3.7) | T0 |
+
+## 8b. Como as estimativas foram feitas (2.0.0-beta.26)
+
+A equipe vai ficar um tempo sem o kit. Para a simulação (3.1) não esperar, cada número que faltava ganhou uma estimativa com a conta à vista. Todas são de **ordem de grandeza**: servem para a simulação dar respostas com o "≈" e a faixa de incerteza (plano §10.3, 3.6), não para afirmar valores.
+
+- **Pré-tensão da mola (3 N).** Mola de tração de espiras fechadas, fio d = 0,6 mm e diâmetro médio D = 3,4 mm (índice D/d ≈ 5,7). Nessas molas, a tensão inicial de enrolamento fica, em geral, entre 70 e 170 MPa para esse índice; F₀ = τᵢ·π·d³/(8·D) dá **1,7 a 4,2 N**. O amolecimento à flexão visto no TFG começa com momento ≈ 10 N·mm, e M ≈ F₀·D/2 dá F₀ ≈ 6 N: a mesma ordem. Ficou 3 N (≈ 300 g).
+- **Terminal da mola (3,8 mm).** 112 espiras × 0,6 mm = 67 mm de espiral encostada na B6 de 74,6 mm: sobram ≈ 7,6 mm, ≈ 3,8 mm em cada ponta.
+- **Ímãs (1,5 N mola × esfera).** Um superímã de Ø 4 × 2 mm N45 segura ≈ 4,1 N (420 g) contra aço plano e grosso, e o fabricante dá ≈ 0,83 N (85 g) para deslizar (supermagnete S-04-02-N). O terminal da mola deve ter um ímã dessa ordem. Contra a esfera de Ø 15 mm o contato é quase um ponto: a força cai para 30–50 % → **1,2 a 2 N**; ficou 1,5 N (≈ 150 g). Escorregar: ≈ 20 % disso, como na razão do fabricante → 0,3 N. Conferências de bom senso: uma esfera pendurada numa mola (≈ 19 g) segura com folga; um canto de placa P6x6 leva ≈ 5 g. A diagonal e a CABLE C têm terminal do mesmo tamanho (a diagonal pesa o mesmo nas pontas): o mesmo valor. A placa tem ímã de ≈ Ø 3 mm no chanfro: 0,8 N.
+- **GC na chapa (5 N para levantar).** Ímãs embaixo da GC sobre uma chapa de aço de ≈ 0,9 mm (pela massa da chapa). Chapa fina satura e segura bem menos que o valor do catálogo (medido em aço grosso). Ficou 5 N (≈ 500 g) e 1 N para escorregar.
+- **RC90 (trecho reto 18,3 mm, 90 N·mm/rad, solta com 20 N·mm).** É a hipótese H2 da §2b.4: as fotos de Oliveira mostram a mola saindo reta da RC90 (o trecho é o cateto), e só com uma mola de rotação de ≈ 90 N·mm/rad o balanço do TFG dá os 8,0 mm medidos. Com 11 g na ponta, o momento na RC90 já é ≈ 7 N·mm, e a RC90 deve escorregar com algumas dezenas de gramas: ≈ 30 g × 70 mm ≈ 20 N·mm. Fora do plano dela, "um pouco mais rígida" (equipe, 08/11): 10 %.
+- **CC (90 N·mm/rad, 20 N·mm).** Sem dado próprio; também é magnética e tem a mesma ordem de tamanho da RC90.
+- **Diagonal (2 N/mm, folga 0,5 mm).** O fio é rígido; quem estica são as molinhas das pontas, em série. A mola inteira (fechada) tem ≈ 4,5 N/mm; duas molinhas curtas e abertas em série devem ficar na mesma ordem ou abaixo.
+- **Amortecimento (3 %).** O aço quase não amortece; o atrito entre as espiras encostadas e nos contatos magnéticos amortece. Estruturas com ligações por atrito costumam ficar em 1–5 %.
+- **Massas do Kit 3** (§3.7): cabo pelo catálogo de correntes de bolinhas; acessórios pelo tamanho; enrijecedor pela seção do tubo.
+
+**O que muda quando a equipe medir:** nada no programa além do número. A ordem dos ensaios continua a da §7 (T1, T2, T3 e T12 primeiro).
 
 ## 9. Perguntas para a equipe
 

@@ -108,6 +108,26 @@ async function main() {
   }
   const M = P.modulo_mm;
 
+  // ---------- Física (desde 2.0.0-beta.26) ----------
+  // Rigidez, ímãs, ligações e amortecimento para a simulação (3.x). Entram nas `settings` como os de Geral (e as
+  // Configurações › Física podem trocá-los); a lista `physics` leva grupo, unidade, fonte, status e ensaio de cada um.
+  const physics = [];
+  const wsF = sheet(wb, "Física");
+  if (wsF) {
+    for (const r of readTable(wsF).rows) {
+      const k = r["Parâmetro"];
+      if (!k || r["Valor"] == null) continue; // linhas de seção
+      const where = `Física, linha ${r._linha} (${k})`;
+      if (k in P) err(`${where}: parâmetro repetido (já está em Geral ou mais acima).`);
+      if (typeof r["Valor"] !== "number" || !(r["Valor"] >= 0)) err(`${where}: o valor precisa ser um número ≥ 0 (está "${r["Valor"]}").`);
+      if (!["medido", "calculado", "estimado"].includes(r["Status"])) err(`${where}: status precisa ser medido, calculado ou estimado (está "${r["Status"]}").`);
+      P[k] = r["Valor"];
+      physics.push({ key: k, group: r["Grupo"] ?? "Física", unit: r["Unid."] ?? "", text: r["Descrição"] ?? "", source: r["Fonte"] ?? "", status: r["Status"], test: r["Ensaio"] ?? "" });
+    }
+    const est = physics.filter((x) => x.status === "estimado").length;
+    if (est) warn(`Física: ${est} de ${physics.length} parâmetros ainda são estimados (trocar quando a equipe medir, fisica-das-pecas §7).`);
+  }
+
   // ---------- Peças ----------
   const pieces = [];
   const codes = new Set();
@@ -215,6 +235,8 @@ async function main() {
       // massa (g; no cabo, g por metro): pesada pela equipe; vazia = não informada (usada no resumo e na 3.x)
       const mass = r["Massa (g)"];
       if (mass != null && !positive(mass)) err(`${where}: "Massa (g)" precisa ser número > 0 (está "${mass}").`);
+      // de onde veio a massa: "pesado (…)", "estimado: …" (desde 2.0.0-beta.26)
+      const massStatus = r["Massa: status"] ?? null;
       pieces.push({
         code, name: r["Nome"] ?? code, type, spanM, geometry,
         ...(Object.keys(sources).length ? { sources } : {}),
@@ -222,6 +244,7 @@ async function main() {
         status: r["Status"] ?? null,
         notes: r["Observações"] ?? null,
         weightG: positive(mass) ? mass : null,
+        ...(positive(mass) && massStatus ? { weightStatus: String(massStatus).startsWith("estimado") ? "estimado" : String(massStatus).startsWith("pesado") ? "pesado" : "fabricante", weightSource: String(massStatus) } : {}),
       });
     }
   }
@@ -272,7 +295,7 @@ async function main() {
 
   const stamp = { generatedBy: "scripts/gerar-dados.mjs", source: "data/parametros.xlsx", generatedAt: new Date().toISOString(), doNotEdit: "Arquivo gerado. Edite data/parametros.xlsx e rode npm run dados." };
   const settings = Object.fromEntries(Object.entries(P).map(([k, v]) => [k, v]));
-  const catalog = { _meta: stamp, schemaVersion: 2, units: { moduleMm: M }, settings, pieces };
+  const catalog = { _meta: stamp, schemaVersion: 2, units: { moduleMm: M }, settings, pieces, physics };
   const kitsOut = { _meta: stamp, schemaVersion: 2, kits };
 
   await mkdir(OUTDIR, { recursive: true });

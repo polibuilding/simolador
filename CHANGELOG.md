@@ -26,6 +26,13 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 A linha 2.x é desenvolvida na **BETA** (https://polibuilding.github.io/simolador/beta/), aberta pelo botão **BETA** no canto de baixo à direita. A versão oficial continua a 1.10.9 até a equipe decidir que a BETA vira a oficial.
 
+### 2.0.0-beta.26 — Física estimada: números para a simulação · 20/12/2026
+Passo R5 da Fase R, em estimativas: a equipe vai ficar um tempo sem o kit, então o que faltava medir ganhou uma estimativa, com a conta e a fonte, para ser trocada quando houver medida.
+- **Configurações › Física (aba nova):** rigidez da mola (EI medido no TFG), pré-tensão, forças dos ímãs (mola, diagonal, placa, RC90, CABLE C, GC na chapa), rigidez e momento das ligações RC90 e CC, diagonal, cabo e amortecimento. Cada valor mostra se é **medido** ou **estimado**; passar o mouse no nome mostra a fonte e o ensaio que confere. Trocado pela equipe, vira "seu valor".
+- **Massas do Kit 3** (estimadas): cabo ≈ 15 g/m, CABLE C, clips, anéis e enrijecedores. A massa da estrutura no resumo e na capa já conta o Kit 3; na aba Peças das Configurações, os pesos estimados aparecem marcados.
+- Na planilha (`data/parametros.xlsx`): aba **Física** e a coluna "Massa: status" na aba Peças. Quando medirem, é só trocar o número e o status ali. As contas estão em `docs/fisica-das-pecas.md` §8b.
+- Ainda nada usa esses números: eles são a base da estática (3.1), que vem a seguir.
+
 ### 2.0.0-beta.25 — Pontos roxos de cúpula · 20/12/2026
 - **Pontos de cúpula em roxo**, com bolinha própria na barra de baixo (Encaixe) e a **tecla 4**. Para montar uma cúpula, a tecla 3 desliga os amarelos e laranja e ficam só os roxos: na geodésica 2V, 6 pontos em vez de 82. Com o roxo desligado, os pontos que também são triângulos comuns voltam a aparecer em amarelo ou laranja (regras B7 e G9).
 - **Teclas:** 1, 2, 3 e 4 ligam e desligam as quatro bolinhas do encaixe, na ordem da barra. **A direção das barras mudou de tecla:** Eixos, 15° e Livre agora são **5, 6 e 7** (antes 4, 5 e 6).

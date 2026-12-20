@@ -908,6 +908,12 @@ dl { margin: 0 0 16px; }
 .cfg-content { overflow-y: auto; padding-right: 6px; }
 .cfg-content .cfg-row { max-width: 560px; border-bottom: 1px solid var(--rule); }
 .cfg-lead { margin: 0 0 10px; font-size: 12.5px; color: var(--graphite); line-height: 1.45; }
+/* Configurações › Física (2.0.0-beta.26): grupos e status de cada valor (medido, estimado, seu valor) */
+.cfg-sub { margin: 14px 0 2px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--graphite); }
+.cfg-chip { display: inline-block; margin-left: 8px; padding: 0 6px; border-radius: 8px; font-size: 10px; line-height: 16px; vertical-align: 1px; border: 1px solid var(--rule); color: var(--graphite); }
+.cfg-chip.estimado { border-color: var(--c-c0761a); color: var(--c-c0761a); }
+.cfg-chip.medido, .cfg-chip.calculado { border-color: var(--ok); color: var(--ok); }
+.cfg-chip.mine { border-color: var(--ink); color: var(--ink); }
 .cfg-table { border-collapse: collapse; width: 100%; }
 .cfg-table th { text-align: left; padding: 6px 10px 6px 0; vertical-align: middle; white-space: nowrap; }
 .cfg-table th b { display: block; font-size: 13px; }

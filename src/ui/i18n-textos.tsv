@@ -903,3 +903,40 @@ triângulos com {1} esferas vizinhas	triangles with {1} neighbor spheres	triáng
 Pontos roxos (cúpula) {1} (4).	Purple points (dome) {1} (4).	Puntos morados (cúpula) {1} (4).
 Cúpula: vértices de cúpula e geodésica sobre um anel de GC ou sobre as esferas já colocadas; Tab percorre os pontos (4)	Dome: dome and geodesic vertices over a ring of GCs or over the spheres already placed; Tab cycles the points (4)	Cúpula: vértices de cúpula y geodésica sobre un anillo de GC o sobre las esferas ya colocadas; Tab recorre los puntos (4)
 Roxo	Purple	Morado
+Física	Physics	Física
+Para a simulação	For the simulation	Para la simulación
+Mola	Spring	Resorte
+Ímãs	Magnets	Imanes
+Ligações	Connections	Conexiones
+Diagonais	Diagonals	Diagonales
+Dinâmica	Dynamics	Dinámica
+estimado	estimated	estimado
+medido	measured	medido
+calculado	calculated	calculado
+seu valor	your value	su valor
+Valores para a simulação (Simolar). Os	Values for the simulation (Simolar). The	Valores para la simulación (Simolar). Los
+estimados	estimated ones	estimados
+saem de contas e dos artigos (TFG da UPC 2026, Oliveira 2008); quando a equipe medir, troque aqui. Passe o mouse no nome para ver a fonte e o ensaio que confere.	come from calculations and the papers (UPC thesis 2026, Oliveira 2008); when the team measures, change them here. Hover over the name to see the source and the test that checks it.	salen de cálculos y de los artículos (TFG de la UPC 2026, Oliveira 2008); cuando el equipo mida, cámbielos aquí. Pase el ratón sobre el nombre para ver la fuente y el ensayo que lo comprueba.
+Mola: rigidez à flexão (EI)	Spring: bending stiffness (EI)	Resorte: rigidez a flexión (EI)
+Mola: rigidez à tração	Spring: tensile stiffness	Resorte: rigidez a tracción
+Mola: pré-tensão das espiras	Spring: coil pre-tension	Resorte: pretensión de las espiras
+Mola: terminal de cada ponta (sem espiral)	Spring: end fitting at each end (no coil)	Resorte: terminal de cada extremo (sin espiral)
+Enrijecedor: vezes mais rígida à flexão	Stiffener: times stiffer in bending	Rigidizador: veces más rígido a flexión
+Mola × esfera: força para soltar	Spring × sphere: pull-off force	Resorte × esfera: fuerza para soltar
+Mola × esfera: força para escorregar	Spring × sphere: sliding force	Resorte × esfera: fuerza para deslizar
+Diagonal × esfera: força para soltar	Diagonal × sphere: pull-off force	Diagonal × esfera: fuerza para soltar
+Placa: força para soltar um canto	Plate: force to release a corner	Placa: fuerza para soltar una esquina
+RC90 × esfera: força para soltar	RC90 × sphere: pull-off force	RC90 × esfera: fuerza para soltar
+CABLE C × esfera: força para soltar	CABLE C × sphere: pull-off force	CABLE C × esfera: fuerza para soltar
+GC × chapa: força para levantar	GC × base plate: lift-off force	GC × chapa: fuerza para levantar
+GC × chapa: força para escorregar	GC × base plate: sliding force	GC × chapa: fuerza para deslizar
+RC90: trecho da mola que fica reto	RC90: straight stretch of the spring	RC90: tramo del resorte que queda recto
+RC90: rigidez à rotação no plano dela	RC90: rotational stiffness in its plane	RC90: rigidez a rotación en su plano
+RC90: rigidez à rotação fora do plano	RC90: rotational stiffness out of its plane	RC90: rigidez a rotación fuera de su plano
+RC90: momento em que escorrega	RC90: slip moment	RC90: momento en que desliza
+CC: rigidez à rotação	CC: rotational stiffness	CC: rigidez a rotación
+CC: momento em que solta	CC: release moment	CC: momento en que se suelta
+Diagonal: rigidez à tração	Diagonal: tensile stiffness	Diagonal: rigidez a tracción
+Diagonal: folga montada	Diagonal: slack when mounted	Diagonal: holgura montada
+Cabo do Kit 3: rigidez axial (EA)	Kit 3 cable: axial stiffness (EA)	Cable del Kit 3: rigidez axial (EA)
+Amortecimento (fração do crítico)	Damping (fraction of critical)	Amortiguamiento (fracción del crítico)

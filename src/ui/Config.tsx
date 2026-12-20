@@ -1,9 +1,9 @@
 // Configurações (engrenagem): básicas no menu; avançadas numa janela com abas (protótipo do menu maior).
 // Aplicar guarda no navegador e recarrega o programa (a estrutura fica salva). Ver core/config.ts e catalog.ts.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { baseCatalog, catalog, CONFIG_KEY, CONFIG_TEST, configState } from "../core/catalog";
+import { baseCatalog, catalog, CONFIG_KEY, CONFIG_TEST, configState, type PhysicsInfo } from "../core/catalog";
 import {
-  applyConfig, BASIC_FIELDS, checkConfig, diffOverrides, emptyOverrides, fieldError, isEmptyOverrides, MEASURE_FIELDS, pieceFieldError,
+  applyConfig, BASIC_FIELDS, checkConfig, PHYSICS_FIELDS, diffOverrides, emptyOverrides, fieldError, isEmptyOverrides, MEASURE_FIELDS, pieceFieldError,
   pieceFields, ROPE_FIELDS, type Field, type Overrides,
 } from "../core/config";
 import { configImpact } from "./configImpact";
@@ -119,15 +119,19 @@ function CfgNumber({ value, onChange, invalid, step, label, width = 76 }: {
   );
 }
 
-/** Uma linha de parâmetro (rótulo, campo, unidade e o padrão da planilha quando muda). */
-function FieldRow({ f, d }: { f: Field; d: ReturnType<typeof useDraft> }) {
+/** Uma linha de parâmetro (rótulo, campo, unidade e o padrão da planilha quando muda). `info`: parâmetro físico, com o
+ *  status (medido, estimado…), a fonte e o ensaio que confere. */
+function FieldRow({ f, d, info }: { f: Field; d: ReturnType<typeof useDraft>; info?: PhysicsInfo }) {
   const v = d.draft.settings[f.key] ?? Number(d.preview.settings[f.key] ?? baseCatalog.settings[f.key]);
   const base = Number(baseCatalog.settings[f.key]);
   const err = Number.isFinite(v) ? fieldError(f, v) : "número";
   const differs = d.draft.settings[f.key] !== undefined && d.draft.settings[f.key] !== base;
   return (
     <div className={`cfg-row${err ? " bad" : ""}`}>
-      <label title={f.help}>{f.label}</label>
+      <label title={info ? `${info.text}. Fonte: ${info.source}.${info.test ? ` Ensaio que confere: ${info.test}.` : ""}` : f.help}>
+        {f.label}
+        {info && <span className={`cfg-chip ${differs ? "mine" : info.status}`}>{differs ? "seu valor" : info.status}</span>}
+      </label>
       <span className="cfg-in">
         {f.options ? (
           <select value={v} onChange={(e) => d.setSetting(f.key, Number(e.target.value))} aria-label={f.label}>
@@ -163,11 +167,29 @@ function Problems({ d }: { d: ReturnType<typeof useDraft> }) {
   );
 }
 
+/** Física (desde 2.0.0-beta.26): os parâmetros da simulação, por grupo, com o status de cada um. */
+function PhysicsTab({ d }: { d: ReturnType<typeof useDraft> }) {
+  const info = new Map((baseCatalog.physics ?? []).map((p) => [p.key, p]));
+  const groups = [...new Set(PHYSICS_FIELDS.map((f) => info.get(f.key)?.group ?? "Física"))];
+  return (
+    <>
+      <p className="cfg-lead">Valores para a simulação (Simolar). Os <b>estimados</b> saem de contas e dos artigos (TFG da UPC 2026, Oliveira 2008); quando a equipe medir, troque aqui. Passe o mouse no nome para ver a fonte e o ensaio que confere.</p>
+      {groups.map((g) => (
+        <section key={g}>
+          <p className="cfg-sub">{g}</p>
+          {PHYSICS_FIELDS.filter((f) => (info.get(f.key)?.group ?? "Física") === g).map((f) => <FieldRow key={f.key} f={f} d={d} info={info.get(f.key)} />)}
+        </section>
+      ))}
+    </>
+  );
+}
+
 const TABS = [
   { id: "geral", label: "Geral", hint: "Módulo, ângulos, chapa" },
   { id: "pecas", label: "Peças", hint: "Medidas e pesos" },
   { id: "medidas", label: "Medidas gerais", hint: "Esfera, mola, GC, RC90" },
   { id: "cabo", label: "Cabo e enrijecedor", hint: "Kit 3" },
+  { id: "fisica", label: "Física", hint: "Para a simulação" },
 ] as const;
 const PERSONAL = [
   { id: "tutorial", label: "Tutorial", hint: "Primeiros passos" },
@@ -221,6 +243,7 @@ function AdvancedInner() {
             {tab === "geral" && BASIC_FIELDS.map((f) => <FieldRow key={f.key} f={f} d={d} />)}
             {tab === "medidas" && MEASURE_FIELDS.map((f) => <FieldRow key={f.key} f={f} d={d} />)}
             {tab === "cabo" && ROPE_FIELDS.map((f) => <FieldRow key={f.key} f={f} d={d} />)}
+            {tab === "fisica" && <PhysicsTab d={d} />}
             {tab === "pecas" && (
               <>
                 <p className="cfg-lead">Medidas de cada peça (em mm) e peso (em g). As que saem das regras mudam sozinhas com o módulo; um valor digitado aqui vale no lugar da regra. Vazio volta ao padrão.</p>
@@ -243,7 +266,10 @@ function AdvancedInner() {
                             const err = mine !== undefined && pieceFieldError(f, mine);
                             return (
                               <td key={f.key} className={mine !== undefined ? "mine" : ""}>
-                                <span className="cfg-cell-label">{f.label}</span>
+                                <span className="cfg-cell-label">
+                                  {f.label}
+                                  {f.key === "weightG" && mine === undefined && p.weightStatus === "estimado" && <span className="cfg-chip estimado" title={p.weightSource}>estimado</span>}
+                                </span>
                                 <CfgNumber value={v} onChange={(n) => d.setPiece(code, f.key, n)} invalid={!!err} label={`${code} ${f.label}`} width={68} />
                                 <span className="cfg-unit">{f.key === "weightG" ? (p.type === "rope" ? "g/m" : "g") : "mm"}</span>
                               </td>

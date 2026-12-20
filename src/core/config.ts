@@ -63,7 +63,38 @@ export const ROPE_FIELDS: Field[] = [
   { key: "enrijecedor_diametro_mm", label: "Enrijecedor: diâmetro", unit: "mm", min: 6.5, max: 20, step: 0.1 },
 ];
 
-export const ALL_FIELDS = [...BASIC_FIELDS, ...MEASURE_FIELDS, ...ROPE_FIELDS];
+/**
+ * Física (desde 2.0.0-beta.26): valores para a simulação (3.x), da aba Física da planilha. Quase todos ainda são
+ * estimados (contas e artigos); a equipe troca aqui quando medir (fisica-das-pecas §7). Limites largos: só barram o
+ * que não faz sentido (negativo, zero onde não pode).
+ */
+export const PHYSICS_FIELDS: Field[] = [
+  { key: "mola_EI_Nmm2", label: "Mola: rigidez à flexão (EI)", unit: "N·mm²", min: 100, max: 1e6, step: 1 },
+  { key: "mola_k_tracao_N_mm", label: "Mola: rigidez à tração", unit: "N/mm", min: 0.05, max: 1000, step: 0.1 },
+  { key: "mola_pretensao_N", label: "Mola: pré-tensão das espiras", unit: "N", min: 0, max: 100, step: 0.1 },
+  { key: "mola_terminal_mm", label: "Mola: terminal de cada ponta (sem espiral)", unit: "mm", min: 0, max: 30, step: 0.1 },
+  { key: "enrijecedor_fator_EI", label: "Enrijecedor: vezes mais rígida à flexão", unit: "×", min: 1, max: 1e6, step: 1 },
+  { key: "ima_mola_esfera_N", label: "Mola × esfera: força para soltar", unit: "N", min: 0.01, max: 100, step: 0.05 },
+  { key: "ima_mola_esfera_lateral_N", label: "Mola × esfera: força para escorregar", unit: "N", min: 0.01, max: 100, step: 0.05 },
+  { key: "ima_diagonal_esfera_N", label: "Diagonal × esfera: força para soltar", unit: "N", min: 0.01, max: 100, step: 0.05 },
+  { key: "ima_placa_canto_N", label: "Placa: força para soltar um canto", unit: "N", min: 0.01, max: 100, step: 0.05 },
+  { key: "ima_rc90_N", label: "RC90 × esfera: força para soltar", unit: "N", min: 0.01, max: 100, step: 0.05 },
+  { key: "ima_cable_c_N", label: "CABLE C × esfera: força para soltar", unit: "N", min: 0.01, max: 100, step: 0.05 },
+  { key: "gc_chapa_arrancar_N", label: "GC × chapa: força para levantar", unit: "N", min: 0.01, max: 500, step: 0.1 },
+  { key: "gc_chapa_escorregar_N", label: "GC × chapa: força para escorregar", unit: "N", min: 0.01, max: 500, step: 0.1 },
+  { key: "rc90_trecho_rigido_mm", label: "RC90: trecho da mola que fica reto", unit: "mm", min: 0, max: 60, step: 0.1 },
+  { key: "rc90_rigidez_Nmm_rad", label: "RC90: rigidez à rotação no plano dela", unit: "N·mm/rad", min: 0.1, max: 1e7, step: 1 },
+  { key: "rc90_rigidez_fora_Nmm_rad", label: "RC90: rigidez à rotação fora do plano", unit: "N·mm/rad", min: 0, max: 1e7, step: 1 },
+  { key: "rc90_momento_solta_Nmm", label: "RC90: momento em que escorrega", unit: "N·mm", min: 0.1, max: 1e5, step: 1 },
+  { key: "cc_rigidez_Nmm_rad", label: "CC: rigidez à rotação", unit: "N·mm/rad", min: 0.1, max: 1e7, step: 1 },
+  { key: "cc_momento_solta_Nmm", label: "CC: momento em que solta", unit: "N·mm", min: 0.1, max: 1e5, step: 1 },
+  { key: "diagonal_rigidez_N_mm", label: "Diagonal: rigidez à tração", unit: "N/mm", min: 0.01, max: 1e5, step: 0.1 },
+  { key: "diagonal_folga_mm", label: "Diagonal: folga montada", unit: "mm", min: 0, max: 30, step: 0.1 },
+  { key: "cabo_EA_N", label: "Cabo do Kit 3: rigidez axial (EA)", unit: "N", min: 1, max: 1e7, step: 1 },
+  { key: "amortecimento_fracao", label: "Amortecimento (fração do crítico)", unit: "", min: 0, max: 0.5, step: 0.005 },
+];
+
+export const ALL_FIELDS = [...BASIC_FIELDS, ...MEASURE_FIELDS, ...ROPE_FIELDS, ...PHYSICS_FIELDS];
 const FIELD = new Map(ALL_FIELDS.map((f) => [f.key, f]));
 
 /** Medidas editáveis de cada peça (Avançadas > Peças). `weightG` = peso (g; no cabo, g por metro). */
@@ -208,9 +239,11 @@ export function applyConfig(base: Catalog, ov: Overrides): Catalog {
       ...(p.type === "ground" ? { spanM: [settings.chapa_modulos_x, settings.chapa_modulos_y] } : {}),
       geometry,
       weightG,
+      // peso digitado nas Configurações: deixa de ser o estimado da planilha
+      ...(mine.weightG !== undefined ? { weightStatus: undefined, weightSource: "Configurações" } : {}),
     } as PieceDef;
   }
-  return { settings, pieces, kits: base.kits };
+  return { ...base, settings, pieces, kits: base.kits };
 }
 
 /** Checagens cruzadas que deixariam o programa sem sentido (bloqueiam o Aplicar). */

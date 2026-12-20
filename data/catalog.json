@@ -2,7 +2,7 @@
   "_meta": {
     "generatedBy": "scripts/gerar-dados.mjs",
     "source": "data/parametros.xlsx",
-    "generatedAt": "2026-12-15T21:52:14.723Z",
+    "generatedAt": "2026-12-20T22:12:53.088Z",
     "doNotEdit": "Arquivo gerado. Edite data/parametros.xlsx e rode npm run dados."
   },
   "schemaVersion": 2,
@@ -61,7 +61,30 @@
     "placa_ima_diametro_mm": 3,
     "placa_encaixe_mm": 10,
     "ima_impressao_diametro_mm": 3,
-    "ima_impressao_altura_mm": 2
+    "ima_impressao_altura_mm": 2,
+    "mola_EI_Nmm2": 2966,
+    "mola_k_tracao_N_mm": 4.5,
+    "mola_pretensao_N": 3,
+    "mola_terminal_mm": 3.8,
+    "enrijecedor_fator_EI": 165,
+    "ima_mola_esfera_N": 1.5,
+    "ima_mola_esfera_lateral_N": 0.3,
+    "ima_diagonal_esfera_N": 1.5,
+    "ima_placa_canto_N": 0.8,
+    "ima_rc90_N": 1.5,
+    "ima_cable_c_N": 1.5,
+    "gc_chapa_arrancar_N": 5,
+    "gc_chapa_escorregar_N": 1,
+    "rc90_trecho_rigido_mm": 18.3,
+    "rc90_rigidez_Nmm_rad": 90,
+    "rc90_rigidez_fora_Nmm_rad": 9,
+    "rc90_momento_solta_Nmm": 20,
+    "cc_rigidez_Nmm_rad": 90,
+    "cc_momento_solta_Nmm": 20,
+    "diagonal_rigidez_N_mm": 2,
+    "diagonal_folga_mm": 0.5,
+    "cabo_EA_N": 500,
+    "amortecimento_fracao": 0.03
   },
   "pieces": [
     {
@@ -75,7 +98,9 @@
       "behavior": null,
       "status": "desenho",
       "notes": "Diâmetro em Geral",
-      "weightG": 13.9
+      "weightG": 13.9,
+      "weightStatus": "pesado",
+      "weightSource": "pesado (equipe 13/11/2026)"
     },
     {
       "code": "LC",
@@ -88,7 +113,9 @@
       "behavior": null,
       "status": "fabricante",
       "notes": "Esfera de ligação super leve (Ligações Super Leves - LC, vendidas à parte, 12 por pacote; embalagem, foto da equipe 17/11/2026). Mesmo tamanho e mesmo ímã da C (equipe 17/11): muda só a massa e a cor (preta). 2.x, plano §11.7",
-      "weightG": 4.7
+      "weightG": 4.7,
+      "weightStatus": "fabricante",
+      "weightSource": "embalagem da Mola (pesar)"
     },
     {
       "code": "GC",
@@ -104,7 +131,9 @@
       "behavior": null,
       "status": "desenho",
       "notes": "Tem esfera embutida (E17). Centro da GC deve ficar dentro da chapa, borda inclusive (E18)",
-      "weightG": 31.75
+      "weightG": 31.75,
+      "weightStatus": "pesado",
+      "weightSource": "pesado (equipe 13/11/2026)"
     },
     {
       "code": "RC90",
@@ -118,7 +147,9 @@
       "behavior": null,
       "status": "desenho",
       "notes": "Trapezoidal; prende na esfera e nas duas molas a 90°. Uma por canto; na GC, opcional uma de cada lado (E03, E04)",
-      "weightG": 2.2
+      "weightG": 2.2,
+      "weightStatus": "pesado",
+      "weightSource": "pesado (equipe 13/11/2026)"
     },
     {
       "code": "CC",
@@ -133,7 +164,9 @@
       "behavior": null,
       "status": "estimado",
       "notes": "Trapézio com as pontas a 45°: o lado maior (comprimento) apoia nas duas molas alinhadas, com um recorte em V no meio que abraça a esfera (ímã no fundo). Largura = das molas para fora; altura = espessura. Medidas estimadas pelas fotos da equipe (13/11/2026), na escala da esfera: conferir com paquímetro. Enrijece o nó a 180° (E05)",
-      "weightG": 3.04
+      "weightG": 3.04,
+      "weightStatus": "pesado",
+      "weightSource": "pesado (equipe 13/11/2026)"
     },
     {
       "code": "CC90",
@@ -148,7 +181,9 @@
       "behavior": null,
       "status": "estimado",
       "notes": "Trapézio mais largo que a CC, pontas a 45°; o recorte em V termina numa fenda da espessura da CC. Sozinha, faz o papel da CC (equipe 17/11/2026). Ou vai em cruz por cima de uma CC no mesmo nó (a fenda passa pela CC), apoiada no outro par de molas alinhadas, perpendicular ao primeiro. Medidas estimadas pelas fotos da equipe (13/11/2026), conferidas pela equipe em 14/11",
-      "weightG": 2.99
+      "weightG": 2.99,
+      "weightStatus": "pesado",
+      "weightSource": "pesado (equipe 13/11/2026)"
     },
     {
       "code": "B4",
@@ -168,7 +203,9 @@
       "behavior": "tração, compressão e flexão",
       "status": "calculado",
       "notes": null,
-      "weightG": 3.35
+      "weightG": 3.35,
+      "weightStatus": "pesado",
+      "weightSource": "pesado (equipe 13/11/2026)"
     },
     {
       "code": "B6",
@@ -188,7 +225,9 @@
       "behavior": "tração, compressão e flexão",
       "status": "confirmado",
       "notes": "Equipe mediu ≈ 75 mm (08/10/2026); a regra dá 74,6. Medida aproximada: mantida a regra",
-      "weightG": 4.75
+      "weightG": 4.75,
+      "weightStatus": "pesado",
+      "weightSource": "pesado (equipe 13/11/2026)"
     },
     {
       "code": "B12",
@@ -208,7 +247,9 @@
       "behavior": "tração, compressão e flexão",
       "status": "desenho",
       "notes": null,
-      "weightG": 9.05
+      "weightG": 9.05,
+      "weightStatus": "pesado",
+      "weightSource": "pesado (equipe 13/11/2026)"
     },
     {
       "code": "D4x6",
@@ -230,7 +271,9 @@
       "behavior": "só tração",
       "status": "calculado",
       "notes": null,
-      "weightG": 1.4
+      "weightG": 1.4,
+      "weightStatus": "pesado",
+      "weightSource": "pesado (equipe 13/11/2026)"
     },
     {
       "code": "D6x6",
@@ -252,7 +295,9 @@
       "behavior": "só tração",
       "status": "desenho",
       "notes": null,
-      "weightG": 1.5
+      "weightG": 1.5,
+      "weightStatus": "pesado",
+      "weightSource": "pesado (equipe 13/11/2026)"
     },
     {
       "code": "D6x12",
@@ -274,7 +319,9 @@
       "behavior": "só tração",
       "status": "calculado",
       "notes": null,
-      "weightG": 1.58
+      "weightG": 1.58,
+      "weightStatus": "pesado",
+      "weightSource": "pesado (equipe 13/11/2026)"
     },
     {
       "code": "P6x6",
@@ -297,7 +344,9 @@
       "behavior": null,
       "status": "desenho",
       "notes": "Liga nas 4 esferas pelos chanfros com ímã; barras no contorno recomendadas (E07, E08)",
-      "weightG": 19.6
+      "weightG": 19.6,
+      "weightStatus": "pesado",
+      "weightSource": "pesado (equipe 13/11/2026)"
     },
     {
       "code": "P6x12",
@@ -320,7 +369,9 @@
       "behavior": null,
       "status": "desenho",
       "notes": "Vão A = comprimento, Vão B = largura. Liga nas 4 esferas (E07)",
-      "weightG": 41.2
+      "weightG": 41.2,
+      "weightStatus": "pesado",
+      "weightSource": "pesado (equipe 13/11/2026)"
     },
     {
       "code": "G",
@@ -338,7 +389,9 @@
       "behavior": null,
       "status": "desenho",
       "notes": "Tamanho pela grade em Geral",
-      "weightG": 346.3
+      "weightG": 346.3,
+      "weightStatus": "pesado",
+      "weightSource": "pesado (equipe 13/11/2026)"
     },
     {
       "code": "CABLE",
@@ -356,7 +409,9 @@
       "behavior": "só tração",
       "status": "estimado",
       "notes": "Corrente de bolinhas; vem um rolo de 3,35 m por Kit 3 e é cortado na montagem. Comprimento contado em bolinhas (régua do manual)",
-      "weightG": null
+      "weightG": 15,
+      "weightStatus": "estimado",
+      "weightSource": "estimado: corrente de bolinhas nº 3 (2,4 mm), ≈ 0,16 oz/pé = 15 g/m; teto: bolinha maciça, 17 g/m"
     },
     {
       "code": "CABLE-C",
@@ -369,7 +424,9 @@
       "behavior": "esticador",
       "status": "estimado",
       "notes": "Duas partes enroscadas: ímã na esfera, anel na outra ponta; girar ajusta o comprimento. Entra sozinha: 2 por cabo",
-      "weightG": null
+      "weightG": 1,
+      "weightStatus": "estimado",
+      "weightSource": "estimado: terminal de mola (≈ 0,6 g) + anel"
     },
     {
       "code": "CLIP-C",
@@ -382,7 +439,9 @@
       "behavior": null,
       "status": "estimado",
       "notes": "Bolinha da ponta do cabo numa ponta, anel na outra; também une dois cabos. Entra sozinho: 2 por cabo",
-      "weightG": null
+      "weightG": 0.2,
+      "weightStatus": "estimado",
+      "weightSource": "estimado: conector de corrente de bolinhas"
     },
     {
       "code": "MCLIP-C",
@@ -395,7 +454,9 @@
       "behavior": null,
       "status": "estimado",
       "notes": "Até 5 cabos numa só CABLE C. Ainda não usado pelo programa",
-      "weightG": null
+      "weightG": 0.5,
+      "weightStatus": "estimado",
+      "weightSource": "estimado: gancho de arame + mola cônica"
     },
     {
       "code": "RING-P",
@@ -408,7 +469,9 @@
       "behavior": null,
       "status": "estimado",
       "notes": "Liga vários cabos num ponto (radial). Ainda não usado pelo programa",
-      "weightG": null
+      "weightG": 0.5,
+      "weightStatus": "estimado",
+      "weightSource": "estimado: anel de aço pequeno"
     },
     {
       "code": "RING-M",
@@ -421,7 +484,9 @@
       "behavior": null,
       "status": "estimado",
       "notes": "Liga vários cabos num ponto (radial). Ainda não usado pelo programa",
-      "weightG": null
+      "weightG": 1,
+      "weightStatus": "estimado",
+      "weightSource": "estimado: anel de aço médio"
     },
     {
       "code": "BS6",
@@ -437,7 +502,9 @@
       "behavior": "deixa a mola rígida",
       "status": "estimado",
       "notes": "Tubo transparente em volta da mola B6",
-      "weightG": null
+      "weightG": 2.25,
+      "weightStatus": "estimado",
+      "weightSource": "estimado: tubo de policarbonato Ø 9/7 mm (0,030 g/mm) × 74,6 mm"
     },
     {
       "code": "BS12",
@@ -453,7 +520,218 @@
       "behavior": "deixa a mola rígida",
       "status": "estimado",
       "notes": "Tubo transparente em volta da mola B12",
-      "weightG": null
+      "weightG": 4.94,
+      "weightStatus": "estimado",
+      "weightSource": "estimado: tubo de policarbonato Ø 9/7 mm (0,030 g/mm) × 163,8 mm"
+    }
+  ],
+  "physics": [
+    {
+      "key": "mola_EI_Nmm2",
+      "group": "Mola",
+      "unit": "N·mm²",
+      "text": "Rigidez à flexão da mola (três ensaios de flexão em três pontos, CV 9 %)",
+      "source": "TFG UPC 2026 (Garcia Bautista)",
+      "status": "medido",
+      "test": "T3 confere"
+    },
+    {
+      "key": "mola_k_tracao_N_mm",
+      "group": "Mola",
+      "unit": "N/mm",
+      "text": "Rigidez à tração da mola inteira (EA = 414 N; o comprimento usado na máquina é incerto: 4,1 a 5,6 N/mm)",
+      "source": "TFG UPC 2026 (Garcia Bautista)",
+      "status": "medido",
+      "test": "T1"
+    },
+    {
+      "key": "mola_pretensao_N",
+      "group": "Mola",
+      "unit": "N",
+      "text": "Pré-tensão das espiras encostadas: abaixo dela a mola não estica, e a flexão amolece acima do momento F₀·D/2. Conta de mola de tração fechada com fio 0,6 mm e D = 3,4 mm (índice 5,7; tensão inicial 70–170 MPa → 1,7–4,2 N); o amolecimento visto no TFG (M ≈ 10 N·mm) dá a mesma ordem",
+      "source": "[nós], fisica-das-pecas §2.4",
+      "status": "estimado",
+      "test": "T1"
+    },
+    {
+      "key": "mola_terminal_mm",
+      "group": "Mola",
+      "unit": "mm",
+      "text": "Terminal de cada ponta, sem espiral: comprimento flexível = peça − 2 × terminal. (74,6 − 112 espiras × 0,6 mm) / 2",
+      "source": "[nós], fisica-das-pecas §2.4",
+      "status": "estimado",
+      "test": "T1"
+    },
+    {
+      "key": "enrijecedor_fator_EI",
+      "group": "Mola",
+      "unit": "×",
+      "text": "Quantas vezes a mola com enrijecedor fica mais rígida à flexão (tubo de policarbonato Ø 9/7 mm, E ≈ 2,3 GPa: EI ≈ 490.000 N·mm²)",
+      "source": "[nós], fisica-das-pecas §3.7",
+      "status": "estimado",
+      "test": "T11"
+    },
+    {
+      "key": "ima_mola_esfera_N",
+      "group": "Ímãs",
+      "unit": "N",
+      "text": "Mola × esfera, puxando no eixo da mola (≈ 150 g). Superímã Ø 4 × 2 mm N45 segura ≈ 4,1 N em aço plano; na esfera de Ø 15 mm o contato é quase um ponto e a força cai para 30–50 %",
+      "source": "supermagnete S-04-02-N; [nós]",
+      "status": "estimado",
+      "test": "T2"
+    },
+    {
+      "key": "ima_mola_esfera_lateral_N",
+      "group": "Ímãs",
+      "unit": "N",
+      "text": "Mola × esfera, puxando de lado (escorregar): ≈ 20 % da força para soltar, como no catálogo do fabricante (85 g de deslizamento para 420 g de força)",
+      "source": "supermagnete S-04-02-N; [nós]",
+      "status": "estimado",
+      "test": "T2"
+    },
+    {
+      "key": "ima_diagonal_esfera_N",
+      "group": "Ímãs",
+      "unit": "N",
+      "text": "Diagonal × esfera: o terminal pesa o mesmo da mola (≈ 0,6 g), então o ímã deve ser o mesmo",
+      "source": "pesagens 13/11/2026; [nós]",
+      "status": "estimado",
+      "test": "T2"
+    },
+    {
+      "key": "ima_placa_canto_N",
+      "group": "Ímãs",
+      "unit": "N",
+      "text": "Placa: um canto (ímã de ≈ Ø 3 mm no chanfro, contra a esfera)",
+      "source": "placa_ima_diametro_mm; [nós]",
+      "status": "estimado",
+      "test": "T2"
+    },
+    {
+      "key": "ima_rc90_N",
+      "group": "Ímãs",
+      "unit": "N",
+      "text": "RC90 × esfera (ímã do topo)",
+      "source": "[nós]",
+      "status": "estimado",
+      "test": "T2, T4"
+    },
+    {
+      "key": "ima_cable_c_N",
+      "group": "Ímãs",
+      "unit": "N",
+      "text": "CABLE C × esfera (mola com ímã, como o terminal da mola)",
+      "source": "[nós]",
+      "status": "estimado",
+      "test": "T9"
+    },
+    {
+      "key": "gc_chapa_arrancar_N",
+      "group": "Ímãs",
+      "unit": "N",
+      "text": "GC × chapa, puxando para cima (≈ 500 g). Ímãs embaixo da GC sobre chapa de aço de ≈ 0,9 mm, que satura e segura menos que uma chapa grossa",
+      "source": "Oliveira 2008 (UFOP) §3.4; [nós]",
+      "status": "estimado",
+      "test": "T2"
+    },
+    {
+      "key": "gc_chapa_escorregar_N",
+      "group": "Ímãs",
+      "unit": "N",
+      "text": "GC × chapa, puxando de lado (≈ 20 % da força para levantar)",
+      "source": "[nós]",
+      "status": "estimado",
+      "test": "T2"
+    },
+    {
+      "key": "rc90_trecho_rigido_mm",
+      "group": "Ligações",
+      "unit": "mm",
+      "text": "Trecho da mola que a RC90 deixa reto (o cateto da RC90). Hipótese H2: a mola sai reta da RC90 nas fotos de 2008",
+      "source": "Oliveira 2008 (UFOP) ensaios 2–8; fisica-das-pecas §2b.4",
+      "status": "estimado",
+      "test": "T12"
+    },
+    {
+      "key": "rc90_rigidez_Nmm_rad",
+      "group": "Ligações",
+      "unit": "N·mm/rad",
+      "text": "Rigidez à rotação da RC90 no plano dela (≈ 1,5 N·mm por grau). Com o trecho reto acima, é o que fecha o balanço do TFG (B6, 11 g, 8,0 mm)",
+      "source": "TFG UPC 2026 (Garcia Bautista) §5.1; [nós] §2b.4",
+      "status": "estimado",
+      "test": "T4"
+    },
+    {
+      "key": "rc90_rigidez_fora_Nmm_rad",
+      "group": "Ligações",
+      "unit": "N·mm/rad",
+      "text": "Rigidez à rotação da RC90 no plano perpendicular: \"um pouco mais rígida\" que livre (≈ 10 % da do plano dela)",
+      "source": "equipe 08/11/2026; [nós]",
+      "status": "estimado",
+      "test": "T4"
+    },
+    {
+      "key": "rc90_momento_solta_Nmm",
+      "group": "Ligações",
+      "unit": "N·mm",
+      "text": "Momento em que a RC90 escorrega: algumas dezenas de gramas na ponta de um balanço B6 (≈ 30 g × 70 mm)",
+      "source": "Oliveira 2008 (UFOP) 5.2.4; [nós] §2b.4",
+      "status": "estimado",
+      "test": "T4"
+    },
+    {
+      "key": "cc_rigidez_Nmm_rad",
+      "group": "Ligações",
+      "unit": "N·mm/rad",
+      "text": "Rigidez à rotação da CC entre as duas molas alinhadas (mesma ordem da RC90)",
+      "source": "[nós]",
+      "status": "estimado",
+      "test": "T14"
+    },
+    {
+      "key": "cc_momento_solta_Nmm",
+      "group": "Ligações",
+      "unit": "N·mm",
+      "text": "Momento em que a CC solta (\"limite de carregamento ligado à força magnética\")",
+      "source": "Oliveira 2008 (UFOP) ensaios 19, 21; [nós]",
+      "status": "estimado",
+      "test": "T14"
+    },
+    {
+      "key": "diagonal_rigidez_N_mm",
+      "group": "Diagonais",
+      "unit": "N/mm",
+      "text": "Rigidez à tração da diagonal: o fio é rígido, quem estica são as molinhas das pontas, em série",
+      "source": "Oliveira 2008 (UFOP) §3.4; [nós]",
+      "status": "estimado",
+      "test": "T6"
+    },
+    {
+      "key": "diagonal_folga_mm",
+      "group": "Diagonais",
+      "unit": "mm",
+      "text": "Folga da diagonal montada no vão nominal (estica essa folga antes de segurar)",
+      "source": "[nós]",
+      "status": "estimado",
+      "test": "T6"
+    },
+    {
+      "key": "cabo_EA_N",
+      "group": "Diagonais",
+      "unit": "N",
+      "text": "Rigidez axial do cabo do Kit 3 (corrente de bolinhas de aço): quem cede são os clips e a CABLE C (≈ 5 N/mm num pedaço de 100 mm)",
+      "source": "[nós]",
+      "status": "estimado",
+      "test": "T9"
+    },
+    {
+      "key": "amortecimento_fracao",
+      "group": "Dinâmica",
+      "unit": "—",
+      "text": "Amortecimento (fração do crítico): o aço quase não amortece, mas o atrito entre as espiras encostadas e nos ímãs sim",
+      "source": "[nós]",
+      "status": "estimado",
+      "test": "T7"
     }
   ]
 }

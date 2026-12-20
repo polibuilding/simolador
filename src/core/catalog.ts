@@ -17,6 +17,9 @@ export interface PieceDef {
   notes: string | null;
   /** peso (g; no cabo, g por metro), das configurações avançadas; null = não informado */
   weightG?: number | null;
+  /** de onde veio a massa (desde 2.0.0-beta.26): pesada pela equipe, estimada ou do fabricante */
+  weightStatus?: "pesado" | "estimado" | "fabricante";
+  weightSource?: string;
   // ---- base para a 2.x (Kit X, plano §11): peças criadas pelo usuário. Ausentes nas peças da planilha. ----
   /** "user" = peça criada e guardada pelo usuário (vem do .mola ou de um .kit), nunca da planilha */
   origin?: "user";
@@ -72,10 +75,24 @@ export interface Settings {
   [k: string]: number | string;
 }
 
+/** Parâmetro físico da aba Física da planilha (para a simulação, 3.x): o valor fica em `settings[key]`. */
+export interface PhysicsInfo {
+  key: string;
+  group: string;
+  unit: string;
+  text: string;
+  source: string;
+  status: "medido" | "calculado" | "estimado";
+  /** ensaio que confere o valor (fisica-das-pecas §7) */
+  test: string;
+}
+
 export interface Catalog {
   settings: Settings;
   pieces: Record<string, PieceDef>;
   kits: Record<string, KitDef>;
+  /** parâmetros físicos (desde 2.0.0-beta.26): fonte, status e ensaio de cada um */
+  physics?: PhysicsInfo[];
 }
 
 /** Ligação super leve (LC): esfera do mesmo tamanho, mais leve; preta, como as peças da 2.x. */
@@ -85,7 +102,7 @@ export const LIGHT_BALL_COLOR = "#1d2022";
 export const REG_KIT = "REG";
 
 export function buildCatalog(cat: unknown, kits: unknown): Catalog {
-  const c = cat as { settings: Settings; pieces: PieceDef[] };
+  const c = cat as { settings: Settings; pieces: PieceDef[]; physics?: PhysicsInfo[] };
   const k = kits as { kits: Record<string, KitDef> };
   const pieces: Record<string, PieceDef> = {};
   for (const p of c.pieces) pieces[p.code] = p;
@@ -99,7 +116,7 @@ export function buildCatalog(cat: unknown, kits: unknown): Catalog {
   const per = Number(c.settings.regulavel_pacote_por_modelo) || 2;
   const models = adjustableModels({ settings: c.settings } as Catalog);
   if (models.length) kitDefs[REG_KIT] = { name: "Barras Reguláveis", color: LIGHT_BALL_COLOR, pieces: Object.fromEntries(models.map((m) => [m.code, per])), packs: true };
-  return { settings: c.settings, pieces, kits: kitDefs };
+  return { settings: c.settings, pieces, kits: kitDefs, ...(c.physics?.length ? { physics: c.physics } : {}) };
 }
 
 /** Catálogo da planilha (sem as configurações do usuário). */

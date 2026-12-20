@@ -65,7 +65,7 @@ describe("massas (pesagens da equipe, 13/11/2026)", () => {
     expect(catalog.pieces.C.weightG).toBeCloseTo(13.9, 6);
   });
 
-  it("massa da estrutura = soma das peças usadas; o que não tem massa fica listado", () => {
+  it("massa da estrutura = soma das peças usadas; o Kit 3 entra com a massa estimada", () => {
     let m = emptyModel();
     m = addSupport(m, [3, 0, 3]).model;
     m = addSupport(m, [9, 0, 3]).model;
@@ -77,8 +77,10 @@ describe("massas (pesagens da equipe, 13/11/2026)", () => {
     expect(r.missing).toEqual([]);
     expect(r.g).toBeCloseTo(u.GC * 31.75 + u.C * 13.9 + u.B6 * 4.75, 6);
     const comCabo = addMember(m, "CABLE", id(m, [3, 6, 3]), [9, 0, 3]).model;
+    // desde 2.0.0-beta.26 o Kit 3 tem massa estimada (cabo ≈ 15 g/m, CABLE C, clips): entra na soma
     const r2 = structureMass(comCabo, catalog);
-    expect(r2.g).toBeCloseTo(r.g, 6);
-    expect(r2.missing).toEqual(expect.arrayContaining(["CABLE"]));
+    expect(r2.missing).toEqual([]);
+    expect(r2.g).toBeGreaterThan(r.g);
+    expect(r2.g - r.g).toBeLessThan(10);
   });
 });
