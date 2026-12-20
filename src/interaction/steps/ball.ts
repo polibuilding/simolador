@@ -33,7 +33,7 @@ export function ballStep(ctx: Ctx, ev: PointerEvent, rect: DOMRect, model: Model
   const id = ballUnder(ctx, ev, rect, model);
   ctx.markHover(id); // a esfera sob o cursor fica destacada antes do clique
   if (!id) return st.setGhost(null, "Clique numa esfera para trocá-la por uma ligação super leve (LC); numa LC, volta para C. Esc sai.");
-  const r = toggleBall(catalog, model, id);
+  const r = toggleBall(catalog, model, id, st.inventory);
   if (!r.model) return st.setGhost(null, r.error ?? null);
   const n = r.model.nodes[id];
   const part: Model = { ...r.model, nodes: { [id]: n }, members: {}, plates: {}, connectors: {} };

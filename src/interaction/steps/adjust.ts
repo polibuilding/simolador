@@ -3,7 +3,7 @@
 import { catalog } from "../../core/catalog";
 import { ADJ_TIE, adjustablePiece, ensureAdjustable } from "../../core/adjustable";
 import { addMember, len, sub, type Model } from "../../core/model";
-import { validateMember } from "../../core/rules";
+import { regulableBlock, validateMember } from "../../core/rules";
 import { adjustableModel } from "../../core/userPieces";
 import { useApp } from "../../ui/store";
 import type { Ctx } from "../ctx";
@@ -37,6 +37,9 @@ export function adjustStep(ctx: Ctx, ev: PointerEvent, rect: DOMRect, model: Mod
   if (L < 1) return st.setGhost(null, `Curto demais (${fmtM(L)} M): ${what} precisa de pelo menos 1 módulo entre as esferas.`);
   ensureAdjustable(catalog, piece); // fica no catálogo da sessão; só entra no arquivo se for usada
   const check = validateMember(catalog, { ...st.inventory, unlimited: true }, model, piece.code, from, B, { free: true });
+  // S6: a barra que sai de uma regulável conta nos pacotes de Reguláveis do Estoque
+  const reg = tie ? null : regulableBlock(catalog, st.inventory, model, piece.code);
+  if (reg) (check.ok = false), check.errors.unshift(reg);
   const next = addMember(model, piece.code, from, B).model;
   const id = Object.keys(next.members).find((k) => !model.members[k])!;
   const part: Model = { ...next, nodes: { [from]: next.nodes[from], [on]: next.nodes[on] }, members: { [id]: next.members[id] }, plates: {}, connectors: {} };

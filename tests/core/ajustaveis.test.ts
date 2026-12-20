@@ -3,9 +3,9 @@ import { buildCatalog } from "../../src/core/catalog";
 import catalogJson from "../../data/catalog.json";
 import kitsJson from "../../data/kits.json";
 import { ADJ_BAR, ADJ_TIE, adjustableNeeds, adjustablePiece, ensureAdjustable } from "../../src/core/adjustable";
-import { defaultInventory, minKits, usage } from "../../src/core/inventory";
+import { defaultInventory, minKits, stockOf, usage } from "../../src/core/inventory";
 import { addMember, addSupport, emptyModel, findNodeAt, type Model, type Vec3 } from "../../src/core/model";
-import { validateMember } from "../../src/core/rules";
+import { regulableBlock, validateMember } from "../../src/core/rules";
 import { fromFile, toFile } from "../../src/core/serialization";
 import { registerUserPieces, userPiecesUsed } from "../../src/core/userPieces";
 
@@ -62,6 +62,32 @@ describe("barra e tirante ajustáveis (2.x)", () => {
     ensureAdjustable(cat, p);
     for (let i = 0; i < 3; i++) m = addMember(m, p.code, id(m, [3, 0, 3 + i * 3]), [8, 0, 3 + i * 3]).model;
     expect(adjustableNeeds(cat, m).packs).toBe(2); // 3 do mesmo modelo → 2 pacotes
+  });
+
+  it("S6: as Reguláveis do Estoque limitam as barras de cada modelo; fabricar não tem limite", () => {
+    const cat = fresh();
+    let m = emptyModel();
+    for (let i = 0; i < 4; i++) {
+      m = addSupport(m, [3, 0, 3 + i * 3]).model;
+      m = addSupport(m, [8, 0, 3 + i * 3]).model;
+    }
+    const b5 = adjustablePiece(cat, ADJ_BAR, 5);
+    const b48 = adjustablePiece(cat, ADJ_BAR, 4.8);
+    ensureAdjustable(cat, b5);
+    ensureAdjustable(cat, b48);
+    const inv = { kits: { 1: 1, REG: 1 }, unlimited: false };
+    expect(stockOf(cat, inv, m, b5.code)).toEqual({ total: 2, left: 2 }); // A.B4-B6: 2 por pacote
+    m = addMember(m, b5.code, id(m, [3, 0, 3]), [8, 0, 3]).model;
+    m = addMember(m, b5.code, id(m, [3, 0, 6]), [8, 0, 6]).model;
+    // B4.8 sai do mesmo modelo: acabou
+    expect(stockOf(cat, inv, m, b48.code).left).toBe(0);
+    expect(regulableBlock(cat, inv, m, b48.code)).toMatch(/Reguláveis no Estoque/);
+    expect(regulableBlock(cat, { ...inv, kits: { 1: 1, REG: 2 } }, m, b48.code)).toBeNull();
+    expect(regulableBlock(cat, { ...inv, unlimited: true }, m, b48.code)).toBeNull();
+    // fora das reguláveis (fabricar): sem limite
+    const b16 = adjustablePiece(cat, ADJ_BAR, 16);
+    ensureAdjustable(cat, b16);
+    expect(regulableBlock(cat, { kits: {}, unlimited: false }, m, b16.code)).toBeNull();
   });
 
   it("o .mola leva as peças ajustáveis usadas e elas voltam ao abrir", () => {

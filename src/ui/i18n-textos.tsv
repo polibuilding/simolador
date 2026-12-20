@@ -788,3 +788,37 @@ Superímã das placas impressas: diâmetro	Printed plates super magnet: diameter
 Superímã das placas impressas: altura	Printed plates super magnet: height	Superimán de las placas impresas: altura
 É o diâmetro do furo no chanfro de cada canto da placa exportada para impressão 3D (sem folga).	It is the diameter of the hole in the chamfer of each corner of the plate exported for 3D printing (no clearance).	Es el diámetro del agujero en el chaflán de cada esquina de la placa exportada para impresión 3D (sin holgura).
 É a profundidade do furo, para dentro do canto.	It is the depth of the hole, into the corner.	Es la profundidad del agujero, hacia dentro de la esquina.
+Reguláveis	Adjustable bars	Regulables
+Super leves	Lightweight	Superligeras
+Menos um kit: {1}	One kit less: {1}	Un kit menos: {1}
+Mais um kit: {1}	One kit more: {1}	Un kit más: {1}
+Menos um pacote: {1}	One pack less: {1}	Un paquete menos: {1}
+Mais um pacote: {1}	One pack more: {1}	Un paquete más: {1}
+Abrir .kit: junta as peças do arquivo ao catálogo	Open .kit: adds the file's pieces to the catalog	Abrir .kit: suma las piezas del archivo al catálogo
+Salvar .kit: as peças do catálogo num arquivo	Save .kit: the catalog pieces in a file	Guardar .kit: las piezas del catálogo en un archivo
+Abrir .kit	Open .kit	Abrir .kit
+Salvar .kit	Save .kit	Guardar .kit
+Imprimir em 3D: baixa a {1} em STL, com os furos dos ímãs nos cantos chanfrados	3D print: downloads {1} as STL, with the magnet holes in the chamfered corners	Imprimir en 3D: descarga la {1} en STL, con los agujeros de los imanes en las esquinas achaflanadas
+Imprimir a {1} em 3D (STL)	3D print {1} (STL)	Imprimir la {1} en 3D (STL)
+Guardar a {1} no catálogo: fica na paleta, mesmo sem estar na montagem	Keep {1} in the catalog: it stays in the palette, even when not in the model	Guardar la {1} en el catálogo: queda en la paleta, aunque no esté en el montaje
+Guardar a {1} no catálogo	Keep {1} in the catalog	Guardar la {1} en el catálogo
+Apagar a {1} do catálogo	Delete {1} from the catalog	Borrar la {1} del catálogo
+Apagar a {1} do catálogo? Ela sai da paleta e deste navegador.	Delete {1} from the catalog? It leaves the palette and this browser.	¿Borrar la {1} del catálogo? Sale de la paleta y de este navegador.
+{1} guardada no catálogo: fica na paleta, mesmo sem estar na montagem (× apaga; .kit leva para outro computador).	{1} kept in the catalog: it stays in the palette, even when not in the model (× deletes; .kit takes it to another computer).	{1} guardada en el catálogo: queda en la paleta, aunque no esté en el montaje (× la borra; .kit la lleva a otra computadora).
+{1} não sai do catálogo: ainda está na montagem (bolinhas pretas). Tire essas peças antes (X5).	{1} stays in the catalog: it is still in the model (black dots). Remove those pieces first (X5).	{1} no sale del catálogo: todavía está en el montaje (puntos negros). Quite esas piezas antes (X5).
+{1} apagada do catálogo.	{1} deleted from the catalog.	{1} borrada del catálogo.
+O catálogo está vazio: escolha uma peça criada na paleta e guarde-a no catálogo.	The catalog is empty: pick a created piece in the palette and keep it in the catalog.	El catálogo está vacío: elija una pieza creada en la paleta y guárdela en el catálogo.
+{1}: {2} peças no catálogo	{1}: {2} pieces in the catalog	{1}: {2} piezas en el catálogo
+{1}: {2} peça no catálogo	{1}: {2} piece in the catalog	{1}: {2} pieza en el catálogo
+{1} já estavam	{1} were already there	{1} ya estaban
+{1} já estava	{1} was already there	{1} ya estaba
+{1} virou {2}	{1} became {2}	{1} pasó a ser {2}
+fora: {1}	left out: {1}	fuera: {1}
+Salvo em {1}: {2} peças do catálogo ({3}).	Saved in {1}: {2} catalog pieces ({3}).	Guardado en {1}: {2} piezas del catálogo ({3}).
+Salvo em {1}: {2} peça do catálogo ({3}).	Saved in {1}: {2} catalog piece ({3}).	Guardado en {1}: {2} pieza del catálogo ({3}).
+{1} baixado: {2} peças do catálogo ({3}).	{1} downloaded: {2} catalog pieces ({3}).	{1} descargado: {2} piezas del catálogo ({3}).
+{1} baixado: {2} peça do catálogo ({3}).	{1} downloaded: {2} catalog piece ({3}).	{1} descargado: {2} pieza del catálogo ({3}).
+Acabaram as ligações super leves do estoque ({1} nos pacotes escolhidos). Aumente as Super leves no Estoque.	Out of lightweight connections ({1} in the chosen packs). Increase Lightweight in Stock.	Se acabaron las conexiones superligeras ({1} en los paquetes elegidos). Aumenta las Superligeras en Inventario.
+Acabaram as reguláveis {1} do estoque ({2} nos pacotes escolhidos). Aumente as Reguláveis no Estoque.	Out of {1} adjustable bars ({2} in the chosen packs). Increase Adjustable bars in Stock.	Se acabaron las regulables {1} ({2} en los paquetes elegidos). Aumenta las Regulables en Inventario.
+Não foi possível abrir: o arquivo não é um .kit ou está corrompido.	Could not open: the file is not a .kit or is corrupted.	No se pudo abrir: el archivo no es un .kit o está dañado.
+Não foi possível abrir o .kit.	Could not open the .kit.	No se pudo abrir el .kit.

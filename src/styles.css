@@ -193,15 +193,20 @@ button { font: inherit; color: inherit; }
 .piece-name strong { font-size: 15px; font-weight: 700; margin-right: 4px; }
 .piece-count { grid-column: 3; color: var(--graphite); font-size: 12px; }
 .piece-count b { color: var(--ink); font-size: 16px; font-weight: 700; }
-.piece-action {
-  display: flex; align-items: center; gap: 6px;
-  width: 100%; justify-content: center; white-space: nowrap;
-  margin: -2px 0 6px; padding: 6px 10px;
-  font-size: 12px; color: var(--ink);
-  background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; cursor: pointer;
+/* peça criada escolhida (2.0.0-beta.17): ícones flutuantes ao lado da paleta, como a lixeira do corte nas pranchas */
+.piece-acts { position: fixed; z-index: 30; transform: translateY(-50%); display: flex; gap: 4px; }
+.piece-acts button {
+  display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0;
+  color: var(--graphite); background: var(--surface); border: 1px solid var(--rule); border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(var(--shadow-rgb), 0.08); cursor: pointer;
 }
-.piece-action:hover:not(:disabled) { border-color: var(--ink); }
-.piece-action:disabled { opacity: 0.6; cursor: progress; }
+.piece-acts button:hover:not(:disabled) { color: var(--ink); background: var(--hover); }
+.piece-acts button:disabled { opacity: 0.5; cursor: progress; }
+/* × da peça guardada no catálogo: no lugar da quantidade, ao passar o mouse */
+.piece-del { display: none; grid-column: 3; justify-self: end; width: 20px; height: 20px; align-items: center; justify-content: center; border-radius: 6px; color: var(--muted); font-size: 15px; line-height: 1; }
+.piece.can-del:hover .piece-del { display: inline-flex; }
+.piece.can-del:hover .piece-count { display: none; }
+.piece-del:hover { color: var(--bad); background: var(--c-fdf0f0); }
 .kit-dots { display: flex; gap: 4px; }
 .kit-dots i { width: 7px; height: 7px; border-radius: 50%; display: block; }
 .i-steel { fill: var(--c-c3c8cd); stroke: var(--graphite); stroke-width: 1; }

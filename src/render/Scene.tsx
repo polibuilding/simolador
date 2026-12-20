@@ -515,6 +515,27 @@ function KitXSpots() {
   );
 }
 
+/** X5: bolinhas pretas onde está a peça criada que não pôde sair do catálogo (somem na próxima ação). */
+function PieceDots() {
+  const dots = useApp((s) => s.pieceDots);
+  useEffect(() => {
+    if (!dots) return;
+    const t = window.setTimeout(() => useApp.setState({ pieceDots: null }), 8000);
+    return () => window.clearTimeout(t);
+  }, [dots]);
+  if (!dots?.length) return null;
+  return (
+    <group raycast={() => null}>
+      {dots.map((p, i) => (
+        <mesh key={i} position={toWorld(p)} renderOrder={7}>
+          <sphereGeometry args={[4.5, 16, 10]} />
+          <meshBasicMaterial color="#000000" depthTest={false} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 /** Placa ajustável começada (2.x): halo nas esferas do contorno e a linha que as une, na ordem dos cliques. */
 function PlateMarks() {
   const ids = useApp((s) => s.plateFrom);
@@ -1019,6 +1040,7 @@ export function Scene() {
       <LinkMark />
       <PlateMarks />
       <KitXSpots />
+      <PieceDots />
       <RopeMarks />
       <ScopeMark />
       <TurningJoints />

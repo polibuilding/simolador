@@ -5,8 +5,10 @@ import { catalog } from "../core/catalog";
 import { createHistory } from "../core/history";
 import { membersAt, type Model } from "../core/model";
 import { overlappingNodes } from "../core/rules";
+import { withExtraKits } from "../core/inventory";
 import { dropUnknownPieces, fromFile } from "../core/serialization";
-import { registerUserPieces, userPiecesUsed } from "../core/userPieces";
+import { fromKitFile, registerUserPieces, toKitFile, userPiecesUsed } from "../core/userPieces";
+import { mergeUserPieces } from "../core/userCatalog";
 import type { State } from "./storeTypes";
 
 export const STORAGE_KEY = "simolador:autosave";
@@ -45,7 +47,7 @@ export function restore(): Partial<Pick<State, "history" | "inventory" | "name" 
     if (back.restored) f = { ...f, model: back.model };
     const backHint = back.restored ? { hint: `${back.restored} ${back.restored === 1 ? "peça da 2.x voltou" : "peças da 2.x voltaram"} (ligações super leves, RC ajustáveis): a versão oficial ainda não as conhece.` } : {};
     const on2x = uses2x(f.model) && !readPref("simolador:ajustavel", false) ? (writePref("simolador:ajustavel", true), { adjustable: true }) : {};
-    return { history: createHistory(f.model), inventory: f.inventory, name: f.name, ...(f.sheet ? { sheet: f.sheet } : {}), ...overlapReport(f.model), ...on2x, ...backHint };
+    return { history: createHistory(f.model), inventory: withExtraKits(catalog, f.inventory, f.model), name: f.name, ...(f.sheet ? { sheet: f.sheet } : {}), ...overlapReport(f.model), ...on2x, ...backHint };
   } catch {
     return {};
   }
@@ -63,6 +65,34 @@ export function readPref(key: string, fallback: boolean): boolean {
 export function writePref(key: string, v: boolean) {
   try {
     localStorage.setItem(key, v ? "1" : "0");
+  } catch {
+    /* sem armazenamento: vale só nesta aba */
+  }
+}
+
+// ---------- catálogo de peças criadas (2.x, plano §11.2; 2.0.0-beta.17) ----------
+// Fica neste navegador (não no .mola, que já leva as peças que usa), e sai num .kit para levar a outro computador.
+export const CATALOG_KEY = "simolador:catalogo";
+
+/** Põe no catálogo da sessão as peças guardadas e devolve os códigos delas (rodar depois do `restore`). */
+export function loadSavedCatalog(): string[] {
+  try {
+    const raw = localStorage.getItem(CATALOG_KEY);
+    if (!raw) return [];
+    const { pieces } = fromKitFile(JSON.parse(raw));
+    const r = mergeUserPieces(catalog, pieces);
+    const codes = [...new Set(r.codes)];
+    if (r.renamed.length) writeSavedCatalog(codes); // uma placa mudou de código para não trocar a do arquivo aberto
+    return codes;
+  } catch {
+    return [];
+  }
+}
+
+/** Grava as peças `codes` (as definições de agora, com a cor) como o catálogo deste navegador. */
+export function writeSavedCatalog(codes: string[]): void {
+  try {
+    localStorage.setItem(CATALOG_KEY, JSON.stringify(toKitFile(catalog, "Catálogo", codes.filter((c) => catalog.pieces[c]?.origin === "user"))));
   } catch {
     /* sem armazenamento: vale só nesta aba */
   }

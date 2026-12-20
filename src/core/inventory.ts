@@ -2,6 +2,8 @@
 import { catalog as defaultCatalog, type Catalog } from "./catalog";
 import { nodeCode, type Model } from "./model";
 import { isRopeCode, kit3Usage, ropePlan } from "./rope";
+import { adjustableNeeds } from "./adjustable";
+import { adjustableModel } from "./userPieces";
 
 export interface InventoryConfig {
   kits: Record<string, number>; // id do kit → quantidade de caixas
@@ -30,8 +32,7 @@ export function available(cat: Catalog, inv: InventoryConfig, code: string): num
   let total = 0;
   for (const [kitId, kit] of Object.entries(cat.kits)) {
     const count = inv.kits[kitId] ?? 0;
-    // kits sem limite (Kit X das peças criadas, ligações super leves) valem sem escolher caixas: não aparecem no
-    // Estoque (equipe, 17/11/2026)
+    // kits sem limite (Kit X das peças criadas) valem sem escolher caixas: não aparecem no Estoque (equipe, 17/11/2026)
     total += kitAmount(kit, code, kit.unlimited ? Math.max(1, count) : count);
   }
   return total;
@@ -72,8 +73,42 @@ export function structureMass(model: Model, cat: Catalog = defaultCatalog): { g:
   return { g, missing };
 }
 
+/**
+ * Barra criada (Kit X) que sai de uma Barra de Comprimento Regulável: o modelo dela (A.B4-B6…), que é o que o
+ * Estoque conta (pacotes de Reguláveis). Fora das reguláveis (fabricar) ou outra peça: null.
+ */
+export function regulableOf(cat: Catalog, code: string): string | null {
+  const p = cat.pieces[code];
+  return p?.origin === "user" && p.type === "bar" && p.spanM ? adjustableModel(cat, p.spanM[0]) : null;
+}
+
+/** Quanto há e quanto resta de uma peça. A barra criada conta no modelo de regulável dela (as B5.12 e B4.8 dividem a A.B4-B6). */
+export function stockOf(cat: Catalog, inv: InventoryConfig, model: Model, code: string): { total: number; left: number } {
+  const reg = regulableOf(cat, code);
+  if (reg) {
+    const total = available(cat, inv, reg);
+    return { total, left: total - (adjustableNeeds(cat, model).perModel[reg] ?? 0) };
+  }
+  const total = available(cat, inv, code);
+  return { total, left: total - (usage(model, cat)[code] ?? 0) };
+}
+
 export function remaining(cat: Catalog, inv: InventoryConfig, model: Model, code: string): number {
-  return available(cat, inv, code) - (usage(model, cat)[code] ?? 0);
+  return stockOf(cat, inv, model, code).left;
+}
+
+/**
+ * Kits extras (pacotes) que o inventário ainda não conhece (estoque salvo antes da 2.0.0-beta.17): entram com o
+ * que a montagem pede, no mínimo 1, para nada que já estava montado ficar sem estoque.
+ */
+export function withExtraKits(cat: Catalog, inv: InventoryConfig, model: Model): InventoryConfig {
+  const missing = Object.entries(cat.kits).filter(([id, k]) => k.packs && inv.kits[id] === undefined);
+  if (!missing.length) return inv;
+  const kits = { ...inv.kits };
+  const need = minKits(cat, usage(model, cat)).kits;
+  const reg = adjustableNeeds(cat, model).packs;
+  for (const [id] of missing) kits[id] = Math.max(1, need[id] ?? 0, id === "REG" ? reg : 0);
+  return { ...inv, kits };
 }
 
 /**

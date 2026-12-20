@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { isCreatedPlate, PrintPlateButton } from "./PrintPlate";
+import { PieceActions } from "./PieceActions";
 import { catalog } from "../core/catalog";
-import { available, usage } from "../core/inventory";
+import { available, stockOf, usage } from "../core/inventory";
 import { ropePlan, ropeSpec, STIFF_TOOL } from "../core/rope";
-import { withUserPieces } from "../core/userPieces";
-import { LIGHT_BALL, lightBallCount, lightBallPacks } from "../core/lightBalls";
+import { pieceLocations, withUserPieces } from "../core/userPieces";
+import { tr } from "./i18n";
+import { LIGHT_BALL, lightBallCount } from "../core/lightBalls";
 import { ADJ_BAR, ADJ_PLATE, ADJ_RC, ADJ_TIE, adjustableNeeds, isKitXTool } from "../core/adjustable";
 
 /** peças que se colocam clicando na cena (sem arrastar da paleta) */
@@ -243,6 +244,7 @@ function usePalette() {
   const inventory = useApp((s) => s.inventory);
   const tool = useApp((s) => s.tool);
   const adjustable = useApp((s) => s.adjustable);
+  const saved = useApp((s) => s.savedPieces); // catálogo deste navegador (§11.2)
   useApp((s) => s.colorRev); // símbolos na cor das peças criadas (S5)
   const used = usage(model);
   const avail = (code: string) => stockCodes(code).reduce((n, c) => n + available(catalog, inventory, c), 0);
@@ -251,7 +253,7 @@ function usePalette() {
     if (code === LIGHT_BALL || isKitXTool(code)) return true; // já filtradas abaixo
     // peça criada por uma ferramenta do Kit X: só a que está na montagem (as outras ficaram só no catálogo da sessão)
     const p = catalog.pieces[code];
-    if (p?.origin === "user" && isKitXTool(p.parent ?? "")) return usedOf(code) > 0;
+    if (p?.origin === "user" && isKitXTool(p.parent ?? "")) return usedOf(code) > 0 || (adjustable && saved.includes(code));
     return avail(code) > 0 || usedOf(code) > 0 || (code === "CABLE" && Object.values(model.members).some((m) => m.code === "CABLE"));
   };
   // 2.x (chave Ajustável): LC logo depois da GC, barra e tirante ajustáveis no fim dos grupos deles
@@ -277,6 +279,11 @@ function usePalette() {
       const total = Number.isFinite(rolls) ? Math.round((rolls * ropeSpec(catalog).roll) / 10) : Infinity;
       const left = Number.isFinite(total) ? Math.max(0, Math.round(total - rope.mm / 10)) : Infinity;
       return { total, left, armed, empty: left <= 0, unit: "cm" };
+    }
+    // peça criada: a barra conta nas Reguláveis do Estoque (S6); tirante, placa e RC criados são fabricados (sem limite)
+    if (catalog.pieces[code]?.origin === "user") {
+      const { total, left } = stockOf(catalog, inventory, model, code);
+      return { total, left, armed, empty: left <= 0, unit: "" };
     }
     const total = avail(code);
     const left = total - usedOf(code);
@@ -319,12 +326,14 @@ function LightBalls() {
   const n = lightBallCount(model);
   if (!adjustable && !n) return null;
   const armed = tool.kind === "place" && tool.code === LIGHT_BALL;
-  const packs = lightBallPacks(catalog, model);
+  const inventory = useApp((s) => s.inventory);
+  const total = available(catalog, inventory, LIGHT_BALL);
+  const left = total - n;
   return (
     <button
       className={`piece${armed ? " armed" : ""}`}
       aria-pressed={armed}
-      title={`Ligação super leve (LC): mesmo tamanho e ímã da C, ≈ 4,7 g · clique aqui e depois nas esferas para trocar (numa LC, volta para C) · sem limite${n ? `; ${n} na montagem = ${packs} ${packs === 1 ? "pacote" : "pacotes"} de 12` : ""}`}
+      title="Ligação super leve (LC): mesmo tamanho e ímã da C, ≈ 4,7 g · clique aqui e depois nas esferas para trocar (numa LC, volta para C)"
       {...pieceHandlers(LIGHT_BALL, armed, false, false)}
     >
       <svg viewBox="0 0 48 24" aria-hidden>
@@ -334,9 +343,11 @@ function LightBalls() {
         <strong>{LIGHT_BALL}</strong>
         <KitDots code={LIGHT_BALL} />
       </span>
-      <span className="piece-count">
-        <b>{n}</b>{n ? ` · ${packs} pct` : " · ∞"}
-      </span>
+      {Number.isFinite(total) && (
+        <span className="piece-count">
+          <b>{left}</b>/{total}
+        </span>
+      )}
     </button>
   );
 }
@@ -353,8 +364,8 @@ function AdjustCount({ code }: { code: string }) {
   const count = code === ADJ_BAR ? n.bars : n.ties;
   if (!count) return null;
   return (
-    <span className="piece-count" title={code === ADJ_BAR ? `${n.bars} na montagem: ${n.packs} ${n.packs === 1 ? "pacote" : "pacotes"} de reguláveis${n.fabricate ? `; ${n.fabricate} a fabricar` : ""}` : `${n.ties} na montagem (fabricar)`}>
-      <b>{count}</b>{code === ADJ_BAR && n.packs ? ` · ${n.packs} pct` : ""}
+    <span className="piece-count" title={code === ADJ_BAR ? `${n.bars} na montagem${n.fabricate ? `; ${n.fabricate} a fabricar` : ""}` : `${n.ties} na montagem (fabricar)`}>
+      <b>{count}</b>
     </span>
   );
 }
@@ -384,8 +395,16 @@ export const Chevrons = ({ dir }: { dir: "left" | "right" }) => (
   </svg>
 );
 
+/** × da peça guardada: confirma e apaga do catálogo; se ela está na montagem, não apaga e marca onde (X5). */
+function deleteSaved(code: string) {
+  const st = useApp.getState();
+  if (pieceLocations(st.history.present, code).length) return st.deletePiece(code);
+  if (window.confirm(tr(`Apagar a ${code} do catálogo? Ela sai da paleta e deste navegador.`))) st.deletePiece(code);
+}
+
 export function Palette({ hidden = false }: { hidden?: boolean }) {
   const { groups, info, tool } = usePalette();
+  const saved = useApp((s) => s.savedPieces);
   return (
     <aside className={`palette${hidden ? " is-hidden" : ""}`} aria-label="Peças" aria-hidden={hidden}>
       <button className="palette-min" onClick={() => useApp.getState().setPaletteMini(true)} title="Recolher a paleta (fica um menu pequeno só com os símbolos)" aria-label="Recolher a paleta">
@@ -399,11 +418,15 @@ export function Palette({ hidden = false }: { hidden?: boolean }) {
           {g.codes.map((code) => {
             if (code === LIGHT_BALL) return <LightBalls key={code} />;
             const { total, left, armed, empty, unit } = info(code);
+            const user = catalog.pieces[code]?.origin === "user";
+            // peça guardada no catálogo: ao passar o mouse, um × no lugar da quantidade apaga (pede confirmação; X5)
+            const canDel = user && saved.includes(code);
             // a cor das peças criadas fica no painel lateral (S5), não aqui
             const row = (
               <button
                 key={code}
-                className={`piece${armed ? " armed" : ""}${empty ? " empty" : ""}`}
+                data-code={code}
+                className={`piece${armed ? " armed" : ""}${empty ? " empty" : ""}${canDel ? " can-del" : ""}`}
                 aria-pressed={armed}
                 disabled={empty}
                 title={empty ? `Acabou: ${paletteName(code)}` : `${paletteName(code)} · ${code === ADJ_PLATE ? "clique nas esferas do contorno, em ordem, e feche na primeira" : code === ADJ_RC ? "clique numa mola e depois em outra da mesma esfera" : code === "CABLE" || isKitXTool(code) ? "clique numa esfera e depois em outra" : code === STIFF_TOOL ? "clique numa mola B6 ou B12" : "clique ou arraste para a cena"}`}
@@ -430,10 +453,28 @@ export function Palette({ hidden = false }: { hidden?: boolean }) {
                     )}
                   </span>
                 )}
+                {canDel && (
+                  <span
+                    className="piece-del"
+                    role="button"
+                    tabIndex={-1}
+                    aria-label={`Apagar a ${code} do catálogo`}
+                    title={`Apagar a ${code} do catálogo`}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onPointerUp={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      deleteSaved(code);
+                    }}
+                  >
+                    ×
+                  </span>
+                )}
               </button>
             );
-            // placa criada escolhida: o botão de imprimir em 3D logo abaixo (P8)
-            return armed && isCreatedPlate(code) ? [row, <PrintPlateButton key={`${code}-stl`} code={code} />] : row;
+            // peça criada escolhida: imprimir em 3D (placa, P8) e guardar no catálogo, flutuando ao lado (§11.2)
+            return armed && user ? [row, <PieceActions key={`${code}-acts`} code={code} />] : row;
           })}
         </section>
       ))}

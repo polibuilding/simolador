@@ -26,6 +26,13 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 A linha 2.x é desenvolvida na **BETA** (https://polibuilding.github.io/simolador/beta/), aberta pelo botão **BETA** no canto de baixo à direita. A versão oficial continua a 1.10.9 até a equipe decidir que a BETA vira a oficial.
 
+### 2.0.0-beta.17 — Catálogo de peças, arquivo .kit e Estoque limpo · 20/12/2026
+- **Estoque limpo:** volta a ter só as linhas dos kits, agora com mais duas do mesmo jeito: **Reguláveis − n +** e **Super leves − n +** (aparecem com a chave Ajustável). O número é de pacotes, e eles contam: cada pacote de Reguláveis traz 2 de cada modelo, e cada pacote de Super leves traz 12. Saíram "Kits extras" e "Trocar esferas". A caixa **Sem limite de peças** continua.
+- **Catálogo de peças criadas:** com uma peça criada escolhida na paleta, um ícone ao lado da paleta a **guarda no catálogo**: ela fica na paleta mesmo sem estar na montagem.
+- **× para apagar:** passando o mouse numa peça guardada, o × aparece no lugar da quantidade. Se ela ainda está na montagem, não apaga, e bolinhas pretas mostram onde ela está.
+- **Arquivo .kit:** na barra de cima, antes do .mola, **Abrir** junta as peças de um .kit ao catálogo e **Salvar** grava o catálogo num .kit, para levar a outro computador ou juntar o da equipe.
+- **Imprimir em 3D:** o botão grande abaixo da placa saiu; agora é um ícone pequeno ao lado da paleta, como a lixeira dos cortes nas pranchas.
+
 ### 2.0.0-beta.16 — Placa criada para imprimir em 3D · 15/12/2026
 - **Imprimir em 3D:** ao escolher na paleta uma placa criada (PX), aparece o botão **Imprimir em 3D (STL)**. Ele baixa a placa em STL, pronta para o fatiador:
   - em milímetros, com a frente lisa na mesa;

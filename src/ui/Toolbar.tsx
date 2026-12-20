@@ -1,12 +1,12 @@
 import { tr } from "./i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { catalog } from "../core/catalog";
+import { catalog, REG_KIT, type Catalog } from "../core/catalog";
 import { minKits, usage } from "../core/inventory";
-import { LIGHT_BALL, lightBallCount, lightBallPacks } from "../core/lightBalls";
+import { LIGHT_BALL, lightBallCount } from "../core/lightBalls";
 import { adjustableNeeds } from "../core/adjustable";
 import { LibraryPanel } from "./Config";
 import { useApp, useModel } from "./store";
-import { canSaveInPlace, listCopies, listRecents, newProjectSafe, openProject, openRecent, restoreCopy, saveProject, type AutoCopy, type RecentFile } from "./files";
+import { canSaveInPlace, openKit, saveKit, listCopies, listRecents, newProjectSafe, openProject, openRecent, restoreCopy, saveProject, type AutoCopy, type RecentFile } from "./files";
 
 /** "2× K1 + 1× K2" */
 export const kitsText = (kits: Record<string, number>) =>
@@ -102,59 +102,44 @@ const SOON = [
   { id: "3", name: "Kit 3", color: "#2F6FD6", tag: "em breve", note: "Kit 3 (azul): cabos, anéis, enrijecedores e duas chapas de base · em breve" },
 ];
 
+/** nome curto dos kits extras (pacotes) no Estoque */
+const STOCK_NAME: Record<string, string> = { [REG_KIT]: "Reguláveis", [LIGHT_BALL]: "Super leves" };
+/** ordem do Estoque: os kits, depois Reguláveis e Super leves */
+const stockOrder = (id: string) => (id === REG_KIT ? 1 : id === LIGHT_BALL ? 2 : 0);
+
+/** Kits que o Estoque mostra: os de caixa e, com a chave Ajustável (ou em uso), os pacotes de Reguláveis e Super leves. */
+function useStockKits(): [string, Catalog["kits"][string]][] {
+  const adjustable = useApp((s) => s.adjustable);
+  const model = useModel();
+  const usedExtra = (id: string) => (id === LIGHT_BALL ? lightBallCount(model) > 0 : id === REG_KIT ? adjustableNeeds(catalog, model).bars > 0 : false);
+  return Object.entries(catalog.kits)
+    .filter(([id, k]) => !k.unlimited && (!k.packs || adjustable || usedExtra(id)))
+    .sort((a, b) => stockOrder(a[0]) - stockOrder(b[0]));
+}
+
 function StockPanel({ onClose }: { onClose: () => void }) {
   const ref = useDismiss(onClose);
   const inventory = useApp((s) => s.inventory);
   const setInventory = useApp((s) => s.setInventory);
   const setKit = (id: string, n: number) =>
     setInventory({ ...inventory, kits: { ...inventory.kits, [id]: Math.max(0, Math.min(20, n)) } });
-  const adjustable = useApp((s) => s.adjustable);
-  const model = useModel();
-  const lcUsed = lightBallCount(model);
-  const adj = adjustableNeeds(catalog, model);
+  const kits = useStockKits();
   return (
     <div ref={ref} className="popover stock-pop" role="dialog" aria-label="Estoque">
-      {Object.entries(catalog.kits).filter(([, k]) => !k.unlimited).map(([id, k]) => (
-        <label key={id} className="stock-row">
-          <i className="kit-swatch" style={{ background: k.color ?? "#999" }} />
-          <span>{k.name.replace("Mola Structural ", "")}</span>
-          <span className="stepper">
-            <button onClick={() => setKit(id, (inventory.kits[id] ?? 0) - 1)} aria-label={`Menos uma caixa do ${k.name}`}>−</button>
-            <output>{inventory.kits[id] ?? 0}</output>
-            <button onClick={() => setKit(id, (inventory.kits[id] ?? 0) + 1)} aria-label={`Mais uma caixa do ${k.name}`}>+</button>
-          </span>
-        </label>
-      ))}
-      {/* 2.x (chave Ajustável): os kits extras da Mola, sem limite, com a quantidade de pacotes que a montagem pede.
-          O Kit X não aparece: as peças criadas são do próprio siMOLAdor (só os catálogos de .kit entram aqui). */}
-      {(adjustable || lcUsed > 0 || adj.bars > 0) && <p className="stock-sub">Kits extras · sem limite</p>}
-      {(adjustable || adj.bars > 0) && (
-        <div className="stock-row" title={`Barras de Comprimento Regulável (${Object.entries(adj.perModel).map(([m, n]) => `${m}: ${n}`).join(" · ")}); ${catalog.settings.regulavel_pacote_por_modelo ?? 2} de cada modelo por pacote${adj.fabricate ? `. ${adj.fabricate} fora das reguláveis: fabricar` : ""}`}>
-          <i className="kit-swatch" style={{ background: "#1d2022" }} />
-          <span>Barras reguláveis</span>
-          <span className="stock-free">{adj.bars ? `${adj.bars} · ${adj.packs} pct${adj.fabricate ? ` · ${adj.fabricate} fabricar` : ""}` : "sem limite"}</span>
-        </div>
-      )}
-      {(adjustable || lcUsed > 0) && (
-        <div className="stock-row" title={`Ligações super leves (LC): sem limite; vendidas em pacotes de ${catalog.kits[LIGHT_BALL]?.pieces[LIGHT_BALL] ?? 12} (o mínimo de kits conta os pacotes)`}>
-          <i className="kit-swatch" style={{ background: "#1d2022" }} />
-          <span>Ligações super leves</span>
-          <span className="stock-free">{lcUsed ? `${lcUsed} · ${lightBallPacks(catalog, model)} pct` : "sem limite"}</span>
-          {adjustable && (
-            <button className="ghost stock-act" onClick={() => (useApp.getState().toggleSelectedBalls() || useApp.getState().arm(LIGHT_BALL, false), onClose())} title="Com esferas selecionadas, troca todas; sem seleção, clique aqui e depois nas esferas do modelo (numa LC, volta para C)">
-              Trocar esferas
-            </button>
-          )}
-        </div>
-      )}
-      {/* catálogos de .kit (peças criadas guardadas pela equipe) */}
-      {Object.entries(catalog.kits).filter(([, k]) => k.user).map(([id, k]) => (
-        <div key={id} className="stock-row" title={`${k.name}${k.file ? ` (${k.file})` : ""}: sem limite`}>
-          <i className="kit-swatch" style={{ background: k.color ?? "#000" }} />
-          <span>{k.name}</span>
-          <span className="stock-free">sem limite</span>
-        </div>
-      ))}
+      {kits.map(([id, k]) => {
+        const name = STOCK_NAME[id] ?? k.name.replace("Mola Structural ", "");
+        return (
+          <label key={id} className="stock-row">
+            <i className="kit-swatch" style={{ background: k.color ?? "#999" }} />
+            <span>{name}</span>
+            <span className="stepper">
+              <button onClick={() => setKit(id, (inventory.kits[id] ?? 0) - 1)} aria-label={`Menos um ${k.packs ? "pacote" : "kit"}: ${name}`}>−</button>
+              <output>{inventory.kits[id] ?? 0}</output>
+              <button onClick={() => setKit(id, (inventory.kits[id] ?? 0) + 1)} aria-label={`Mais um ${k.packs ? "pacote" : "kit"}: ${name}`}>+</button>
+            </span>
+          </label>
+        );
+      })}
       {SOON.filter((k) => !catalog.kits[k.id]).map((k) => (
         <div key={k.id} className="stock-row soon" title={k.note}>
           <i className="kit-swatch" style={{ background: k.color }} />
@@ -279,6 +264,7 @@ export function Toolbar() {
   const inventory = useApp((s) => s.inventory);
   const fileName = useApp((s) => s.fileName);
   const dirty = useApp((s) => s.dirty);
+  const adjustable = useApp((s) => s.adjustable);
   const { setName, undo, redo, setSheetsOpen } = useApp.getState();
   const [fileOpen, setFileOpen] = useState(false);
   const closeFile = useCallback(() => setFileOpen(false), []);
@@ -289,15 +275,13 @@ export function Toolbar() {
   const closeStock = useCallback(() => setStockOpen(false), []);
   const closeSim = useCallback(() => setSimOpen(false), []);
   const model = useModel();
-  // modo sem limite: quantas caixas, no mínimo, a estrutura pede
+  // modo sem limite: quantas caixas (e pacotes), no mínimo, a estrutura pede
   const need = useMemo(() => (inventory.unlimited ? minKits(catalog, usage(model)) : null), [inventory.unlimited, model]);
-  // ligações super leves: sem limite, mas o texto diz quantos pacotes a montagem pede
-  const lcPacks = lightBallPacks(catalog, model);
   const regPacks = adjustableNeeds(catalog, model).packs;
-  const extra = [regPacks ? `${regPacks}× REG` : "", lcPacks && !need ? `${lcPacks}× LC` : ""].filter(Boolean);
+  const shownKits = new Set(useStockKits().map(([id]) => id));
   const kits = need
-    ? need.total || extra.length ? `sem limite · mín. ${[kitsText(need.kits), ...extra].filter(Boolean).join(" + ")}` : "sem limite"
-    : [kitsText(inventory.kits) || "nenhum", ...extra].join(" + ");
+    ? need.total || regPacks ? `sem limite · mín. ${[kitsText(need.kits), regPacks ? `${regPacks}× ${REG_KIT}` : ""].filter(Boolean).join(" + ")}` : "sem limite"
+    : kitsText(Object.fromEntries(Object.entries(inventory.kits).filter(([id]) => shownKits.has(id)))) || "nenhum";
 
   const doNew = () => {
     const empty = Object.keys(useApp.getState().history.present.nodes).length === 0;
@@ -309,6 +293,14 @@ export function Toolbar() {
     <header className="toolbar">
       <div className="tb-left">
         <Brand />
+        {/* 2.x (chave Ajustável): o catálogo de peças criadas em arquivo .kit (abrir junta; salvar leva o catálogo) */}
+        {adjustable && (
+          <span className="file-tools kit-tools" role="group" aria-label="Catálogo .kit">
+            <span className="file-ext" aria-hidden>.kit</span>
+            <button className="icon ghost" onClick={() => void openKit()} title="Abrir .kit: junta as peças do arquivo ao catálogo" aria-label="Abrir .kit"><Icon d={Ico.open} /></button>
+            <button className="icon ghost" onClick={() => void saveKit()} title="Salvar .kit: as peças do catálogo num arquivo" aria-label="Salvar .kit"><Icon d={Ico.save} /></button>
+          </span>
+        )}
         <span className="file-tools" role="group" aria-label="Arquivo .mola">
           <span className="file-ext" aria-hidden>.mola</span>
           <button className="icon ghost" onClick={doNew} title="Novo" aria-label="Novo"><Icon d={Ico.fileNew} /></button>

@@ -2,6 +2,7 @@
 import { minKits, usage } from "../core/inventory";
 import { LIGHT_BALL, lightBallPacks } from "../core/lightBalls";
 import { adjustableNeeds } from "../core/adjustable";
+import { REG_KIT } from "../core/catalog";
 import { PAPER, PEN, type Prim, type Pt } from "./prims";
 import { AREA, fitBlock, fitSize, fmtScale, MARGIN, PageInfo, PAPER_NAME, PG, SheetInput, TB_H, txt } from "./base";
 
@@ -15,9 +16,9 @@ export function kitLines(input: SheetInput): string[] {
   const { cat, inventory, model } = input;
   if (inventory.unlimited) return minKitLines(input);
   const kits = { ...inventory.kits };
-  // ligações super leves (2.x): sem limite no estoque, mas a capa diz quantos pacotes a montagem pede
-  const packs = lightBallPacks(cat, model);
-  if (packs) kits[LIGHT_BALL] = packs;
+  // kits extras da 2.x (pacotes de Super leves e de Reguláveis): os do estoque, só se a montagem usa
+  const need: Record<string, number> = { [LIGHT_BALL]: lightBallPacks(cat, model), [REG_KIT]: adjustableNeeds(cat, model).packs };
+  for (const [id, k] of Object.entries(cat.kits)) if (k.packs) need[id] ? (kits[id] = Math.max(kits[id] ?? 0, need[id])) : delete kits[id];
   return kitText(input, kits);
 }
 
@@ -29,7 +30,7 @@ export function kitText(input: SheetInput, kits: Record<string, number>): string
   const reg = adjustableNeeds(cat, model).packs;
   const short = (k: string) => (cat.kits[k]?.name ?? `Kit ${k}`).replace(/^mola structural\s*/i, "").toUpperCase();
   const lines = Object.entries(kits).filter(([, c]) => c > 0).map(([k, c]) => `${c > 1 ? `${c}× ` : ""}${short(k)}`);
-  if (reg) lines.push(`${reg > 1 ? `${reg}× ` : ""}BARRAS REGULÁVEIS`);
+  if (reg && !(kits[REG_KIT] > 0)) lines.push(`${reg > 1 ? `${reg}× ` : ""}BARRAS REGULÁVEIS`);
   return lines;
 }
 

@@ -287,7 +287,7 @@ Objetivo: o siMOLAdor pode ser **baixado no site da equipe** e usado sem interne
 
 O número aparece no rodapé, depois das logos; o histórico fica em `CHANGELOG.md` e cada versão tem uma etiqueta no Git (`v1.0.0`, `v1.8.2`…).
 
-- **1.x — geométrica** (atual: oficial 1.10.9; BETA 2.0.0-beta.16): montar com as peças e regras reais do kit e gerar as pranchas.
+- **1.x — geométrica** (atual: oficial 1.10.9; BETA 2.0.0-beta.17): montar com as peças e regras reais do kit e gerar as pranchas.
 - **2.x — arquitetônica**: flexibilidade, ajustabilidade e criação de peças próprias para representar e simular estruturas que fogem das limitações das peças atuais do kit. O instrumento é o **Kit X** (barra, placa e RC de qualquer ângulo, catálogo próprio e arquivo `.kit`, §11).
 - **3.x — de engenharia**: deformação, estaticidade e estabilidade.
 
@@ -482,7 +482,7 @@ O plano da equipe é montar estruturas, ver quais peças criadas fazem sentido f
 ### 11.2 Funções próprias (no resumo e no painel da peça)
 
 1. **Exportar** a peça num formato de modelo 3D (para modelar em outro programa ou imprimir em 3D): STL e 3MF para impressão, OBJ ou glTF para modelagem. **Placas (2.0.0-beta.14):** a forma para imprimir já existe no núcleo (`core/plateShape.ts`, pelas fotos das placas do kit: frente lisa, aba atrás, cantos chanfrados, ímã na face do chanfro de cada canto, nervuras); **Feito na 2.0.0-beta.16 (regra P8):** placa criada escolhida na paleta → botão **Imprimir em 3D (STL)**, com os furos dos superímãs nos chanfros (diâmetro e altura nas Configurações) e a frente lisa na mesa; o sólido sai fechado (biblioteca Manifold, carregada só ao exportar). Falta: 3MF, OBJ/glTF, a RC criada e a verificação da peça impressa (§11.11).
-2. **Salvar no catálogo**: a peça vira uma peça do catálogo e aparece entre as do Kit X, logo abaixo da peça que a gerou.
+2. **Salvar no catálogo**: a peça vira uma peça do catálogo e aparece entre as do Kit X, logo abaixo da peça que a gerou. **Feito na 2.0.0-beta.17 (regra A13):** ícone flutuante ao lado da paleta, com a peça criada escolhida; o catálogo fica no navegador.
    - Placa: **Px** (x = número de lados); outra com o mesmo número de lados vira **Pxn**.
    - RC: **RCa** (a = ângulo em graus, ex.: RC45.2).
    - Barra: **Bx** (x = comprimento em módulos, ex.: B2.34).
@@ -494,7 +494,7 @@ O plano da equipe é montar estruturas, ver quais peças criadas fazem sentido f
 ### 11.3 Aba Peças e aparência
 
 - As peças do Kit X e as criadas por ele aparecem **nas categorias de sempre** (barras, placas, ligações), não numa seção à parte.
-- Para **excluir** uma peça criada e guardada: passar o mouse sobre ela no menu de peças mostra um **×** no lugar do número de disponíveis; antes de apagar, uma confirmação.
+- Para **excluir** uma peça criada e guardada: passar o mouse sobre ela no menu de peças mostra um **×** no lugar do número de disponíveis; antes de apagar, uma confirmação. **Feito na 2.0.0-beta.17**, com o bloqueio X5 (bolinhas pretas onde a peça está).
 
 ### 11.4 Arquivo `.kit`
 
@@ -510,6 +510,7 @@ O plano da equipe é montar estruturas, ver quais peças criadas fazem sentido f
   ```
   (os `.kit` abaixo do Kit X, menores e recuados).
 - Na barra de cima, antes dos botões do `.mola`, um grupo **`.kit`** com Abrir e Salvar.
+- **Feito na 2.0.0-beta.17 (regra A13):** o grupo `.kit` (só com a chave Ajustável); Abrir junta ao catálogo (acumula; placa repetida não duplica e código tomado vira P5-2); Salvar grava o catálogo do navegador. **Mudou (equipe 20/12):** o Estoque fica limpo, sem listar os `.kit` abertos: as peças deles aparecem na paleta.
 
 ### 11.5 O que preparar ainda na 1.x (recomendação de 07/11/2026)
 
@@ -558,7 +559,7 @@ Outro produto da Mola vendido à parte (embalagem, foto da equipe): **esferas de
 | **Onde** | Entra junto do Kit X, na chave **Ajustável** (§11.0): é uma **opção de ligação** a mais, como as barras reguláveis. ✅ 2.0.0-beta.1 |
 | **Como usa** | Um botão **"Ligação super leve"** no Estoque (ou na paleta, ao lado da C). Com o botão ligado, **clicar numa esfera que já está no modelo a troca por LC**; clicar de novo numa LC a volta para C. Esc sai do modo. Dá para trocar várias seguidas e também por seleção (retângulo → "Trocar por LC"). |
 | **No desenho** | Mesma geometria da C (mesmo tamanho: nada de encaixe muda; regras, vistas e pranchas iguais). Cor diferente na cena (a definir, ex.: branca/translúcida) e o código **LC** na lista de peças. |
-| **Estoque** | **Sem limite** (como as reguláveis): nunca bloqueia por falta. As LC **saem da conta de esferas C** dos Kits 1 e 2 (uma esfera trocada não gasta C). |
+| **Estoque** | ~~Sem limite~~ **Desde 2.0.0-beta.17 (S6): linha Super leves − n + no Estoque, em pacotes de 12, como os kits.** Antes: sem limite, nunca bloqueava por falta. As LC **saem da conta de esferas C** dos Kits 1 e 2 (uma esfera trocada não gasta C). |
 | **Kits mínimos** | O "mínimo de kits" passa a dizer também **quantos pacotes de LC** comprar: **arredondar para cima (número de LC ÷ 12)**. Ex.: 15 LC → 2 pacotes. Na lista de peças e na capa: "LC · 15 (2 pacotes de 12)". |
 | **Massa** | 4,7 g cada no resumo ("Massa ≈ … g"), pela embalagem; **pesar** na equipe para confirmar. Na 3.x é o que muda o peso próprio e a dinâmica. |
 | **Arquivo `.mola`** | O nó guarda o tipo de esfera (C ou LC); um arquivo antigo abre com todas C. Abrir um `.mola` com LC liga a chave sozinho (X11). |
@@ -582,9 +583,10 @@ Outro produto da Mola vendido à parte (embalagem, foto da equipe): **esferas de
 | Edição por pares e polígono regular de GCs | ✅ 2.0.0-beta.3 (regra E16): ângulo entre duas molas, distância e ângulo entre duas GCs, completar polígono regular |
 | Tab na ligação de duas esferas | ✅ 2.0.0-beta.4 (regra E17): só a segunda → as duas por igual → só a primeira |
 | Pranchas da 2.x | ✅ 2.0.0-beta.5 (F2, F21): título = nome da estrutura, peças variáveis escuras, massa estimada e kits mínimos na capa (abaixo da lista de peças desde a beta.6) |
-| Kit X no Estoque | ❌ não aparece (equipe 17/11): só os catálogos de `.kit` e os kits extras à venda (reguláveis, LC) |
+| Kit X no Estoque | ❌ não aparece (equipe 17/11). Desde 2.0.0-beta.17 (equipe 20/12): Estoque limpo, com **Reguláveis − n +** e **Super leves − n +** iguais aos kits, contando os pacotes (S6); sem "Trocar esferas" e sem os `.kit` |
 | Placa criada para imprimir em 3D | ✅ 2.0.0-beta.16 (regra P8): STL com furos dos ímãs nos chanfros; superímã nas Configurações. Falta a verificação com a peça impressa (§11.11) |
-| `.kit`, salvar no catálogo, × apagar, bolinhas pretas | **próxima BETA** (2.0.0-beta.17) |
+| `.kit`, salvar no catálogo, × apagar, bolinhas pretas | ✅ 2.0.0-beta.17 (regra A13): ícones flutuantes ao lado da paleta (imprimir em 3D e guardar), × ao passar o mouse, X5 com bolinhas pretas, grupo `.kit` na barra de cima |
+| Próximos | STL da RC criada; desenho técnico das peças criadas (folha de detalhamento); ideias do §11.9 |
 | Placa côncava | não entra por enquanto (equipe 13/12) |
 | Peças criadas encontram onde encaixar | ✅ 2.0.0-beta.9: P5 nos vãos com o mesmo formato; RC72.5 nos cantos com o mesmo ângulo. ✅ 2.0.0-beta.10: com bolinhas verdes como as da PX/RCX (a RC no canto) |
 | Cor das peças criadas | ✅ 2.0.0-beta.10 (regra S5): pretas de saída; mini-paleta R, G, B com cores recentes ao escolher a peça na paleta; vai no `.mola`; pranchas em cinza. ✅ 2.0.0-beta.11: roda de cores, conta-gotas e cor pelo painel da peça selecionada. ✅ 2.0.0-beta.12: a cor fica só no painel lateral (saiu da paleta) |

@@ -8,6 +8,10 @@
 import { MolaFileError } from "../core/serialization";
 import { idbGet, idbSet } from "./idb";
 import { useApp } from "./store";
+import { catalog } from "../core/catalog";
+import { fromKitFile, toKitFile } from "../core/userPieces";
+import { mergeUserPieces } from "../core/userCatalog";
+import { VERSION as APP_VERSION } from "../version";
 
 type PermissionHandle = FileSystemFileHandle & {
   queryPermission?: (o: { mode: "read" | "readwrite" }) => Promise<PermissionState>;
@@ -298,4 +302,80 @@ export function initFiles(): void {
     const file = await handle.getFile();
     await openText(await file.text(), { fileName: file.name, handle });
   });
+}
+
+// ---------- catálogo de peças criadas: arquivo .kit (2.x, plano §11.4; 2.0.0-beta.17) ----------
+
+const KIT_TYPES = [{ description: "Catálogo de peças do siMOLAdor", accept: { "application/json": [".kit"] } }];
+
+/** Salvar .kit: as peças do catálogo deste navegador num arquivo, para levar a outro computador ou à equipe. */
+export async function saveKit(): Promise<void> {
+  const st = useApp.getState();
+  const codes = st.savedPieces.filter((c) => catalog.pieces[c]?.origin === "user");
+  if (!codes.length) {
+    useApp.setState({ hint: "O catálogo está vazio: escolha uma peça criada na paleta e guarde-a no catálogo." });
+    return;
+  }
+  const suggested = `${fileNameOf(st.name).replace(/\.mola$/i, "")} - pecas.kit`;
+  const text = (name: string) => JSON.stringify(toKitFile(catalog, name, codes, APP_VERSION), null, 2);
+  const done = (file: string) => useApp.setState({ hint: `${file}: ${codes.length} ${codes.length === 1 ? "peça" : "peças"} do catálogo (${codes.join(", ")}).` });
+  if (canSaveInPlace()) {
+    try {
+      const handle = await win().showSaveFilePicker!({ suggestedName: suggested, types: KIT_TYPES });
+      const w = await handle.createWritable();
+      await w.write(text(handle.name.replace(/\.kit$/i, "")));
+      await w.close();
+      return done(`Salvo em ${handle.name}`);
+    } catch (e) {
+      if (isAbort(e)) return;
+      console.warn("[siMOLAdor] não deu para gravar o .kit; baixando", e);
+    }
+  }
+  download(suggested, text(suggested.replace(/\.kit$/i, "")));
+  done(`${suggested} baixado`);
+}
+
+/** Lê o texto de um .kit e junta as peças ao catálogo (abrir vários acumula). */
+export function openKitText(text: string, fileName: string): boolean {
+  try {
+    const { pieces, refused } = fromKitFile(JSON.parse(text));
+    const r = mergeUserPieces(catalog, pieces);
+    const st = useApp.getState();
+    st.addToCatalog(r.codes);
+    if (!st.adjustable) st.setAdjustable(true); // peças criadas: a chave Ajustável liga sozinha (X11)
+    const novas = r.added.length;
+    const parts = [
+      `${fileName}: ${r.codes.length} ${r.codes.length === 1 ? "peça" : "peças"} no catálogo`,
+      novas < r.codes.length ? `${r.codes.length - novas} já ${r.codes.length - novas === 1 ? "estava" : "estavam"}` : "",
+      ...r.renamed.map(([a, b]) => `${a} virou ${b}`),
+      [...refused, ...r.refused].length ? `fora: ${[...refused, ...r.refused].join("; ")}` : "",
+    ].filter(Boolean);
+    useApp.setState({ hint: `${parts.join(" · ")}.`, colorRev: st.colorRev + 1 });
+    return true;
+  } catch (e) {
+    useApp.setState({ hint: e instanceof SyntaxError ? "Não foi possível abrir: o arquivo não é um .kit ou está corrompido." : e instanceof Error ? e.message : "Não foi possível abrir o .kit." });
+    return false;
+  }
+}
+
+/** Abrir .kit: a janela do sistema (Chrome/Edge) ou o seletor de arquivo do navegador. */
+export async function openKit(): Promise<void> {
+  if (typeof win().showOpenFilePicker === "function") {
+    try {
+      const [handle] = await win().showOpenFilePicker!({ types: KIT_TYPES, multiple: false });
+      const file = await handle.getFile();
+      openKitText(await file.text(), file.name);
+    } catch (e) {
+      if (!isAbort(e)) useApp.setState({ hint: "Não foi possível abrir o .kit." });
+    }
+    return;
+  }
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = ".kit,application/json";
+  input.onchange = async () => {
+    const f = input.files?.[0];
+    if (f) openKitText(await f.text(), f.name);
+  };
+  input.click();
 }

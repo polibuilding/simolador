@@ -1,6 +1,7 @@
 // Catálogo de peças e estoque, lidos dos JSON gerados a partir de data/parametros.xlsx.
 import catalogJson from "../../data/catalog.json";
 import kitsJson from "../../data/kits.json";
+import { adjustableModels } from "./userPieces";
 import { applyConfig, checkConfig, emptyOverrides, isEmptyOverrides, sanitizeOverrides, type Overrides } from "./config";
 
 /** cable = diagonal (Kit 1/2); rope = cabo de bolinhas (Kit 3); accessory = ligações, clipes e anéis de cabo (entram sozinhos); stiffener = enrijecedor */
@@ -33,7 +34,8 @@ export interface KitDef {
   pieces: Record<string, number>;
   /** kit sem limite (Kit X, 2.x): cada caixa dá quantas peças quiser das que ele traz (quantidade > 0 = traz) */
   unlimited?: boolean;
-  /** sem limite no estoque, mas vendido em pacotes: o mínimo de kits conta os pacotes (ligações super leves, 2.x) */
+  /** kit extra vendido em pacotes (ligações super leves e barras reguláveis, 2.x): só aparece no Estoque com a chave
+   * Ajustável (ou em uso), e o mínimo de kits conta os pacotes */
   packs?: boolean;
   /** kit criado pelo usuário (catálogo de um .kit); `file` = nome do arquivo de onde veio */
   user?: boolean;
@@ -79,6 +81,8 @@ export interface Catalog {
 /** Ligação super leve (LC): esfera do mesmo tamanho, mais leve; preta, como as peças da 2.x. */
 export const LIGHT_BALL = "LC";
 export const LIGHT_BALL_COLOR = "#1d2022";
+/** Barras de Comprimento Regulável (A.B3-B4 … A.B9-B15), em pacotes: um kit extra do Estoque (2.x) */
+export const REG_KIT = "REG";
 
 export function buildCatalog(cat: unknown, kits: unknown): Catalog {
   const c = cat as { settings: Settings; pieces: PieceDef[] };
@@ -86,11 +90,15 @@ export function buildCatalog(cat: unknown, kits: unknown): Catalog {
   const pieces: Record<string, PieceDef> = {};
   for (const p of c.pieces) pieces[p.code] = p;
   const kitDefs: Record<string, KitDef> = { ...k.kits };
-  // Ligações Super Leves (2.x, plano §11.7): vendidas à parte, em pacotes; sem limite no estoque
+  // Kits extras da 2.x, vendidos à parte em pacotes e contados no Estoque como os kits (equipe 20/12/2026):
+  // Ligações Super Leves (plano §11.7, 12 por pacote) e Barras de Comprimento Regulável (2 de cada modelo por pacote)
   if (pieces[LIGHT_BALL]) {
     const pack = Number(c.settings.lc_pacote_unidades) || 12;
-    kitDefs[LIGHT_BALL] = { name: "Ligações Super Leves", color: LIGHT_BALL_COLOR, pieces: { [LIGHT_BALL]: pack }, unlimited: true, packs: true };
+    kitDefs[LIGHT_BALL] = { name: "Ligações Super Leves", color: LIGHT_BALL_COLOR, pieces: { [LIGHT_BALL]: pack }, packs: true };
   }
+  const per = Number(c.settings.regulavel_pacote_por_modelo) || 2;
+  const models = adjustableModels({ settings: c.settings } as Catalog);
+  if (models.length) kitDefs[REG_KIT] = { name: "Barras Reguláveis", color: LIGHT_BALL_COLOR, pieces: Object.fromEntries(models.map((m) => [m.code, per])), packs: true };
   return { settings: c.settings, pieces, kits: kitDefs };
 }
 

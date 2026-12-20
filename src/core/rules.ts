@@ -1,7 +1,7 @@
 // Regras de encaixe. Numeração conforme docs/regras-de-encaixe.md.
 // Nenhum número fixo aqui: tudo vem de catalog.settings (data/parametros.xlsx).
 import type { Catalog } from "./catalog";
-import { available, remaining, type InventoryConfig } from "./inventory";
+import { available, regulableOf, remaining, type InventoryConfig } from "./inventory";
 import { boardAt, frameRadAt } from "./boards";
 import { inside2D, isConvex2, isPlanar, isRectangle, isSimple2, pointSegDist, polyCenter, polygonsCross, polyNormal, polyTo2D, rc90Outline, segmentHitsPolygon, segSegDist } from "./geom";
 import { isRopeCode, kit3Usage, nodeEnd, ropeEndAt, ropeInfo, ropeMinMm, ropePlan, ROPE, ROPE_CLIP, ROPE_CONN, ROPE_MCLIP, stiffenerFor, ballsPerRoll, ropeSpec, type RopeEnd } from "./rope";
@@ -24,7 +24,20 @@ const isThin = (cat: Catalog, code: string) => typeOf(cat, code) === "cable" || 
 const thinName = (cat: Catalog, code: string) => (typeOf(cat, code) === "rope" ? "um cabo" : "uma diagonal");
 
 function stockErrors(cat: Catalog, inv: InventoryConfig, model: Model, code: string): string[] {
-  return remaining(cat, inv, model, code) < 1 ? [`Acabaram as ${code} do estoque.`] : [];
+  if (remaining(cat, inv, model, code) >= 1) return [];
+  const reg = regulableOf(cat, code);
+  return [reg ? regulableText(cat, inv, reg) : `Acabaram as ${code} do estoque.`];
+}
+
+/** S6: barra criada que sai de uma regulável e já não tem regulável no Estoque (null se cabe ou se é fabricar). */
+export function regulableBlock(cat: Catalog, inv: InventoryConfig, model: Model, code: string): string | null {
+  const reg = inv.unlimited ? null : regulableOf(cat, code);
+  return reg && remaining(cat, inv, model, code) < 1 ? regulableText(cat, inv, reg) : null;
+}
+
+/** S6: a barra criada sai de uma regulável; os pacotes de Reguláveis do Estoque limitam quantas de cada modelo. */
+function regulableText(cat: Catalog, inv: InventoryConfig, reg: string): string {
+  return `Acabaram as reguláveis ${reg} do estoque (${available(cat, inv, reg)} nos pacotes escolhidos). Aumente as Reguláveis no Estoque.`;
 }
 
 /**
@@ -34,6 +47,8 @@ function stockErrors(cat: Catalog, inv: InventoryConfig, model: Model, code: str
 export function stockBlock(cat: Catalog, inv: InventoryConfig, model: Model, code: string): string | null {
   if (inv.unlimited || !cat.pieces[code]) return null;
   const left = remaining(cat, inv, model, code);
+  const reg = regulableOf(cat, code);
+  if (left < 1 && reg) return regulableText(cat, inv, reg);
   if (left < 1) return `Acabaram as ${code} do estoque (${available(cat, inv, code)} nos kits escolhidos). Aumente os kits no Estoque.`;
   if (cat.pieces[code].type === "bar" && remaining(cat, inv, model, "C") < 1) {
     return `Acabaram as esferas (C) do estoque (${available(cat, inv, "C")} nos kits escolhidos): a ${code} só entra ligando duas esferas que já existem. Aumente os kits no Estoque.`;

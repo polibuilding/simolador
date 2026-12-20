@@ -1,5 +1,5 @@
-// Placa criada para imprimir em 3D (2.0.0-beta.16, P8): com a P5 criada escolhida na paleta aparece "Imprimir em 3D
-// (STL)"; o clique baixa P5.stl (STL binário em mm, frente lisa na mesa) e o rodapé diz o tamanho e o ímã dos furos.
+// Placa criada para imprimir em 3D (2.0.0-beta.16, P8; botão flutuante desde a beta.17): com a P5 criada escolhida
+// na paleta aparece o ícone de imprimir ao lado da paleta; o clique baixa P5.stl (STL binário em mm, frente lisa na mesa) e o rodapé diz o tamanho e o ímã dos furos.
 import { readFileSync } from "node:fs";
 import { assert, clickAt, hover, load, mola, openApp, OUT } from "./lib.mjs";
 
@@ -17,10 +17,14 @@ export default async function () {
     await page.evaluate(() => window.__simolador.store.getState().arm("PX"));
     await hover(page, [5, 8, 3]);
     await clickAt(page, [5, 8, 3], { wait: 500 }); // cria a P5
-    assert(await page.locator(".piece-action").count() === 0, "sem placa criada escolhida, não há botão de imprimir");
+    assert(await page.locator(".piece-acts").count() === 0, "sem placa criada escolhida, não há botão de imprimir");
     await page.evaluate(() => window.__simolador.store.getState().arm("P5"));
-    const btn = page.locator(".piece-action");
+    const btn = page.locator('.piece-acts button[data-act="stl"]');
     await btn.waitFor({ timeout: 3000 });
+    // flutua fora da paleta, ao lado da linha da P5 (como a lixeira do corte nas pranchas)
+    const pal = await page.locator(".palette").boundingBox();
+    const bb = await btn.boundingBox();
+    assert(bb.x > pal.x + pal.width, `o botão fica fora da paleta (x ${bb.x} > ${pal.x + pal.width})`);
     const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 20000 }), btn.click()]);
     assert(dl.suggestedFilename() === "P5.stl", `nome do arquivo (veio ${dl.suggestedFilename()})`);
     const path = `${OUT}/P5.stl`;
