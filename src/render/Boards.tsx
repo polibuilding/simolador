@@ -122,11 +122,11 @@ function BoardOverlay({ model, b }: { model: Model; b: Board }) {
 }
 
 /** Todas as chapas; clicar na chapa vazia a seleciona e mostra o menu dela (só no modo Selecionar). */
-export function Boards({ model }: { model: Model }) {
+export function Boards({ model, passive }: { model: Model; passive?: boolean }) {
   const hover = useApp((s) => s.hoverBoard);
   const pinned = useApp((s) => s.selectedBoard);
   const extra = useApp((s) => s.boardExtra);
-  const selecting = useApp((s) => s.tool.kind === "select" && !s.sheetsOpen);
+  const selecting = useApp((s) => s.tool.kind === "select" && !s.sheetsOpen) && !passive;
   const onMove = (id: string) => (e: ThreeEvent<PointerEvent>) => {
     if (e.buttons) return; // arrastando (retângulo ou câmera)
     useApp.getState().setHoverBoard(id);
@@ -145,8 +145,13 @@ export function Boards({ model }: { model: Model }) {
   return (
     <>
       {boards.map((b) => (
-        <GroundPlate key={b.id} id={b.id} x={b.x} z={b.z} rot={b.rot ?? 0} highlight={selecting && hover === b.id && pinned !== b.id}
-          selected={pinned === b.id || extra.includes(b.id)} onPointerMove={onMove(b.id)} onPointerOut={onOut} onClick={onClick(b.id)} />
+        passive ? (
+          // Simolar: só a chapa, sem menu nem seleção
+          <GroundPlate key={b.id} id={b.id} x={b.x} z={b.z} rot={b.rot ?? 0} highlight={false} selected={false} />
+        ) : (
+          <GroundPlate key={b.id} id={b.id} x={b.x} z={b.z} rot={b.rot ?? 0} highlight={selecting && hover === b.id && pinned !== b.id}
+            selected={pinned === b.id || extra.includes(b.id)} onPointerMove={onMove(b.id)} onPointerOut={onOut} onClick={onClick(b.id)} />
+        )
       ))}
       {sel && !extra.length && <BoardOverlay key={`p-${sel.id}`} model={model} b={sel} />}
     </>

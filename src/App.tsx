@@ -15,6 +15,8 @@ import { catalog, configState, markConfigBootOk } from "./core/catalog";
 
 // as pranchas (desenhos, PDF, DXF) só carregam quando são abertas: o programa abre mais rápido
 const SheetsView = lazy(() => import("./ui/SheetsView").then((m) => ({ default: m.SheetsView })));
+// ambiente de ensaios do Simolar (2.0.0-beta.27): carrega só quando aberto, como as pranchas
+const SimolarView = lazy(() => import("./ui/SimolarView").then((m) => ({ default: m.SimolarView })));
 import { openProject, saveProject } from "./ui/files";
 import { logError } from "./ui/errorlog";
 import { available } from "./core/inventory";
@@ -50,6 +52,7 @@ function useShortcuts() {
       if (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT") return;
       const st = useApp.getState();
       if (st.settingsOpen) return; // janela de configurações aberta: as teclas são dela
+      if (st.simOpen) return; // ambiente do Simolar: as teclas são dele (SimolarView)
       if (st.sheetsOpen) {
         if (e.key === "Escape") st.setSheetsOpen(false);
         // nas pranchas, Ctrl+Z / Ctrl+Y desfazem e refazem as mudanças das pranchas (não as da montagem)
@@ -277,6 +280,7 @@ export default function App() {
   useEffect(() => void document.body.classList.toggle("dropper", dropper), [dropper]);
   const placing = useApp((s) => s.tool.kind !== "select");
   const sheetsOpen = useApp((s) => s.sheetsOpen);
+  const simOpen = useApp((s) => s.simOpen);
   // o resumo abre e fecha só pelas setas « »; selecionar não o abre (o nome da peça aparece de leve no canto)
   const propsOpen = useApp(panelOpen);
   const mini = useApp((s) => s.paletteMini);
@@ -302,6 +306,11 @@ export default function App() {
       {sheetsOpen && (
         <Suspense fallback={<div className="sheets-loading">Abrindo as pranchas…</div>}>
           <SheetsView />
+        </Suspense>
+      )}
+      {simOpen && (
+        <Suspense fallback={<div className="sheets-loading">Abrindo o Simolar…</div>}>
+          <SimolarView />
         </Suspense>
       )}
     </div>

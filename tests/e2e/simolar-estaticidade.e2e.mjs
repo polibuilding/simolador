@@ -11,7 +11,10 @@ export default async function () {
   const { browser, page, errors } = await openApp();
   try {
     await load(page, portico, { camera: "iso" });
+    // desde 2.0.0-beta.27 o Simolar abre o ambiente de ensaios; a estaticidade é um dos ensaios da barra
     await page.getByRole("button", { name: /Simolar/ }).click();
+    await page.locator(".sim-env").waitFor({ timeout: 5000 });
+    await page.locator(".simv-tools").getByRole("button", { name: /Estaticidade/ }).click();
     const panel = page.locator(".sim-panel");
     await panel.getByText("Hipostática").waitFor({ timeout: 5000 });
     let text = await panel.innerText();
@@ -58,6 +61,10 @@ export default async function () {
     await page.keyboard.press("Escape");
     await page.waitForTimeout(200);
     assert(!(await panel.isVisible()), "Esc fecha o painel");
+    assert(await page.locator(".sim-env").isVisible(), "o ambiente continua aberto (o próximo Esc volta à montagem)");
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+    assert(!(await page.locator(".sim-env").isVisible()), "Esc volta à montagem");
     assert(!errors.length, `erros na página: ${errors.join(" | ")}`);
   } finally {
     await browser.close();

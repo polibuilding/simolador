@@ -1,0 +1,89 @@
+// Estado do ambiente de ensaios do Simolar (2.0.0-beta.27). Fica fora da store da montagem: mexer nos ensaios não
+// redesenha a cena da montagem (que continua montada por baixo) nem entra no desfazer da montagem.
+import { create } from "zustand";
+import { catalog } from "../core/catalog";
+import { cleanSetup, defaultSetup, type AxisDir, type Load, type NewLoad, type Side, type SimSetup, type SimTool } from "../core/sim/setup";
+import { smallSide, tableRect } from "../core/sim/table";
+import { workingModel, useApp } from "./store";
+
+export interface SimState {
+  /** ensaio aberto na barra (null = só olhando) */
+  tool: SimTool | null;
+  setup: SimSetup;
+  /** carga escolhida (para editar) */
+  picked: string | null;
+  /** vista lateral da direita (A–D) */
+  side: Side;
+  /** ensaio rodando (mesa ou vibração) */
+  playing: boolean;
+  /** tempo do ensaio (s), atualizado algumas vezes por segundo para a tela (o desenho usa `live`) */
+  t: number;
+  /** velocidade: 1 = tempo real; 0,25 = câmera lenta */
+  speed: number;
+  /** escala do movimento na tela (1 = real) */
+  exag: number;
+  /** pedido de recomeçar o ensaio (o laço zera o tempo) */
+  resetRev: number;
+  /** dica do rodapé do ambiente */
+  hint: string;
+  /** peça sob o mouse na isométrica (escolhendo onde pôr a carga) */
+  hover: string | null;
+  /** pedido de enquadrar a isométrica de novo */
+  fitRev: number;
+  setTool: (t: SimTool | null) => void;
+  patch: (p: Partial<SimSetup>) => void;
+  addLoad: (l: NewLoad) => void;
+  updateLoad: (id: string, p: Partial<{ dir: AxisDir; g: number; t: number }>) => void;
+  removeLoad: (id: string) => void;
+  play: (on: boolean) => void;
+  reset: () => void;
+}
+
+let seq = 1;
+const fresh = (): SimSetup => {
+  const m = workingModel(useApp.getState());
+  return defaultSetup(catalog, smallSide(tableRect(catalog, m)));
+};
+
+export const useSim = create<SimState>((set, get) => ({
+  tool: null,
+  setup: defaultSetup(catalog),
+  picked: null,
+  side: "A",
+  playing: false,
+  t: 0,
+  speed: 1,
+  exag: 1,
+  resetRev: 0,
+  hint: "",
+  hover: null,
+  fitRev: 0,
+  setTool: (tool) => {
+    const prev = get().tool;
+    // trocar de ensaio dinâmico para outro recomeça a mesa parada
+    const dyn = (x: SimTool | null) => x === "mesa" || x === "vibracao";
+    set({ tool, hover: null, picked: tool === "forca" || tool === "barra" || tool === "sobrecarga" ? get().picked : null });
+    if (dyn(prev) && prev !== tool) get().reset();
+    // câmera lenta por padrão na mesa (a batida dura menos de um segundo)
+    if (tool === "mesa" && prev !== "mesa") set({ speed: 0.25 });
+    if (tool === "vibracao" && prev !== "vibracao") set({ speed: 1 });
+  },
+  patch: (p) => set((s) => ({ setup: { ...s.setup, ...p } })),
+  addLoad: (l) => {
+    const id = `L${seq++}`;
+    set((s) => ({ setup: { ...s.setup, loads: [...s.setup.loads, { ...l, id } as Load] }, picked: id }));
+  },
+  updateLoad: (id, p) =>
+    set((s) => ({ setup: { ...s.setup, loads: s.setup.loads.map((l) => (l.id === id ? ({ ...l, ...p } as Load) : l)) } })),
+  removeLoad: (id) => set((s) => ({ setup: { ...s.setup, loads: s.setup.loads.filter((l) => l.id !== id) }, picked: s.picked === id ? null : s.picked })),
+  play: (playing) => set({ playing }),
+  reset: () => set((s) => ({ playing: false, t: 0, resetRev: s.resetRev + 1 })),
+}));
+
+/** Ao abrir o ambiente: lado da mesa = lado menor das chapas de agora, se ninguém escolheu outro ainda. */
+export function openSim() {
+  const s = useSim.getState();
+  const m = workingModel(useApp.getState());
+  if (!s.setup.loads.length && s.tool === null) useSim.setState({ setup: { ...fresh(), selfWeight: s.setup.selfWeight } });
+  useSim.setState({ setup: cleanSetup(m, useSim.getState().setup), playing: false, t: 0, resetRev: s.resetRev + 1 });
+}

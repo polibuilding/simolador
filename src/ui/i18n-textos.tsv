@@ -940,3 +940,152 @@ Diagonal: rigidez à tração	Diagonal: tensile stiffness	Diagonal: rigidez a tr
 Diagonal: folga montada	Diagonal: slack when mounted	Diagonal: holgura montada
 Cabo do Kit 3: rigidez axial (EA)	Kit 3 cable: axial stiffness (EA)	Cable del Kit 3: rigidez axial (EA)
 Amortecimento (fração do crítico)	Damping (fraction of critical)	Amortiguamiento (fracción del crítico)
+Simolar: ambiente de ensaios (estaticidade, cargas, vento, mesa e vibração)	Simolar: testing environment (statics, loads, wind, table and vibration)	Simolar: entorno de ensayos (estaticidad, cargas, viento, mesa y vibración)
+Abrindo o Simolar…	Opening Simolar…	Abriendo el Simolar…
+Peso próprio	Self-weight	Peso propio
+Peso próprio: as massas das peças (planilha) puxando para baixo, em todos os ensaios	Self-weight: the masses of the pieces (spreadsheet) pulling down, in every test	Peso propio: las masas de las piezas (planilla) tirando hacia abajo, en todos los ensayos
+Estaticidade	Statics	Estaticidad
+Força	Force	Fuerza
+Força na barra	Force on a bar	Fuerza en la barra
+Sobrecarga	Surface load	Sobrecarga
+Vento	Wind	Viento
+Mesa	Table	Mesa
+Vibração	Vibration	Vibración
+Ensaios	Tests	Ensayos
+Iso, hiper ou hipostática; movimentos livres e o que falta travar	Statically determinate, indeterminate or unstable; free motions and what is missing to lock	Iso, hiper o hipostática; movimientos libres y lo que falta trabar
+Força numa esfera (dedo virtual): clique na esfera, escolha a direção e o valor	Force on a sphere (virtual finger): click the sphere, choose the direction and the value	Fuerza en una esfera (dedo virtual): haga clic en la esfera, elija la dirección y el valor
+Força num ponto de uma mola: clique na mola, no ponto	Force at a point of a spring: click the spring at the point	Fuerza en un punto de un resorte: haga clic en el resorte, en el punto
+Carga espalhada numa placa: clique na placa	Load spread over a plate: click the plate	Carga repartida en una placa: haga clic en la placa
+Vento de uma direção, com a velocidade	Wind from one direction, with its speed	Viento de una dirección, con su velocidad
+Ensaio da competição: a bola desce a rampa e bate na mesa	Competition test: the ball rolls down the ramp and hits the table	Ensayo de la competencia: la bola baja por la rampa y golpea la mesa
+Mesa vibratória: frequência e amplitude, mudando com o ensaio rodando	Shake table: frequency and amplitude, changing while the test runs	Mesa vibratoria: frecuencia y amplitud, cambiando con el ensayo en marcha
+Estaticidade de cada parte. ▶ mostra o movimento livre; passe o mouse numa sugestão para ver onde ela entra.	Statics of each part. ▶ shows the free motion; hover a suggestion to see where it goes.	Estaticidad de cada parte. ▶ muestra el movimiento libre; pase el mouse sobre una sugerencia para ver dónde entra.
+Clique numa esfera para pôr uma força. Direito gira, roda aproxima.	Click a sphere to add a force. Right button rotates, wheel zooms.	Haga clic en una esfera para poner una fuerza. El derecho gira, la rueda acerca.
+Clique numa mola, no ponto onde a força entra.	Click a spring at the point where the force acts.	Haga clic en un resorte, en el punto donde entra la fuerza.
+Clique numa placa para pôr carga espalhada sobre ela.	Click a plate to put a spread load on it.	Haga clic en una placa para poner carga repartida sobre ella.
+Escolha de onde o vento vem e a velocidade. As setas azuis são a força em cada peça.	Choose where the wind comes from and its speed. The blue arrows are the force on each piece.	Elija de dónde viene el viento y la velocidad. Las flechas azules son la fuerza en cada pieza.
+Escolha o lado da batida, a bola e a altura, e solte (Espaço).	Choose the impact side, the ball and the height, and release (Space).	Elija el lado del golpe, la bola y la altura, y suelte (Espacio).
+Escolha a frequência e a amplitude e ligue (Espaço). Dá para mudar com a mesa vibrando.	Choose the frequency and amplitude and start (Space). You can change them while the table shakes.	Elija la frecuencia y la amplitud y encienda (Espacio). Se pueden cambiar con la mesa vibrando.
+Escolha um ensaio na barra de cima. Direito gira a isométrica; a planta e a lateral ficam travadas.	Choose a test in the top bar. Right button rotates the isometric; the plan and the side view stay locked.	Elija un ensayo en la barra de arriba. El derecho gira la isométrica; la planta y la lateral quedan trabadas.
+Força · esfera	Force · sphere	Fuerza · esfera
+Força · mola, a {1} %	Force · spring, at {1} %	Fuerza · resorte, al {1} %
+Sobrecarga · placa	Surface load · plate	Sobrecarga · placa
+Força numa esfera	Force on a sphere	Fuerza en una esfera
+Sobrecarga na placa	Load on the plate	Sobrecarga en la placa
+Clique numa esfera da isométrica.	Click a sphere in the isometric.	Haga clic en una esfera de la isométrica.
+Clique numa mola da isométrica, no ponto da força.	Click a spring in the isometric, at the point of the force.	Haga clic en un resorte de la isométrica, en el punto de la fuerza.
+Clique numa placa da isométrica.	Click a plate in the isometric.	Haga clic en una placa de la isométrica.
+Para {1}	Towards {1}	Hacia {1}
+Total na placa	Total on the plate	Total en la placa
+Posição na mola	Position on the spring	Posición en el resorte
+Valor da carga (g)	Load value (g)	Valor de la carga (g)
+Posição na mola (%)	Position on the spring (%)	Posición en el resorte (%)
+Até romper	Until failure	Hasta romper
+Aumenta a carga sozinho até a primeira peça soltar: chega com o cálculo da estrutura (Simolar 3.1)	Raises the load by itself until the first piece comes off: arrives with the structural analysis (Simolar 3.1)	Aumenta la carga sola hasta que se suelte la primera pieza: llega con el cálculo de la estructura (Simolar 3.1)
+Tirar	Remove	Quitar
+Tirar esta carga (Delete)	Remove this load (Delete)	Quitar esta carga (Delete)
+Cargas ({1})	Loads ({1})	Cargas ({1})
+As setas mostram para onde o vento sopra, como na planta (frente A embaixo)	The arrows show where the wind blows, as in the plan (front A at the bottom)	Las flechas muestran hacia dónde sopla el viento, como en la planta (frente A abajo)
+Vento soprando para {1}°	Wind blowing towards {1}°	Viento soplando hacia {1}°
+vem do lado {1} · {2}°	comes from side {1} · {2}°	viene del lado {1} · {2}°
+Direção fina	Fine direction	Dirección fina
+Direção do vento (graus)	Wind direction (degrees)	Dirección del viento (grados)
+Velocidade do vento (m/s)	Wind speed (m/s)	Velocidad del viento (m/s)
+ventilador de mesa: 2–5 m/s; forte: 8–12 m/s	desk fan: 2–5 m/s; strong: 8–12 m/s	ventilador de mesa: 2–5 m/s; fuerte: 8–12 m/s
+Mesa da competição	Competition table	Mesa de la competencia
+Lado da batida	Impact side	Lado del golpe
+a bola bate no meio do lado; menores: {1}	the ball hits the middle of the side; shorter: {1}	la bola golpea el medio del lado; menores: {1}
+{1} · lado menor	{1} · shorter side	{1} · lado menor
+A · frente	A · front	A · frente
+B · esquerda	B · left	B · izquierda
+C · fundos	C · back	C · fondo
+D · direita	D · right	D · derecha
+Bola	Ball	Bola
+Ø {1} mm, se for de aço	Ø {1} mm, if made of steel	Ø {1} mm, si es de acero
+Massa da bola (g)	Ball mass (g)	Masa de la bola (g)
+Altura de soltura	Release height	Altura de lanzamiento
+acima da saída da rampa	above the ramp exit	encima de la salida de la rampa
+Altura de soltura (mm)	Release height (mm)	Altura de lanzamiento (mm)
+Mesa vibratória	Shake table	Mesa vibratoria
+Senoidal	Sine	Senoidal
+Varredura	Sweep	Barrido
+Uma frequência só; mude no slider com a mesa vibrando	A single frequency; change it on the slider while the table shakes	Una sola frecuencia; cámbiela en el deslizador con la mesa vibrando
+A frequência sobe sozinha: mostra onde a estrutura entra em ressonância	The frequency rises by itself: shows where the structure resonates	La frecuencia sube sola: muestra dónde la estructura entra en resonancia
+período {1} s	period {1} s	período {1} s
+Frequência (Hz)	Frequency (Hz)	Frecuencia (Hz)
+Frequência inicial (Hz)	Start frequency (Hz)	Frecuencia inicial (Hz)
+Frequência final (Hz)	End frequency (Hz)	Frecuencia final (Hz)
+Duração da varredura (s)	Sweep duration (s)	Duración del barrido (s)
+pico {1} g	peak {1} g	pico {1} g
+pico {1} g · limitada a {2} mm nesta frequência (mesa: até 2 g)	peak {1} g · limited to {2} mm at this frequency (table: up to 2 g)	pico {1} g · limitada a {2} mm en esta frecuencia (mesa: hasta 2 g)
+Amplitude (mm)	Amplitude (mm)	Amplitud (mm)
+Resultados	Results	Resultados
+desligado	off	apagado
+sobre a estrutura	on the structure	sobre la estructura
+{1} (o resto vai direto às GC)	{1} (the rest goes straight to the GCs)	{1} (el resto va directo a las GC)
+Cargas: resultante	Loads: resultant	Cargas: resultante
+Pressão do vento	Wind pressure	Presión del viento
+Área exposta	Exposed area	Área expuesta
+Força do vento	Wind force	Fuerza del viento
+em relação ao peso	relative to the weight	respecto al peso
+Bola na batida	Ball at impact	Bola en el golpe
+Impulso	Impulse	Impulso
+Mesa logo depois	Table right after	Mesa justo después
+Ida máxima	Maximum travel	Desplazamiento máximo
+Aceleração máxima	Maximum acceleration	Aceleración máxima
+Frequência da mesa	Table frequency	Frecuencia de la mesa
+{1} Hz (com esta estrutura)	{1} Hz (with this structure)	{1} Hz (con esta estructura)
+Frequência agora	Frequency now	Frecuencia ahora
+Aceleração de pico	Peak acceleration	Aceleración pico
+Deslocamento da mesa (mm)	Table displacement (mm)	Desplazamiento de la mesa (mm)
+Gráfico do deslocamento da mesa no tempo	Chart of the table displacement over time	Gráfico del desplazamiento de la mesa en el tiempo
+Prévia: a estrutura anda junto com a mesa, como um bloco. A deformação e o ponto de rompimento chegam com o cálculo da estrutura (Simolar 3.4).	Preview: the structure moves with the table as one block. Deformation and the failure point arrive with the structural analysis (Simolar 3.4).	Vista previa: la estructura se mueve junto con la mesa, como un bloque. La deformación y el punto de rotura llegan con el cálculo de la estructura (Simolar 3.4).
+Travada nos vínculos não quer dizer que não deforma: a deformação chega com o cálculo da estrutura (Simolar 3.1).	Locked by its supports does not mean it does not deform: deformation arrives with the structural analysis (Simolar 3.1).	Trabada en los vínculos no quiere decir que no se deforma: la deformación llega con el cálculo de la estructura (Simolar 3.1).
+As forças já estão nos nós. A deformação, os esforços em cada peça e o que solta primeiro chegam com o cálculo da estrutura (Simolar 3.1).	The forces are already on the nodes. Deformation, the forces in each piece and what comes off first arrive with the structural analysis (Simolar 3.1).	Las fuerzas ya están en los nodos. La deformación, los esfuerzos en cada pieza y lo que se suelta primero llegan con el cálculo de la estructura (Simolar 3.1).
+Fim do ensaio: a mesa parou. ⟲ recomeça; mude a bola ou a altura e solte de novo.	End of the test: the table stopped. ⟲ restarts; change the ball or the height and release again.	Fin del ensayo: la mesa se detuvo. ⟲ reinicia; cambie la bola o la altura y suelte de nuevo.
+Quanto o movimento aparece maior na tela (1× = tamanho real)	How much larger the motion appears on screen (1× = real size)	Cuánto más grande aparece el movimiento en pantalla (1× = tamaño real)
+Escala do movimento	Motion scale	Escala del movimiento
+1× real	1× real	1× real
+Enquadrar a isométrica	Frame the isometric	Encuadrar la isométrica
+Isométrica	Isometric	Isométrica
+Monte a estrutura primeiro: os ensaios são feitos nela.	Build the structure first: the tests are run on it.	Monte la estructura primero: los ensayos se hacen en ella.
+Pausar (Espaço)	Pause (Space)	Pausar (Espacio)
+Soltar a bola (Espaço)	Release the ball (Space)	Soltar la bola (Espacio)
+Ligar a mesa (Espaço)	Start the table (Space)	Encender la mesa (Espacio)
+Pausar	Pause	Pausar
+Soltar a bola	Release the ball	Soltar la bola
+Ligar	Start	Encender
+Recomeçar	Restart	Reiniciar
+Tempo do ensaio	Test time	Tiempo del ensayo
+Câmera lenta: a batida dura menos de um segundo	Slow motion: the impact lasts less than a second	Cámara lenta: el golpe dura menos de un segundo
+Velocidade do ensaio	Test speed	Velocidad del ensayo
+¼× lenta	¼× slow	¼× lenta
+⅛× lenta	⅛× slow	⅛× lenta
+Vistas e resultados	Views and results	Vistas y resultados
+de cima · travada	from above · locked	desde arriba · trabada
+Lado da vista lateral	Side view side	Lado de la vista lateral
+Mesa: massa do tampo com as chapas	Table: mass of the top with the boards	Mesa: masa del tablero con las chapas
+Mesa: rigidez das molas	Table: spring stiffness	Mesa: rigidez de los resortes
+Mesa: amortecimento (fração do crítico)	Table: damping (fraction of critical)	Mesa: amortiguamiento (fracción del crítico)
+Bola: massa (padrão)	Ball: mass (default)	Bola: masa (por defecto)
+Bola: altura de soltura (padrão)	Ball: release height (default)	Bola: altura de lanzamiento (por defecto)
+Bola: restituição da batida	Ball: coefficient of restitution	Bola: restitución del golpe
+Rampa: inclinação	Ramp: slope	Rampa: inclinación
+Rampa: energia no giro da bola (2/5·(r/r_e)²)	Ramp: energy in the ball's spin (2/5·(r/r_e)²)	Rampa: energía en el giro de la bola (2/5·(r/r_e)²)
+Vento: densidade do ar	Wind: air density	Viento: densidad del aire
+Vento: arrasto da mola (Cd)	Wind: spring drag (Cd)	Viento: arrastre del resorte (Cd)
+Vento: arrasto da esfera (Cd)	Wind: sphere drag (Cd)	Viento: arrastre de la esfera (Cd)
+Vento: arrasto da placa (Cd)	Wind: plate drag (Cd)	Viento: arrastre de la placa (Cd)
+Velocidade	Speed	Velocidad
+Tipo	Type	Tipo
+Frequência	Frequency	Frecuencia
+Lateral	Side view	Lateral
+Em	In	En
+Valor	Value	Valor
+Amplitude	Amplitude	Amplitud
+B e D	B and D	B y D
+A e C	A and C	A y C
+A e B	A and B	A y B
+A e D	A and D	A y D
+C e B	C and B	C y B
+C e D	C and D	C y D

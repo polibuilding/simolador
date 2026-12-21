@@ -160,6 +160,8 @@ export interface State {
   pendingDrag: { x: number; y: number } | null;
   camera: { view: CameraView; n: number };
   sheetsOpen: boolean;
+  /** ambiente de ensaios do Simolar aberto (tela própria, como as pranchas; 2.0.0-beta.27) */
+  simOpen: boolean;
   // ações
   arm: (code: string, viaDrag?: boolean) => void;
   disarm: () => void;
@@ -257,6 +259,7 @@ export interface State {
   redoSheet: () => boolean;
   setCamera: (v: CameraView) => void;
   setSheetsOpen: (v: boolean) => void;
+  setSimOpen: (v: boolean) => void;
   newProject: () => void;
   load: (raw: unknown, opts?: { allowNewer?: boolean }) => void;
   /** o arquivo .mola em texto; `pretty` = com recuos (o arquivo salvo; a cópia automática vai sem, menor) */

@@ -1,6 +1,6 @@
 # Física das peças e ligações do Kit Mola
 
-Versão 1.4 · 20/12/2026 (1.4: a mesa do ensaio da competição medida no vídeo da equipe, §5.4, e o ensaio T15; 1.3: estimativas para tudo o que faltava medir, na aba Física da planilha e nas Configurações › Física, §8b; 1.2: massas pesadas pela equipe, formato da CC e da CC90 pelas fotos, passo do cabo medido; 1.1: dissertação de Oliveira, 2008). Base de dados física para a linha **3.x** (simulação). Reúne o que se sabe sobre massa, rigidez, resistência e comportamento dinâmico de cada peça e de cada ligação, com a fonte e o grau de confiança de cada número. Dimensões geométricas: `kit-mola-pecas.md`. Plano da simulação: `plano-simolador.md` §10. Regras de montagem: `regras-de-encaixe.md`.
+Versão 1.5 · 21/12/2026 (1.5: parâmetros da mesa, da bola, da rampa e do vento na aba Física, §5.4; 1.4: a mesa do ensaio da competição medida no vídeo da equipe, §5.4, e o ensaio T15; 1.3: estimativas para tudo o que faltava medir, na aba Física da planilha e nas Configurações › Física, §8b; 1.2: massas pesadas pela equipe, formato da CC e da CC90 pelas fotos, passo do cabo medido; 1.1: dissertação de Oliveira, 2008). Base de dados física para a linha **3.x** (simulação). Reúne o que se sabe sobre massa, rigidez, resistência e comportamento dinâmico de cada peça e de cada ligação, com a fonte e o grau de confiança de cada número. Dimensões geométricas: `kit-mola-pecas.md`. Plano da simulação: `plano-simolador.md` §10. Regras de montagem: `regras-de-encaixe.md`.
 
 **Status dos valores** (o mesmo da planilha `parametros.xlsx`):
 
@@ -405,7 +405,11 @@ O ensaio da competição está descrito no plano, §10.0: tampo sobre molas, que
 - **A rigidez das molas da mesa** sai de k = (2π·f)²·M_total, quando se souber a massa: com 2 kg no total, por exemplo, dá ≈ 970 N/m.
 - **Ainda não dá para separar** a massa do tampo, a massa e a velocidade da bola nem a restituição. O vídeo mostra uma bola metálica pequena, de tamanho parecido com o de uma esfera do kit, mas sem escala segura. É o ensaio T15.
 
-Parâmetros a criar na aba Física quando a etapa começar: `mesa_frequencia_Hz` (3,5, medido em vídeo), `mesa_amortecimento_fracao` (0,10, idem), `mesa_massa_g` (a medir), `bola_massa_g` e `bola_altura_mm` (a gama de ensaios; a medir), `bola_restituicao` (0,5, estimado) e `rampa_perdas` (0,9, estimado).
+**Na aba Física** (desde 2.0.0-beta.27, grupo "Ensaios", usados pelo ambiente de ensaios do Simolar, regras M7–M9):
+
+- **Mesa:** `mesa_massa_g` 2100 (estimado: chapas pesadas + tampo); `mesa_rigidez_N_m` 1209 (calculado: (2π·3,5)² × 2,5 kg, o tampo mais a torre do vídeo, ≈ 0,4 kg); `mesa_amortecimento_fracao` 0,10 (medido em vídeo).
+- **Bola e rampa:** `bola_massa_g` 100 e `bola_altura_mm` 250 (padrões da tela; com eles, a amplitude dá ≈ 4 mm, a do vídeo); `bola_restituicao` 0,5 (estimado: aço contra madeira); `rampa_angulo_graus` 30; `rampa_fator_giro` 0,8 (bola numa cantoneira em V de 90°: 2/5·(r/r_e)² com r_e = r·cos 45°; num plano seria 0,4).
+- **Vento:** `vento_densidade_ar_kg_m3` 1,1 (ar a ≈ 22 °C a 760 m, São Paulo); `vento_cd_barra` 1,2 (cilindro com espiras, Re ≈ 10³); `vento_cd_esfera` 0,5; `vento_cd_placa` 1,2 (placa plana de frente).
 
 ---
 

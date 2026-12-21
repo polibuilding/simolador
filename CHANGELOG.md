@@ -26,6 +26,25 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 A linha 2.x é desenvolvida na **BETA** (https://polibuilding.github.io/simolador/beta/), aberta pelo botão **BETA** no canto de baixo à direita. A versão oficial continua a 1.10.9 até a equipe decidir que a BETA vira a oficial.
 
+### 2.0.0-beta.27 — Simolar: ambiente de ensaios · 21/12/2026
+O botão **Simolar** agora abre uma tela própria, como a das pranchas: um ambiente de engenharia para ensaiar a estrutura.
+
+- **Três vistas.** No centro, a isométrica, que gira com o botão direito. Ao lado, a planta (de cima, travada) e uma lateral travada, escolhida entre A e D. Embaixo delas, os resultados.
+- **Barra de ensaios:**
+  - **Peso próprio**, ligado ou desligado. Vale em todos os ensaios; cada esfera mostra a massa que carrega.
+  - **Estaticidade:** o painel de antes, agora dentro do ambiente.
+  - **Força:** clique numa esfera, escolha a direção (±X, ±Y, ±Z) e o valor em gramas.
+  - **Força na barra:** clique numa mola, no ponto da força.
+  - **Sobrecarga:** clique numa placa; o valor é o total sobre ela, também mostrado em g/cm².
+  - **Vento:** direção pela planta e velocidade. Mostra a pressão, a área exposta, a força total e quanto ela é do peso.
+  - **Mesa:** o ensaio da competição. Escolha o lado da batida, a massa da bola e a altura, e solte. A bola desce a rampa e bate; a mesa vai e volta até parar, em câmera lenta se quiser. Os resultados mostram a velocidade da bola, o impulso, a ida e a aceleração máximas da mesa, a frequência da mesa com esta estrutura e o gráfico do deslocamento.
+  - **Vibração:** mesa vibratória senoidal ou em varredura. A frequência e a amplitude mudam com a mesa vibrando; a aceleração de pico aparece ao lado, com os limites de uma mesa de laboratório.
+- **Escala do movimento:** 1×, 5× ou 20×.
+- **Esc em ordem:** pausa o ensaio, solta a carga escolhida, fecha o ensaio e, por último, volta à montagem. **Delete** tira a carga escolhida e **Espaço** solta a bola ou liga a mesa.
+- **O que ainda é prévia:** na mesa e na vibração, a estrutura anda junto com a mesa, como um bloco. A deformação, os esforços e o ponto de rompimento chegam com o cálculo da estrutura (Simolar 3.1 e 3.4); até lá, a tela diz isso em vez de mostrar números inventados. O botão "Até romper" já está no lugar, desligado.
+- **Aba Física:** novos parâmetros da mesa (do vídeo da competição: 3,5 Hz e 10 % de amortecimento), da bola, da rampa e do vento, todos com fonte e status.
+- Regras M4–M9; plano §10.8 (teoria, o contrato com o cálculo e os próximos ensaios sugeridos).
+
 ### 2.0.0-beta.26 — Física estimada: números para a simulação · 20/12/2026
 Passo R5 da Fase R, em estimativas: a equipe vai ficar um tempo sem o kit, então o que faltava medir ganhou uma estimativa, com a conta e a fonte, para ser trocada quando houver medida.
 - **Configurações › Física (aba nova):** rigidez da mola (EI medido no TFG), pré-tensão, forças dos ímãs (mola, diagonal, placa, RC90, CABLE C, GC na chapa), rigidez e momento das ligações RC90 e CC, diagonal, cabo e amortecimento. Cada valor mostra se é **medido** ou **estimado**; passar o mouse no nome mostra a fonte e o ensaio que confere. Trocado pela equipe, vira "seu valor".

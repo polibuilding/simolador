@@ -287,7 +287,7 @@ Objetivo: o siMOLAdor pode ser **baixado no site da equipe** e usado sem interne
 
 O número aparece no rodapé, depois das logos; o histórico fica em `CHANGELOG.md` e cada versão tem uma etiqueta no Git (`v1.0.0`, `v1.8.2`…).
 
-- **1.x — geométrica** (atual: oficial 1.10.9; BETA 2.0.0-beta.26; em andamento: §15, Fase R — R1 a R4 e R6 (em parte) feitos; R5 em estimativas, falta medir): montar com as peças e regras reais do kit e gerar as pranchas.
+- **1.x — geométrica** (atual: oficial 1.10.9; BETA 2.0.0-beta.27; em andamento: §15, Fase R — R1 a R4 e R6 (em parte) feitos; R5 em estimativas, falta medir): montar com as peças e regras reais do kit e gerar as pranchas.
 - **2.x — arquitetônica**: flexibilidade, ajustabilidade e criação de peças próprias para representar e simular estruturas que fogem das limitações das peças atuais do kit. O instrumento é o **Kit X** (barra, placa e RC de qualquer ângulo, catálogo próprio e arquivo `.kit`, §11).
 - **3.x — de engenharia**: deformação, estaticidade e estabilidade.
 
@@ -485,6 +485,95 @@ Pergunta da equipe: o programa deveria ver a estrutura como um **sistema de barr
 3. **3.1:** montar **K** a partir dos mesmos elementos (o EI medido, as molas de rotação das ligações) e resolver a estática linear.
 
 Trocar o grafo inteiro por matrizes agora seria arriscado: a interação e as regras dependem dele, e as matrizes só rendem quando há conta de esforço (3.x). Com o modelo derivado, o grafo continua sendo o que se salva e se edita, e as matrizes saem dele sempre iguais.
+
+### 10.8 Ambiente de ensaios (2.0.0-beta.27, equipe 20/12/2026; regras M4–M9)
+
+**O que é.** O Simolar é uma tela própria, como as pranchas:
+
+- **Vistas:** isométrica no centro; planta e lateral travadas ao lado.
+- **Barra de ensaios:** peso próprio (ligado ou desligado), estaticidade, força numa esfera ("dedo virtual"), força na barra, sobrecarga em placa, vento, mesa da competição (§10.0) e mesa vibratória.
+- **Resultados:** embaixo das vistas.
+
+A interface ficou pronta antes do cálculo, de propósito. Cada ensaio já monta **exatamente o que o cálculo vai receber**: as massas nos nós e o vetor de forças de cada caso, no núcleo puro `src/core/sim/`. Onde o número ainda não existe, a tela diz "chega com o cálculo da estrutura". Ela não desenha deformação inventada.
+
+**Convenções (valem para a 3.x inteira).**
+
+| Grandeza | Convenção | Onde |
+|---|---|---|
+| Posição e deslocamento | mm, no mundo da cena (origem no canto da chapa, topo da chapa em y = 0, y para cima). O núcleo do modelo continua em módulos; `worldOf` converte | `core/sim/setup.ts` |
+| Força | N nas contas; **gramas-força** na tela (`gfToN`, g = 9,80665 m/s²) | idem |
+| Direções | eixos da tela: X = x, Y = z, Z = y (altura) | `dirVector` |
+| Lados | A (+z, frente), B (−x), C (−z), D (+x): os mesmos das vistas das pranchas | `SIDE_OUT` |
+| Massa | concentrada nos nós; o total é sempre o `structureMass` da capa | `lumpedMasses` |
+
+**O que cada ensaio já calcula, e com que teoria.**
+
+1. **Peso próprio** (`lumpedMasses`, `selfWeightForces`): matriz de massa concentrada. Cada nó recebe:
+   - a esfera e a ligação dele;
+   - metade de cada barra que chega nele;
+   - a sua parte da placa (área igual pelos cantos).
+
+   O que fica nas GC vai direto para a chapa. É a matriz de massa da 3.4. A matriz consistente (barra distribuída) só muda os modos altos; para os primeiros modos de uma torre de esferas pesadas (13,9 g contra 4,7 g da B6), a concentrada basta e é a mais estável numericamente.
+2. **Forças do usuário** (`loadForces`):
+   - força numa esfera: vai direto no nó;
+   - força num ponto da barra: no vetor dos nós, vai às pontas pela alavanca (estaticamente equivalente). Na 3.1, a barra é um elemento de viga e a carga entra pelas **forças de engastamento perfeito**; o momento local e a flecha no meio da mola aparecem aí;
+   - sobrecarga: igual pelos cantos, porque a placa é um corpo rígido preso pelos ímãs dos cantos (§10.2). A área para g/cm² é a da peça (centros menos o desconto).
+3. **Vento** (`windForces`): F = Cd·q·A, com q = ½·ρ·v².
+   - **Arrasto em cada peça, sem sombra.** As peças de trás recebem o mesmo vento que as da frente. Isso está a favor da segurança: numa torre de molas finas, a solidez é baixa e a sombra é pequena. Placas atrás de placas ficam superestimadas (fator de sombra a calibrar se a equipe ensaiar com ventilador).
+   - **Mola:** cilindro, com a componente do vento perpendicular ao eixo (princípio da independência: A = d·L·sen φ).
+   - **Placa:** arrasto pela área projetada; a sustentação é desprezada.
+   - **Vento uniforme:** é um ventilador, não um vento atmosférico, então não tem perfil de altura nem rajada. Rajada e vórtices (Strouhal) ficam para a 3.4, se a equipe pedir.
+   - **Coeficientes:** Cd ≈ 1,2 para a mola (Re ≈ 10³), 0,5 para a esfera e 1,2 para a placa. São estimados, na aba Física.
+4. **Mesa da competição** (`tableRun`, §10.0):
+   - bola maciça rolando, v = √(2gh/(1+k)), com k = 2/5·(r/r_e)²;
+   - choque em linha com restituição e, tratado como impulso, porque o contato dura muito menos que o período;
+   - mesa com um grau só, massa e mola, em vibração livre amortecida.
+
+   A rigidez da mesa vem do vídeo: k = (2π·3,5 Hz)²·2,5 kg. A frequência muda com a massa da estrutura que está em cima, e é isso que a tela mostra.
+5. **Vibração** (`shakeStep`): movimento imposto à base (controle de deslocamento, como as mesas de laboratório), u = A·sen φ.
+   - A fase é **integrada** (φ += 2πf·dt). Por isso a frequência pode mudar ao vivo sem salto de posição.
+   - A amplitude segue a pedida com uma constante de 0,3 s.
+   - Limites de mesa pequena: curso de 25 mm e 2 g.
+   - Varredura linear.
+
+**Como o cálculo entra (o contrato).** A tela anima **quadros** (`SimFrame`): tempo, deslocamento da mesa, posição da bola, `disp` (deslocamento de cada nó em relação à mesa) e `failures` (o que solta, onde e quando, com a frase da regra). Hoje a prévia preenche só a mesa e a bola, e a estrutura anda como um bloco. O cálculo vai rodar no Web Worker (como a estaticidade) e devolver os mesmos quadros.
+
+- **3.1 (estática linear):**
+  - K do pórtico espacial (§10.2), com as forças já montadas;
+  - deformada, N e M nas peças, reações nas GC;
+  - "Até romper": como o problema é linear, o fator de carga até o primeiro limite é **λ = min(limite / esforço por unidade de carga)** em cada ímã, RC90 e GC, mais a flambagem de cada barra comprimida;
+  - **a primeira ruptura é exata no linear; as seguintes, não.** Depois que uma peça solta, a 3.2 refaz a conta sem ela (colapso passo a passo).
+- **3.4 (dinâmica):**
+  - equação com movimento da base em coordenadas relativas: M·ü + C·u̇ + K·u = −M·ι·ü_g(t). A carga é a massa vezes a aceleração da mesa, nunca o deslocamento da mesa aplicado direto;
+  - **ensaio da mesa:** o grau da mesa entra **acoplado** (massa e mola da mesa mais a estrutura). A torre também puxa a mesa, e no vídeo isso se vê: a torre continua depois que a mesa para;
+  - **integração:** Newmark com aceleração média (incondicionalmente estável, sem amortecimento numérico);
+  - **passo:** dt ≤ T_min/20 dos modos que importam. Os modos acima de ~100 Hz são cortados por análise modal truncada, ou amortecidos por Rayleigh, para o passo não ficar minúsculo;
+  - **amortecimento:** de Rayleigh, com `amortecimento_fracao` nos dois primeiros modos;
+  - **ruptura:** cada ímã, cada RC90 e cada GC conferidos a cada passo; a primeira peça que passa do limite para o ensaio e é marcada na tela (M7).
+- **Integridade:**
+  - todo número físico vem da aba Física, com fonte e status, nunca escrito no código;
+  - toda conta nova ganha um teste contra uma solução fechada: balanço, biapoiada, oscilador de um grau, choque com restituição;
+  - os casos de `casos-de-validacao.md` são o critério de pronto;
+  - a interface nunca mostra um número que a conta não deu.
+
+**Ensaios que valem a pena depois** (opinião, para a equipe decidir):
+
+| Ensaio | Por quê | Custo |
+|---|---|---|
+| **Mesa inclinada** (tilt table) | inclinar a base devagar até a torre escorregar ou tombar. É o ensaio quase estático mais usado em maquetes: a componente do peso no plano inclinado faz o papel de uma força lateral proporcional à massa, o "sismo estático equivalente". Dá para fazer de verdade com o kit e uma prancheta | baixo: só estática (3.1) com a gravidade girada |
+| **Empurrão proporcional à massa** (pushover) | a mesma ideia, sem girar a mesa: força lateral em cada nó proporcional à massa dele, aumentando até romper. Mostra a ordem de colapso e onde falta contraventamento | baixo (3.1 + 3.2) |
+| **Varredura de frequência com curva de resposta** | a vibração com varredura já existe. Falta desenhar a amplitude do topo contra a frequência: o pico é a ressonância da torre. É o gráfico mais didático de dinâmica | médio (3.4) |
+| **Soltar o topo** (pull-back) | puxar o topo com o dedo virtual e soltar: vibração livre. Dá a frequência e o amortecimento da torre, e no kit real é o ensaio T7 da equipe. Liga o Simolar às medições | médio (3.4) |
+| **Tirar uma peça** (robustez) | escolher uma mola, diagonal ou ímã e ver se a estrutura continua de pé (colapso progressivo). A estaticidade já faz metade: falta a conta com as cargas | baixo (3.0 + 3.1) |
+| **Batida fora do centro / torção** | a bola bater fora do meio do lado (ou molas da mesa diferentes) gira a mesa e torce a torre. Precisa de um segundo grau na mesa | médio (3.4) |
+| **Sismo registrado** | um acelerograma real (El Centro 1940, por exemplo) escalado no tempo pela semelhança do modelo (fator √ da escala). É o ensaio de mesa vibratória de laboratório | médio (3.4 + escala) |
+| **Carga móvel** | um peso que anda sobre uma ponte ou passarela | baixo (3.1 repetida) |
+
+**Pendente no ambiente** (fora do cálculo):
+
+- as cargas e o ensaio no `.mola` (campo novo, ignorado pela oficial);
+- casos de carga com nome e combinações, se a equipe quiser;
+- folha "Simulação" nas pranchas (3.6).
 
 ## 11. Linha 2.x — Kit X, o kit ajustável (ideias da equipe, 07/11/2026; decisões e esclarecimentos de 08/11/2026)
 

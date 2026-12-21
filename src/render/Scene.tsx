@@ -220,7 +220,7 @@ function KeyCamera() {
       const t = e.target as HTMLElement;
       if (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT") return;
       const st = useApp.getState();
-      if (st.sheetsOpen || st.helpOpen) return;
+      if (st.sheetsOpen || st.simOpen || st.helpOpen) return;
       const k = e.key.toLowerCase();
       if (k !== "w" && k !== "a" && k !== "s" && k !== "d") return;
       const ctl = controls as unknown as { target: THREE.Vector3; update: () => void } | null;

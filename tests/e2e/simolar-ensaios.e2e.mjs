@@ -1,0 +1,128 @@
+// Ambiente de ensaios do Simolar (2.0.0-beta.27, regras M4–M9): tela própria com três vistas; força numa esfera,
+// força na barra e sobrecarga pelo clique; vento; mesa da competição (bola, batida, fim); mesa vibratória mudando
+// de frequência com o ensaio rodando; Esc em ordem (pausa, solta a carga, fecha o ensaio, volta à montagem).
+import { assert, mola, openApp, OUT } from "./lib.mjs";
+
+// mesa de 4 pilares B6 com placa no topo
+const P = [[3, 3], [9, 3], [9, 9], [3, 9]];
+const caixa = mola(
+  "Caixa",
+  [
+    ...P.map(([x, z], i) => ({ id: `g${i}`, kind: "support", pos: [x, 0, z] })),
+    ...P.map(([x, z], i) => ({ id: `t${i}`, kind: "sphere", pos: [x, 6, z] })),
+  ],
+  [
+    ...P.map((_, i) => ({ id: `p${i}`, code: "B6", a: `g${i}`, b: `t${i}` })),
+    ...P.map((_, i) => ({ id: `v${i}`, code: "B6", a: `t${i}`, b: `t${(i + 1) % 4}` })),
+  ],
+  { plates: [{ id: "q", code: "P6x6", corners: ["t0", "t1", "t2", "t3"] }] },
+);
+
+export default async function () {
+  const { browser, page, errors } = await openApp();
+  const sim = (fn) => page.evaluate(fn);
+  const loads = () => sim(() => window.__simolador.sim.store.getState().setup.loads);
+  const tool = (name) => page.locator(".simv-tools").getByRole("button", { name }).click();
+  const clickModel = async (p) => {
+    const q = await page.evaluate((p) => window.__simolador.sim.project(p), p);
+    await page.mouse.move(q.x - 4, q.y - 4);
+    await page.mouse.move(q.x, q.y, { steps: 3 });
+    await page.waitForTimeout(200);
+    await page.mouse.click(q.x, q.y);
+    await page.waitForTimeout(300);
+  };
+  try {
+    await page.evaluate((f) => window.__simolador.store.getState().load(f), caixa);
+    await page.waitForTimeout(400);
+    await page.getByRole("button", { name: /Simolar/ }).click();
+    await page.locator(".sim-env").waitFor({ timeout: 5000 });
+    await page.waitForTimeout(800);
+    assert((await page.locator(".sim-env canvas").count()) === 3, "três vistas: isométrica, planta e lateral");
+    assert(/Peso próprio/.test(await page.locator(".simv-results").innerText()), "o peso próprio aparece nos resultados");
+
+    // força numa esfera
+    await tool(/^Força$/);
+    await clickModel([9, 6, 9]);
+    let L = await loads();
+    assert(L.length === 1 && L[0].kind === "no" && L[0].node === "t2", `força na esfera de cima (${JSON.stringify(L)})`);
+    await page.locator(".simv-dirs button", { hasText: "+X" }).click();
+    const box = page.locator(".simv-card .simv-box").first();
+    await box.fill("50");
+    await box.press("Enter");
+    await page.waitForTimeout(200);
+    L = await loads();
+    assert(L[0].dir === "+X" && L[0].g === 50, `direção e valor (${JSON.stringify(L[0])})`);
+    assert(/50 g \(X 50/.test(await page.locator(".simv-results").innerText()), "a resultante mostra 50 g em X");
+    await page.screenshot({ path: `${OUT}/simolar-forca.png` });
+
+    // força na barra: no meio da viga da frente (t0–t1, em z = 3)
+    await tool(/Força na barra/);
+    await clickModel([6, 6, 3]);
+    L = await loads();
+    const bar = L.find((l) => l.kind === "barra");
+    assert(bar && bar.member === "v0" && Math.abs(bar.t - 0.5) <= 0.1, `força no meio da mola (${JSON.stringify(bar)})`);
+
+    // sobrecarga na placa (clique no meio da placa, um pouco para dentro)
+    await tool(/Sobrecarga/);
+    await clickModel([6.5, 6, 6.5]);
+    L = await loads();
+    assert(L.some((l) => l.kind === "placa" && l.plate === "q"), `sobrecarga na placa (${JSON.stringify(L)})`);
+    // Delete tira a carga escolhida
+    await page.keyboard.press("Delete");
+    await page.waitForTimeout(150);
+    assert((await loads()).length === 2, "Delete tirou a sobrecarga");
+
+    // vento: pressão e força nos resultados
+    await tool(/^Vento/);
+    await page.waitForTimeout(200);
+    const res = await page.locator(".simv-results").innerText();
+    assert(/Pressão do vento/.test(res) && /Força do vento/.test(res), `vento nos resultados (${res})`);
+    await page.screenshot({ path: `${OUT}/simolar-vento.png` });
+
+    // mesa: tempo real e escala 20×; a bola desce, bate, a mesa anda e para
+    await tool(/^Mesa/);
+    await page.locator(".simv-speed select").selectOption("1");
+    await page.locator(".sb-field select").selectOption("20");
+    const before = await page.evaluate(() => window.__simolador.sim.project([3, 6, 3]));
+    await page.keyboard.press(" ");
+    // espera o tempo do ensaio passar da batida (em máquina lenta, cada quadro anda no máximo 0,05 s de ensaio)
+    await page.waitForFunction(() => window.__simolador.sim.store.getState().t > 0.62, null, { timeout: 15000 });
+    await page.keyboard.press(" ");
+    await page.waitForTimeout(150);
+    const during = await page.evaluate(() => window.__simolador.sim.project([3, 6, 3]));
+    assert(Math.hypot(during.x - before.x, during.y - before.y) > 2, `a estrutura anda com a mesa depois da batida (${JSON.stringify([before, during])})`);
+    await page.screenshot({ path: `${OUT}/simolar-mesa.png` });
+    await page.keyboard.press(" ");
+    await page.locator(".sim-env").getByText(/Fim do ensaio/).waitFor({ timeout: 30000 });
+    assert(!(await sim(() => window.__simolador.sim.store.getState().playing)), "o ensaio para sozinho no fim");
+
+    // vibração: liga, muda a frequência com a mesa andando, Esc pausa
+    await tool(/Vibração/);
+    await page.keyboard.press(" ");
+    await page.waitForFunction(() => window.__simolador.sim.store.getState().t > 0.2, null, { timeout: 15000 });
+    const freq = page.locator(".simv-card .simv-box").first();
+    await freq.fill("6");
+    await freq.press("Enter");
+    await page.waitForTimeout(600);
+    const st = await sim(() => window.__simolador.sim.store.getState());
+    assert(st.playing && st.t > 0.2 && st.setup.shake.freq === 6, `vibrando a 6 Hz (${st.t}, ${st.setup.shake.freq})`);
+    assert(/Frequência agora\s+6,00 Hz/.test(await page.locator(".simv-results").innerText()), "os resultados mostram a frequência nova");
+    await page.screenshot({ path: `${OUT}/simolar-vibracao.png` });
+
+    // Esc em ordem: pausa → fecha o ensaio → volta à montagem
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(150);
+    assert(!(await sim(() => window.__simolador.sim.store.getState().playing)), "Esc pausou");
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(150);
+    assert((await sim(() => window.__simolador.sim.store.getState().tool)) === null, "Esc fechou o ensaio");
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+    assert(!(await page.locator(".sim-env").isVisible()), "Esc voltou à montagem");
+    // as teclas da montagem voltam a valer (C abre o resumo) e as cargas ficaram guardadas para a volta
+    assert((await loads()).length === 2, "as cargas ficam para a próxima vez");
+    assert(!errors.length, `erros na página: ${errors.join(" | ")}`);
+  } finally {
+    await browser.close();
+  }
+}

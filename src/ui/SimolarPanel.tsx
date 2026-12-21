@@ -80,7 +80,7 @@ function useModeAnimation(report: Report | null, play: Play | null) {
   }, [report, play]);
 }
 
-export function SimolarPanel({ onClose }: { onClose: () => void }) {
+export function SimolarPanel({ onClose, embedded }: { onClose: () => void; embedded?: boolean }) {
   const [report, setReport] = useState<Report | null>(null);
   const [busy, setBusy] = useState(true);
   const [play, setPlay] = useState<Play | null>(null);
@@ -116,7 +116,8 @@ export function SimolarPanel({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || useApp.getState().tool.kind !== "select") return;
-      e.stopPropagation();
+      // a vez é deste painel: o ambiente do Simolar (que também ouve o Esc) não fecha junto
+      e.stopImmediatePropagation();
       if (play) setPlay(null);
       else onClose();
     };
@@ -138,7 +139,7 @@ export function SimolarPanel({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="popover right sim-panel" role="dialog" aria-label="Simolar">
+    <div className={embedded ? "popover sim-panel sim-embedded" : "popover right sim-panel"} role="dialog" aria-label="Simolar">
       <div className="sim-head">
         <p className="popover-title">Simolar · estaticidade</p>
         <button className="icon ghost" onClick={onClose} title="Fechar (Esc)" aria-label="Fechar">×</button>

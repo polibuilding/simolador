@@ -1,7 +1,6 @@
 import { tr } from "./i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { catalog, REG_KIT, type Catalog } from "../core/catalog";
-import { SimolarPanel } from "./SimolarPanel";
 import { minKits, usage } from "../core/inventory";
 import { LIGHT_BALL, lightBallCount } from "../core/lightBalls";
 import { adjustableNeeds } from "../core/adjustable";
@@ -260,11 +259,9 @@ export function Toolbar() {
   const [fileOpen, setFileOpen] = useState(false);
   const closeFile = useCallback(() => setFileOpen(false), []);
   const [stockOpen, setStockOpen] = useState(false);
-  const [simOpen, setSimOpen] = useState(false);
   const [libOpen, setLibOpen] = useState(false);
   const closeLib = useCallback(() => setLibOpen(false), []);
   const closeStock = useCallback(() => setStockOpen(false), []);
-  const closeSim = useCallback(() => setSimOpen(false), []);
   const model = useModel();
   // modo sem limite: quantas caixas (e pacotes), no mínimo, a estrutura pede
   const need = useMemo(() => (inventory.unlimited ? minKits(catalog, usage(model)) : null), [inventory.unlimited, model]);
@@ -331,12 +328,9 @@ export function Toolbar() {
         <button className="primary" onClick={() => setSheetsOpen(true)} title="Plantas, vistas e capa (PDF, DXF, SVG)">
           <Icon d={Ico.sheet} /> Pranchas
         </button>
-        <div className="menu">
-          <button className="primary" onClick={() => setSimOpen((o) => !o)} aria-expanded={simOpen} title="Simolar: estaticidade, movimentos livres e o que falta travar (a deformação vem depois)">
-            <Icon d={Ico.sim} /> Simolar
-          </button>
-          {simOpen && <SimolarPanel onClose={closeSim} />}
-        </div>
+        <button className="primary" onClick={() => useApp.getState().setSimOpen(true)} title="Simolar: ambiente de ensaios (estaticidade, cargas, vento, mesa e vibração)">
+          <Icon d={Ico.sim} /> Simolar
+        </button>
       </div>
     </header>
   );

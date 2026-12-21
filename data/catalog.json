@@ -2,7 +2,7 @@
   "_meta": {
     "generatedBy": "scripts/gerar-dados.mjs",
     "source": "data/parametros.xlsx",
-    "generatedAt": "2026-12-20T22:12:53.088Z",
+    "generatedAt": "2026-12-21T02:59:50.883Z",
     "doNotEdit": "Arquivo gerado. Edite data/parametros.xlsx e rode npm run dados."
   },
   "schemaVersion": 2,
@@ -84,7 +84,19 @@
     "diagonal_rigidez_N_mm": 2,
     "diagonal_folga_mm": 0.5,
     "cabo_EA_N": 500,
-    "amortecimento_fracao": 0.03
+    "amortecimento_fracao": 0.03,
+    "mesa_massa_g": 2100,
+    "mesa_rigidez_N_m": 1209,
+    "mesa_amortecimento_fracao": 0.1,
+    "bola_massa_g": 100,
+    "bola_altura_mm": 250,
+    "bola_restituicao": 0.5,
+    "rampa_angulo_graus": 30,
+    "rampa_fator_giro": 0.8,
+    "vento_densidade_ar_kg_m3": 1.1,
+    "vento_cd_barra": 1.2,
+    "vento_cd_esfera": 0.5,
+    "vento_cd_placa": 1.2
   },
   "pieces": [
     {
@@ -732,6 +744,114 @@
       "source": "[nós]",
       "status": "estimado",
       "test": "T7"
+    },
+    {
+      "key": "mesa_massa_g",
+      "group": "Ensaios",
+      "unit": "g",
+      "text": "Massa do tampo da mesa de ensaio com as duas chapas de base (sem a torre)",
+      "source": "[nós]: chapas pesadas (2 × 346 g) + tampo de compensado estimado pelo vídeo",
+      "status": "estimado",
+      "test": "T15"
+    },
+    {
+      "key": "mesa_rigidez_N_m",
+      "group": "Ensaios",
+      "unit": "N/m",
+      "text": "Rigidez das molas da mesa no sentido da batida (a mesa só anda para o lado e volta)",
+      "source": "[nós]: (2π·3,5 Hz)² × 2,5 kg (tampo estimado + torre do vídeo, ≈ 0,4 kg)",
+      "status": "calculado",
+      "test": "T15"
+    },
+    {
+      "key": "mesa_amortecimento_fracao",
+      "group": "Ensaios",
+      "unit": "—",
+      "text": "Amortecimento da mesa (fração do crítico), com a torre do vídeo em cima",
+      "source": "vídeo da equipe, ABECE Mola 2026 (5 batidas: 9,6–11,6 %)",
+      "status": "medido",
+      "test": "T15"
+    },
+    {
+      "key": "bola_massa_g",
+      "group": "Ensaios",
+      "unit": "g",
+      "text": "Massa da bola (padrão ao abrir o ensaio da mesa; muda na tela)",
+      "source": "[nós]: com 25 cm, dá a amplitude do vídeo (≈ 5 mm)",
+      "status": "estimado",
+      "test": "T15"
+    },
+    {
+      "key": "bola_altura_mm",
+      "group": "Ensaios",
+      "unit": "mm",
+      "text": "Altura de soltura da bola acima da saída da rampa (padrão ao abrir; muda na tela)",
+      "source": "[nós]",
+      "status": "estimado",
+      "test": "T15"
+    },
+    {
+      "key": "bola_restituicao",
+      "group": "Ensaios",
+      "unit": "—",
+      "text": "Restituição da batida bola × tampo (0 = gruda, 1 = quica sem perder nada)",
+      "source": "[nós]: aço contra madeira",
+      "status": "estimado",
+      "test": "T15"
+    },
+    {
+      "key": "rampa_angulo_graus",
+      "group": "Ensaios",
+      "unit": "°",
+      "text": "Inclinação da rampa",
+      "source": "[nós]: pelo vídeo",
+      "status": "estimado",
+      "test": "T15"
+    },
+    {
+      "key": "rampa_fator_giro",
+      "group": "Ensaios",
+      "unit": "—",
+      "text": "Energia que vai para o giro da bola: 2/5·(r/r_e)². 0,4 rolando num plano; 0,8 numa cantoneira em V de 90°",
+      "source": "[nós]: bola maciça na cantoneira",
+      "status": "estimado",
+      "test": "T15"
+    },
+    {
+      "key": "vento_densidade_ar_kg_m3",
+      "group": "Ensaios",
+      "unit": "kg/m³",
+      "text": "Densidade do ar para o vento (ar a ≈ 22 °C a 760 m, São Paulo)",
+      "source": "atmosfera padrão",
+      "status": "calculado",
+      "test": ""
+    },
+    {
+      "key": "vento_cd_barra",
+      "group": "Ensaios",
+      "unit": "—",
+      "text": "Coeficiente de arrasto da mola (cilindro com espiras, vento de lado)",
+      "source": "[nós]: cilindro, Re ≈ 10³",
+      "status": "estimado",
+      "test": ""
+    },
+    {
+      "key": "vento_cd_esfera",
+      "group": "Ensaios",
+      "unit": "—",
+      "text": "Coeficiente de arrasto da esfera",
+      "source": "[nós]: esfera lisa, Re ≈ 10³–10⁴",
+      "status": "estimado",
+      "test": ""
+    },
+    {
+      "key": "vento_cd_placa",
+      "group": "Ensaios",
+      "unit": "—",
+      "text": "Coeficiente de arrasto da placa (placa plana de frente para o vento)",
+      "source": "[nós]: placa quadrada, ≈ 1,1–1,2",
+      "status": "estimado",
+      "test": ""
     }
   ]
 }

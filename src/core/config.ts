@@ -92,6 +92,19 @@ export const PHYSICS_FIELDS: Field[] = [
   { key: "diagonal_folga_mm", label: "Diagonal: folga montada", unit: "mm", min: 0, max: 30, step: 0.1 },
   { key: "cabo_EA_N", label: "Cabo do Kit 3: rigidez axial (EA)", unit: "N", min: 1, max: 1e7, step: 1 },
   { key: "amortecimento_fracao", label: "Amortecimento (fração do crítico)", unit: "", min: 0, max: 0.5, step: 0.005 },
+  // ensaios do Simolar (2.0.0-beta.27): mesa da competição, bola e vento
+  { key: "mesa_massa_g", label: "Mesa: massa do tampo com as chapas", unit: "g", min: 100, max: 100000, step: 10 },
+  { key: "mesa_rigidez_N_m", label: "Mesa: rigidez das molas", unit: "N/m", min: 1, max: 1e7, step: 1 },
+  { key: "mesa_amortecimento_fracao", label: "Mesa: amortecimento (fração do crítico)", unit: "", min: 0, max: 0.9, step: 0.005 },
+  { key: "bola_massa_g", label: "Bola: massa (padrão)", unit: "g", min: 1, max: 5000, step: 1 },
+  { key: "bola_altura_mm", label: "Bola: altura de soltura (padrão)", unit: "mm", min: 5, max: 3000, step: 5 },
+  { key: "bola_restituicao", label: "Bola: restituição da batida", unit: "", min: 0, max: 1, step: 0.05 },
+  { key: "rampa_angulo_graus", label: "Rampa: inclinação", unit: "°", min: 5, max: 85, step: 1 },
+  { key: "rampa_fator_giro", label: "Rampa: energia no giro da bola (2/5·(r/r_e)²)", unit: "", min: 0, max: 5, step: 0.05 },
+  { key: "vento_densidade_ar_kg_m3", label: "Vento: densidade do ar", unit: "kg/m³", min: 0.5, max: 2, step: 0.01 },
+  { key: "vento_cd_barra", label: "Vento: arrasto da mola (Cd)", unit: "", min: 0, max: 5, step: 0.05 },
+  { key: "vento_cd_esfera", label: "Vento: arrasto da esfera (Cd)", unit: "", min: 0, max: 5, step: 0.05 },
+  { key: "vento_cd_placa", label: "Vento: arrasto da placa (Cd)", unit: "", min: 0, max: 5, step: 0.05 },
 ];
 
 export const ALL_FIELDS = [...BASIC_FIELDS, ...MEASURE_FIELDS, ...ROPE_FIELDS, ...PHYSICS_FIELDS];

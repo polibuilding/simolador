@@ -113,6 +113,7 @@ export const useApp = create<State>((set, get) => ({
   pendingDrag: null,
   camera: { view: "iso", n: 0 },
   sheetsOpen: false,
+  simOpen: false,
   ...restore(),
   // catálogo de peças criadas deste navegador (depois do restore: a peça do arquivo aberto vale)
   savedPieces: loadSavedCatalog(),
@@ -321,6 +322,11 @@ export const useApp = create<State>((set, get) => ({
   setSheetsOpen: (sheetsOpen) =>
     (sheetsOpen && markTutorial("pranchas"),
     set(sheetsOpen ? { sheetsOpen, tool: { kind: "select" }, ghost: null, selection: null, multi: [], hoverId: null, hoverBoard: null } : { sheetsOpen, sheetBoards: null })),
+  // Simolar (2.0.0-beta.27): tela própria; a montagem fica parada por baixo (sem comando pela metade)
+  setSimOpen: (simOpen) =>
+    set(simOpen
+      ? { simOpen, tool: { kind: "select" }, ghost: null, selection: null, multi: [], hoverId: null, hoverBoard: null, selectedBoard: null, pendingDrag: null }
+      : { simOpen, ghost: null, simShow: null }),
   newProject: () =>
     set((s) => ({ history: push(s.history, emptyModel()), selection: null, ghost: null, name: "Estrutura 01", tool: { kind: "select" }, sheet: sheetPrefs(s.sheet), sheetPast: [], sheetFuture: [] })),
 

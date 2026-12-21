@@ -317,7 +317,7 @@ export function Placement() {
         t.blur();
       }
       const st = useApp.getState();
-      if (st.sheetsOpen || st.helpOpen || st.settingsOpen) return;
+      if (st.sheetsOpen || st.simOpen || st.helpOpen || st.settingsOpen) return;
       if (st.tool.kind !== "select") {
         if (!lastEv || !insideOf(lastEv, el.getBoundingClientRect())) return;
         ev.preventDefault();
