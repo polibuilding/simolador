@@ -36,6 +36,15 @@ export default async function () {
     await page.waitForTimeout(400);
     const name = await page.evaluate(() => window.__simolador.store.getState().name);
     assert(name === "Torre Leve", `renomear pela prancha (veio ${name})`);
+    // o Esc não sai das pranchas (equipe 21/12); o botão Montagem volta
+    await page.mouse.click(5, 300);
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+    assert(await page.evaluate(() => window.__simolador.store.getState().sheetsOpen), "o Esc não sai das pranchas");
+    await page.getByRole("button", { name: /Montagem/ }).first().click();
+    await page.waitForTimeout(300);
+    assert(!(await page.evaluate(() => window.__simolador.store.getState().sheetsOpen)), "o botão Montagem volta à montagem");
     assert(!errors.length, `erros na página: ${errors.join(" | ")}`);
   } finally {
     await browser.close();

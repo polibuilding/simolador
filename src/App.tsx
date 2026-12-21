@@ -54,7 +54,7 @@ function useShortcuts() {
       if (st.settingsOpen) return; // janela de configurações aberta: as teclas são dela
       if (st.simOpen) return; // ambiente do Simolar: as teclas são dele (SimolarView)
       if (st.sheetsOpen) {
-        if (e.key === "Escape") st.setSheetsOpen(false);
+        // o Esc não sai das pranchas (equipe 21/12): volta-se à montagem pelo botão Montagem
         // nas pranchas, Ctrl+Z / Ctrl+Y desfazem e refazem as mudanças das pranchas (não as da montagem)
         const k = e.key.toLowerCase();
         if ((e.ctrlKey || e.metaKey) && (k === "z" || k === "y")) {

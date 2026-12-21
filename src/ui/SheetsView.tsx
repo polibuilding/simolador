@@ -347,7 +347,7 @@ export function SheetsView() {
     const q = CSS.escape(selected);
     document.querySelectorAll(`.sheet-paper [data-group="desenho:${q}"], .sheet-paper [data-group="titulo:${q}"]`).forEach((el) => el.classList.add("selected"));
   }, [svgs, selected, picked]);
-  // Esc cancela a inserção e fecha o painel do desenho (antes de fechar as pranchas); Delete tira o desenho escolhido
+  // Esc cancela a inserção e fecha o painel do desenho (não fecha as pranchas, equipe 21/12); Delete tira o desenho escolhido
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
@@ -571,7 +571,7 @@ export function SheetsView() {
     <div className="sheets" role="dialog" aria-label="Pranchas">
       <header className="sheets-bar">
         <div className="sb-left">
-          <button className="ghost" onClick={() => setSheetsOpen(false)} title="Voltar à montagem (Esc)">
+          <button className="ghost" onClick={() => setSheetsOpen(false)} title="Voltar à montagem">
             <Icon d={Ico.back} /> Montagem
           </button>
           <span className="tb-sep" />
