@@ -69,3 +69,4 @@ v2.0.0-beta.25 6fa4565 Pontos roxos de cúpula
 v2.0.0-beta.26 4a2d9a3 Física estimada: números para a simulação
 v2.0.0-beta.27 ca2a971 Simolar: ambiente de ensaios
 v2.0.0-beta.28 1c6925e Simolar: ajustes no ambiente de ensaios
+v2.0.0-beta.29 f07b094 Simolar: deformação e rompimento
