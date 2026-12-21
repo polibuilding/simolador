@@ -15,7 +15,14 @@ const caixa = mola(
     ...P.map((_, i) => ({ id: `p${i}`, code: "B6", a: `g${i}`, b: `t${i}` })),
     ...P.map((_, i) => ({ id: `v${i}`, code: "B6", a: `t${i}`, b: `t${(i + 1) % 4}` })),
   ],
-  { plates: [{ id: "q", code: "P6x6", corners: ["t0", "t1", "t2", "t3"] }] },
+  {
+    plates: [{ id: "q", code: "P6x6", corners: ["t0", "t1", "t2", "t3"] }],
+    // RC90 na base, nos dois lados: os pilares engastam (a caixa fica de pé de lado)
+    connectors: P.flatMap((_, i) => [
+      { id: `rx${i}`, code: "RC90", node: `g${i}`, dirs: [[0, 1, 0], [1, 0, 0]], base: true },
+      { id: `rz${i}`, code: "RC90", node: `g${i}`, dirs: [[0, 1, 0], [0, 0, 1]], base: true },
+    ]),
+  },
 );
 
 export default async function () {
@@ -53,7 +60,20 @@ export default async function () {
     L = await loads();
     assert(L[0].dir === "+X" && L[0].g === 50, `direção e valor (${JSON.stringify(L[0])})`);
     assert(/50 g \(X 50/.test(await page.locator(".simv-results").innerText()), "a resultante mostra 50 g em X");
+    // o cálculo: deformada e o mais carregado
+    await page.locator(".simv-results").getByText("Maior deslocamento").waitFor({ timeout: 10000 });
+    assert(await sim(() => !!window.__simolador.sim.store.getState().geom), "a cena mostra a estrutura calculada");
     await page.screenshot({ path: `${OUT}/simolar-forca.png` });
+    // até romper: acha a carga que rompe, põe o valor e diz o que solta
+    await page.getByRole("button", { name: "Até romper" }).click();
+    await page.locator(".simv-hint").getByText(/^Rompe com/).waitFor({ timeout: 20000 });
+    const g = (await loads())[0].g;
+    assert(g > 50, `rompe com mais que 50 g (${g})`);
+    assert(await page.locator(".simv-broke").isVisible(), "os resultados mostram o rompimento");
+    await page.screenshot({ path: `${OUT}/simolar-ate-romper.png` });
+    const fb = page.locator(".simv-card .simv-box").first();
+    await fb.fill("50");
+    await fb.press("Enter");
 
     // força na barra: no meio da viga da frente (t0–t1, em z = 3)
     await tool(/Força na barra/);
@@ -115,10 +135,15 @@ export default async function () {
     const t = await sim(() => window.__simolador.sim.store.getState().t);
     assert(t > 0.44, `a estrutura só anda depois da batida (t = ${t})`);
     await page.screenshot({ path: `${OUT}/simolar-mesa.png` });
-    await page.locator(".sim-env").getByText(/Fim do ensaio/).waitFor({ timeout: 30000 });
-    assert(!(await sim(() => window.__simolador.sim.store.getState().playing)), "o ensaio para sozinho no fim");
+    // para sozinho: no fim (a mesa parou) ou no primeiro rompimento
+    await page.locator(".simv-hint").getByText(/Fim do ensaio|Rompeu aos/).waitFor({ timeout: 40000 });
+    assert(!(await sim(() => window.__simolador.sim.store.getState().playing)), "o ensaio para sozinho");
+    assert(/1ª frequência da estrutura/.test(await page.locator(".simv-results").innerText()), "os resultados mostram a 1ª frequência");
 
-    // vibração: liga, muda a frequência com a mesa andando, Esc pausa
+    // vibração: sem as cargas paradas (com elas a RC90 já está a 3/4 e solta logo), liga, muda a frequência com a mesa
+    // andando, Esc pausa
+    const kept = await loads();
+    await page.evaluate(() => window.__simolador.sim.store.setState((s) => ({ setup: { ...s.setup, loads: [] }, picked: null })));
     await tool(/Vibração/);
     await page.keyboard.press(" ");
     await page.waitForFunction(() => window.__simolador.sim.store.getState().t > 0.2, null, { timeout: 15000 });
@@ -141,8 +166,7 @@ export default async function () {
     await page.keyboard.press("Escape");
     await page.waitForTimeout(300);
     assert(!(await page.locator(".sim-env").isVisible()), "Esc voltou à montagem");
-    // as teclas da montagem voltam a valer (C abre o resumo) e as cargas ficaram guardadas para a volta
-    assert((await loads()).length === 2, "as cargas ficam para a próxima vez");
+    assert(kept.length === 2, "as duas cargas estavam lá antes da vibração");
     assert(!errors.length, `erros na página: ${errors.join(" | ")}`);
   } finally {
     await browser.close();

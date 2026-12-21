@@ -92,6 +92,12 @@ export const PHYSICS_FIELDS: Field[] = [
   { key: "diagonal_folga_mm", label: "Diagonal: folga montada", unit: "mm", min: 0, max: 30, step: 0.1 },
   { key: "cabo_EA_N", label: "Cabo do Kit 3: rigidez axial (EA)", unit: "N", min: 1, max: 1e7, step: 1 },
   { key: "amortecimento_fracao", label: "Amortecimento (fração do crítico)", unit: "", min: 0, max: 0.5, step: 0.005 },
+  // cálculo da estrutura (2.0.0-beta.29)
+  { key: "mola_EA_efetiva_N", label: "Mola: rigidez axial no cálculo", unit: "N", min: 10, max: 1e7, step: 100 },
+  { key: "atrito_contato", label: "Atrito entre as peças de aço", unit: "", min: 0, max: 1.5, step: 0.05 },
+  { key: "placa_contato_normal_N_mm", label: "Placa: rigidez do canto (direção do ímã)", unit: "N/mm", min: 0.1, max: 1e6, step: 1 },
+  { key: "placa_contato_lado_N_mm", label: "Placa: rigidez do canto (de lado)", unit: "N/mm", min: 0.1, max: 1e6, step: 1 },
+  { key: "bola_contato_ms", label: "Bola: duração da batida", unit: "ms", min: 0.2, max: 50, step: 0.1 },
   // ensaios do Simolar (2.0.0-beta.27): mesa da competição, bola e vento
   { key: "mesa_massa_g", label: "Mesa: massa do tampo com as chapas", unit: "g", min: 100, max: 100000, step: 10 },
   { key: "mesa_rigidez_N_m", label: "Mesa: rigidez das molas", unit: "N/m", min: 1, max: 1e7, step: 1 },

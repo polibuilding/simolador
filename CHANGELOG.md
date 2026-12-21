@@ -26,6 +26,37 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 A linha 2.x é desenvolvida na **BETA** (https://polibuilding.github.io/simolador/beta/), aberta pelo botão **BETA** no canto de baixo à direita. A versão oficial continua a 1.10.9 até a equipe decidir que a BETA vira a oficial.
 
+### 2.0.0-beta.29 — Simolar: deformação e rompimento · 21/12/2026
+O Simolar agora **calcula a estrutura**.
+
+- **Estrutura deformada:** nos ensaios (e sempre que há carga), a cena mostra a estrutura calculada, com as molas curvando de verdade.
+  - **Cores:** cada peça tem a cor do quanto ela está perto de romper (cinza, amarelo na metade, vermelho no rompimento).
+  - **Referência:** por baixo, a estrutura sem carga em linhas finas.
+  - **Escala:** automática ou 1×, 5×, 20× e 100×.
+- **Rompimento:** o que passa do limite fica vermelho, com um anel marcando o lugar e a frase do que acontece. As conferências são:
+  - o ímã da mola que solta ou escorrega na esfera;
+  - a mola que flamba;
+  - a diagonal que solta;
+  - a RC ou a CC que escorrega;
+  - a GC que levanta ou escorrega na chapa;
+  - o canto da placa que solta;
+  - a estrutura que vira mecanismo.
+- **Até romper:** no painel da carga, aumenta só aquela carga até a primeira peça soltar, põe esse valor nela e mostra onde rompe.
+- **Mesa e vibração:** a estrutura deforma com a base, calculada passo a passo, e o ensaio para no primeiro rompimento ("Rompeu aos 0,09 s: …").
+  - **Mesa:** a batida da bola dura alguns milésimos.
+  - **Vibração:** mudar a frequência com a mesa andando muda o cálculo na hora.
+  - **Resultados:** a 1ª frequência da estrutura, o aviso de ressonância e o gráfico da mesa e do topo no tempo.
+- **Vento:** vai em cada peça, na direção dele: espalhado ao longo de cada mola, como pressão em cada placa e em cada esfera. As setas ficam nas peças.
+- **Valores estimados pelos artigos** (TFG 2026, Oliveira 2008), revistos com o cálculo:
+  - a rigidez da RC90 foi calibrada no balanço medido do TFG (11 g → 8 mm) e passou de 90 para 175 N·mm/rad;
+  - a diagonal ficou sem folga;
+  - os ímãs e a GC tiveram as estimativas revistas;
+  - há parâmetros novos para o contato do canto da placa, o atrito e a duração da batida.
+
+  Tudo fica em Configurações › Física, para trocar quando a equipe medir.
+- **Cálculo fora da tela:** roda num processo à parte, para a tela não travar.
+- **Limites desta versão:** a geometria é linear; a flambagem é de cada mola, não do conjunto; o ensaio para no primeiro rompimento (o colapso passo a passo vem depois).
+
 ### 2.0.0-beta.28 — Simolar: ajustes no ambiente de ensaios · 21/12/2026
 - **Lista das cargas no canto de baixo, à esquerda**: discreta, cresce para cima a cada carga e fica em qualquer ensaio enquanto houver carga. Clicar numa abre o painel de edição dela; o × tira.
 - **Vento**: as setas da escolha de direção ficam do lado de onde o vento vem e apontam para o centro (o impacto na estrutura).

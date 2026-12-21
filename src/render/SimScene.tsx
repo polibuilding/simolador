@@ -16,7 +16,8 @@ import { TABLE_THICK_MM, tableRect, tableRun, type TableRun } from "../core/sim/
 import { structureMass } from "../core/inventory";
 import { sceneBackground } from "../ui/prefs";
 import { useApp, workingModel } from "../ui/store";
-import { useSim } from "../ui/simStore";
+import { analysisOn, useSim } from "../ui/simStore";
+import { DeformedView } from "./SimDeformed";
 import { Boards } from "./Boards";
 import { APPEARANCE, DARK, GhostView, ModelGroup, SimShowView } from "./SceneModel";
 import type { Look } from "./pieces/pieces";
@@ -181,7 +182,7 @@ function SelfWeight() {
   );
 }
 
-/** Vento: setas azuis nos nós (força de cada um) e três setas grandes do lado de onde ele vem. */
+/** Vento: setas azuis em cada peça (mola, placa, esfera), na direção dele, e três setas grandes do lado de onde ele vem. */
 function Wind() {
   const model = useSimModel();
   const wind = useSim((s) => s.setup.wind);
@@ -200,11 +201,25 @@ function Wind() {
       {[-1, 0, 1].map((k) => (
         <Arrow key={k} at={c.clone().addScaledVector(dir, -reach - 12).addScaledVector(side, k * span).setY(Math.max(20, c.y + k * size.y * 0.2))} dir={dir} len={big} color={WIND_COLOR} width={2.2} />
       ))}
-      {Object.entries(res.f).map(([id, f]) => {
+      {/* o vento em cada peça (equipe 21/12): no meio de cada mola, no centro de cada placa e em cada esfera */}
+      {res.parts.bars.map(({ member, f }) => {
+        const m = model.members[member];
+        const a = m && model.nodes[m.a];
+        const b = m && model.nodes[m.b];
         const g = nToGf(Math.hypot(...f));
-        if (g < 0.05 || !model.nodes[id] || model.nodes[id].kind === "support") return null;
-        const at = V(worldOf(catalog, model.nodes[id].pos)).addScaledVector(dir, -8);
-        return <Arrow key={id} at={at} dir={dir} len={arrowLen(g)} color={WIND_COLOR} width={1} />;
+        if (!a || !b || g < 0.05) return null;
+        const at = V(worldOf(catalog, a.pos)).lerp(V(worldOf(catalog, b.pos)), 0.5).addScaledVector(dir, -3);
+        return <Arrow key={member} at={at} dir={dir} len={arrowLen(g) * 0.8} color={WIND_COLOR} width={0.9} />;
+      })}
+      {res.parts.plates.map(({ plate, f, at }) => {
+        const g = nToGf(Math.hypot(...f));
+        if (g < 0.05) return null;
+        return <Arrow key={plate} at={V(at).addScaledVector(dir, -2)} dir={dir} len={arrowLen(g)} color={WIND_COLOR} width={1.3} />;
+      })}
+      {res.parts.spheres.map(({ node, f }) => {
+        const g = nToGf(Math.hypot(...f));
+        if (g < 0.05 || !model.nodes[node]) return null;
+        return <Arrow key={node} at={V(worldOf(catalog, model.nodes[node].pos)).addScaledVector(dir, -8)} dir={dir} len={arrowLen(g) * 0.6} color={WIND_COLOR} width={0.7} />;
       })}
     </>
   );
@@ -284,6 +299,40 @@ function SimModelView() {
 }
 
 /* ---------- escolher onde pôr a carga (só na isométrica) ---------- */
+
+/** Marca a peça sob o mouse (azul) e a da carga escolhida (laranja) quando a cena mostra o cálculo. */
+function TargetMarks() {
+  const model = useSimModel();
+  const hover = useSim((s) => s.hover);
+  const picked = useSim((s) => s.setup.loads.find((l) => l.id === s.picked));
+  const target = picked ? (picked.kind === "no" ? picked.node : picked.kind === "barra" ? picked.member : picked.plate) : null;
+  const where = (id: string | null): THREE.Vector3 | null => {
+    if (!id) return null;
+    if (model.nodes[id]) return toWorld(model.nodes[id].pos);
+    const m = model.members[id];
+    if (m && model.nodes[m.a] && model.nodes[m.b]) return toWorld(model.nodes[m.a].pos).lerp(toWorld(model.nodes[m.b].pos), 0.5);
+    const p = model.plates[id];
+    if (p) {
+      const c = new THREE.Vector3();
+      for (const k of p.corners) c.add(toWorld(model.nodes[k].pos));
+      return c.divideScalar(p.corners.length);
+    }
+    return null;
+  };
+  const marks: [THREE.Vector3 | null, string][] = [[where(hover), "#1c7ed6"], [where(target), "#e8590c"]];
+  return (
+    <>
+      {marks.map(([p, color], i) =>
+        p ? (
+          <mesh key={i} position={p} renderOrder={15} raycast={() => null}>
+            <sphereGeometry args={[11, 20, 12]} />
+            <meshBasicMaterial color={color} transparent opacity={0.35} depthTest={false} />
+          </mesh>
+        ) : null,
+      )}
+    </>
+  );
+}
 
 const invisible = <meshBasicMaterial visible={false} />;
 
@@ -448,6 +497,8 @@ export function SimCanvas({ view }: { view: "iso" | "plan" | Side }) {
   const model = useSimModel();
   const iso = view === "iso";
   const table = tool === "mesa" || tool === "vibracao";
+  const analysis = useSim(analysisOn);
+  const geom = useSim((s) => s.geom);
   return (
     <Canvas
       frameloop="demand"
@@ -465,12 +516,14 @@ export function SimCanvas({ view }: { view: "iso" | "plan" | Side }) {
       <MovingRoot>
         <Boards model={model} passive />
         {table && <TableOutline />}
-        <SimModelView />
+        {/* nos ensaios, a estrutura calculada (deformada, com as cores do esforço); na estaticidade, as peças */}
+        {analysis && geom ? <DeformedView geo={geom} /> : <SimModelView />}
         {iso && <GhostView />}
         <SimShowView />
         <SelfWeight />
         <LoadArrows labels={iso} />
         {iso && <PickLayer />}
+        {iso && analysis && <TargetMarks />}
       </MovingRoot>
       {tool === "mesa" && <RampAndBall />}
       {tool === "vento" && <Wind />}

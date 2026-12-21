@@ -1256,7 +1256,14 @@ dl { margin: 0 0 16px; }
 .simv-results dl > div { display: grid; grid-template-columns: 124px 1fr; gap: 8px; }
 .simv-results dt { color: var(--graphite); }
 .simv-results dd { margin: 0; font-variant-numeric: tabular-nums; }
-.simv-spark { width: 100%; height: 60px; display: block; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); }
+.simv-spark { width: 100%; height: 76px; display: block; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); }
+.simv-broke { margin: 0 0 8px; padding: 7px 9px; border-radius: 8px; font-size: 12px; line-height: 1.4; color: var(--c-b4373b); background: rgba(224, 49, 49, 0.08); border: 1px solid rgba(224, 49, 49, 0.35); }
+.simv-warn { margin: 0 0 8px; padding: 6px 9px; border-radius: 8px; font-size: 11.5px; line-height: 1.4; color: var(--c-c0761a); background: rgba(242, 181, 60, 0.12); border: 1px solid rgba(242, 181, 60, 0.4); }
+.simv-legend { display: flex; align-items: center; gap: 5px; margin: 4px 0 0; font-size: 11px; color: var(--muted); }
+.simv-legend .k { display: inline-block; width: 14px; height: 3px; border-radius: 2px; background: var(--ink); }
+.simv-legend .k.base { background: var(--muted); }
+.simv-legend .k.top { margin-left: 8px; }
+.simv-results dl > div dd { overflow-wrap: anywhere; }
 .simv-pending { margin: 10px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--graphite); }
 /* cargas aplicadas: discretas, no canto de baixo à esquerda, crescendo para cima (equipe 21/12) */
 .simv-loads { position: absolute; left: 12px; bottom: 14px; z-index: 2; width: 236px; max-height: 42%; overflow-y: auto; font-size: 11.5px; }

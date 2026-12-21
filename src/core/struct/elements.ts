@@ -37,7 +37,7 @@ export type Condition =
   /** RC na base: o topo do pilar fica no plano perpendicular ao lado dela (ou preso, se engasta) */
   | { kind: "rcBase"; conn: string; node: string; top: string; member: string; plane?: { p: Vec3; n: Vec3 } }
   /** CC/CC90: a esfera do meio fica na reta entre as pontas, na mesma proporção */
-  | { kind: "cc"; conn: string; node: string; ends: [string, string]; wa: number; wb: number; members: [string, string]; cross?: { ends: [string, string]; L: number } }
+  | { kind: "cc"; conn: string; node: string; ends: [string, string]; wa: number; wb: number; members: [string, string]; cross?: { ends: [string, string]; L: number; members: [string, string] } }
   /** placa: corpo rígido nos cantos */
   | { kind: "plate"; plate: string; corners: string[] };
 
@@ -117,12 +117,12 @@ export function connCondition(cat: Catalog, model: Model, cn: Connector): Condit
     const b = other(m2, cn.node);
     const La = len(sub(P(a), P(cn.node)));
     const Lb = len(sub(P(b), P(cn.node)));
-    let cross: { ends: [string, string]; L: number } | undefined;
+    let cross: { ends: [string, string]; L: number; members: [string, string] } | undefined;
     if (cn.code === "CC90") {
       // trava também o ângulo com o par da CC de baixo (mesmo lado)
       const base = Object.values(model.connectors).find((x) => x.node === cn.node && x.code === "CC" && x.side && cn.side && len(sub(x.side, cn.side)) < 1e-3);
       const bm = base ? memberAlong(model, cn.node, base.dirs[0], isBar) : undefined;
-      if (bm) cross = { ends: [a, other(bm, cn.node)], L: len(sub(P(a), P(other(bm, cn.node)))) };
+      if (bm) cross = { ends: [a, other(bm, cn.node)], L: len(sub(P(a), P(other(bm, cn.node)))), members: [m1.id, bm.id] };
     }
     return { kind: "cc", conn: cn.id, node: cn.node, ends: [a, b], wa: Lb / (La + Lb), wb: La / (La + Lb), members: [m1.id, m2.id], cross };
   }

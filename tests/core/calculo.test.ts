@@ -1,0 +1,228 @@
+// Cálculo da estrutura (2.0.0-beta.29, plano §10.8, regras M10–M12): conferido contra contas fechadas e contra o
+// balanço medido no TFG da UPC (caso V1 de casos-de-validacao.md).
+import { describe, expect, it } from "vitest";
+import { catalog } from "../../src/core/catalog";
+import { emptyModel, type Model } from "../../src/core/model";
+import { buildFem, femParams } from "../../src/core/fem/build";
+import { assembleLoads, dispPoints, report, SAMPLES, solveStatic, type LoadCase } from "../../src/core/fem/solve";
+import { DynSession } from "../../src/core/fem/dynamic";
+import { Skyline, rcm } from "../../src/core/fem/skyline";
+import { untilFailure } from "../../src/core/fem/until";
+import { gfToN, type Load } from "../../src/core/sim/setup";
+
+const M = catalog.settings.modulo_mm as number;
+const none: LoadCase = { selfWeight: false, loads: [] };
+const at = (lc: LoadCase, loads: Load[]): LoadCase => ({ ...lc, loads });
+
+describe("resolvedor em perfil", () => {
+  it("resolve um sistema simétrico positivo e bate com a multiplicação", () => {
+    const n = 6;
+    const first = Int32Array.from([0, 0, 1, 0, 2, 3]);
+    const K = new Skyline(first);
+    for (let j = 0; j < n; j++) {
+      K.add(j, j, 10 + j);
+      if (j > first[j]) K.add(first[j], j, -1.5);
+      if (j - 1 >= first[j]) K.add(j - 1, j, 0.7);
+    }
+    const x = Float64Array.from([1, -2, 3, 0.5, -1, 2]);
+    const b = K.mul(x);
+    const F = K.clone();
+    expect(F.factor()).toBe(true);
+    const y = F.solve(b);
+    for (let i = 0; i < n; i++) expect(y[i]).toBeCloseTo(x[i], 10);
+  });
+  it("Cuthill–McKee devolve todos os vértices uma vez", () => {
+    const adj = [[1], [0, 2], [1, 3], [2], [5], [4]];
+    expect([...rcm(adj)].sort()).toEqual([0, 1, 2, 3, 4, 5]);
+  });
+});
+
+/** pilar B6 em GC + RC90 na base (no plano X; com `both`, outra no plano Z), esfera em cima */
+function cantilever(both = false): Model {
+  const m = emptyModel();
+  m.nodes = { g: { id: "g", kind: "support", pos: [3, 0, 3] }, t: { id: "t", kind: "sphere", pos: [3, 6, 3] } };
+  m.members = { p: { id: "p", code: "B6", a: "g", b: "t" } };
+  m.connectors = { r: { id: "r", code: "RC90", node: "g", dirs: [[0, 1, 0], [1, 0, 0]], base: true } };
+  if (both) m.connectors.s = { id: "s", code: "RC90", node: "g", dirs: [[0, 1, 0], [0, 0, 1]], base: true };
+  return m;
+}
+
+/** a mesma conta à mão: mola da RC na base + trecho flexível engastado com braço rígido na ponta */
+function cantileverByHand(Pn: number, kRot?: number) {
+  const p = femParams(catalog);
+  const L = 6 * M;
+  const oa = p.ballR + Math.max(p.terminal, p.rcRigid);
+  const ob = p.ballR + p.terminal;
+  const Lf = L - oa - ob;
+  const EI = p.EI;
+  const spring = ((Pn * L) / (kRot ?? p.kRc)) * L;
+  const flexEnd = (Pn * Lf ** 3) / (3 * EI) + (Pn * ob * Lf ** 2) / (2 * EI);
+  const rotEnd = (Pn * Lf ** 2) / (2 * EI) + (Pn * ob * Lf) / EI;
+  return spring + flexEnd + rotEnd * ob;
+}
+
+describe("estática", () => {
+  it("balanço com RC90 na base: bate com a conta à mão (mola da RC + trechos rígidos)", () => {
+    const m = cantilever();
+    const fem = buildFem(catalog, m);
+    const P = gfToN(11);
+    const lc = at(none, [{ id: "1", kind: "no", node: "t", dir: "+X", g: 11 }]);
+    const loads = assembleLoads(fem, lc);
+    const s = solveStatic(fem, loads.F);
+    const u = s.u[fem.nd[3 * fem.index.get("t")!]];
+    expect(u).toBeCloseTo(cantileverByHand(P), 2);
+  });
+  it("V1 (TFG): B6 em GC + RC90 com 11 g na ponta abaixa 8,0 mm (±10 %)", () => {
+    const fem = buildFem(catalog, cantilever());
+    const loads = assembleLoads(fem, at(none, [{ id: "1", kind: "no", node: "t", dir: "+X", g: 11 }]));
+    const u = solveStatic(fem, loads.F).u[fem.nd[3 * fem.index.get("t")!]];
+    expect(u).toBeGreaterThan(7.2);
+    expect(u).toBeLessThan(8.8);
+  });
+  it("biapoiada com força no meio: P/(6EI)·((L/2)³ − a³), com os braços rígidos a", () => {
+    const m = emptyModel();
+    m.nodes = { a: { id: "a", kind: "support", pos: [0, 6, 0] }, b: { id: "b", kind: "support", pos: [12, 6, 0] } };
+    m.members = { v: { id: "v", code: "B12", a: "a", b: "b" } };
+    const fem = buildFem(catalog, m);
+    const loads = assembleLoads(fem, at(none, [{ id: "1", kind: "barra", member: "v", t: 0.5, dir: "-Z", g: 20 }]));
+    const s = solveStatic(fem, loads.F);
+    const d = dispPoints(fem, s.u, loads);
+    const mid = SAMPLES / 2;
+    const p = femParams(catalog);
+    const a = p.ballR + p.terminal;
+    const L = 12 * M;
+    const exact = (gfToN(20) / (6 * p.EI)) * ((L / 2) ** 3 - a ** 3);
+    expect(-d[mid * 3 + 1]).toBeCloseTo(exact, 3);
+  });
+  it("pórtico com uma diagonal: segura para um lado (folga + alongamento); para o outro vira mecanismo", () => {
+    const m = emptyModel();
+    m.nodes = {
+      g1: { id: "g1", kind: "support", pos: [0, 0, 0] }, g2: { id: "g2", kind: "support", pos: [6, 0, 0] },
+      a: { id: "a", kind: "sphere", pos: [0, 6, 0] }, b: { id: "b", kind: "sphere", pos: [6, 6, 0] },
+    };
+    m.members = {
+      p1: { id: "p1", code: "B6", a: "g1", b: "a" }, p2: { id: "p2", code: "B6", a: "g2", b: "b" },
+      v: { id: "v", code: "B6", a: "a", b: "b" }, d: { id: "d", code: "D6x6", a: "g1", b: "b" },
+    };
+    const fem = buildFem(catalog, m);
+    const p = femParams(catalog);
+    const P = 0.1;
+    const g = (P / 9.80665) * 1000;
+    const push = assembleLoads(fem, at(none, [{ id: "1", kind: "no", node: "a", dir: "+X", g }]));
+    const s = solveStatic(fem, push.F);
+    const ux = s.u[fem.nd[3 * fem.index.get("a")!]];
+    const expected = Math.SQRT2 * (p.gapDiag + (Math.SQRT2 * P) / p.kDiag);
+    expect(ux).toBeCloseTo(expected, 1);
+    const r = report(fem, s.u, push, s.taut);
+    expect(r.failures.find((f) => f.kind === "mecanismo")).toBeUndefined();
+    const back = assembleLoads(fem, at(none, [{ id: "1", kind: "no", node: "a", dir: "-X", g }]));
+    const s2 = solveStatic(fem, back.F);
+    expect(report(fem, s2.u, back, s2.taut).failures[0]?.kind).toBe("mecanismo");
+  });
+  it("placa: corpo rígido (os cantos andam juntos) e a carga nela vai para a estrutura", () => {
+    const m = emptyModel();
+    const C = [[3, 3], [9, 3], [9, 9], [3, 9]];
+    C.forEach(([x, z], i) => {
+      m.nodes[`g${i}`] = { id: `g${i}`, kind: "support", pos: [x, 0, z] };
+      m.nodes[`t${i}`] = { id: `t${i}`, kind: "sphere", pos: [x, 6, z] };
+      m.members[`p${i}`] = { id: `p${i}`, code: "B6", a: `g${i}`, b: `t${i}` };
+      m.connectors[`r${i}`] = { id: `r${i}`, code: "RC90", node: `g${i}`, dirs: [[0, 1, 0], [1, 0, 0]], base: true };
+      m.connectors[`s${i}`] = { id: `s${i}`, code: "RC90", node: `g${i}`, dirs: [[0, 1, 0], [0, 0, 1]], base: true };
+    });
+    m.plates = { q: { id: "q", code: "P6x6", corners: ["t0", "t1", "t2", "t3"] } };
+    const fem = buildFem(catalog, m);
+    const loads = assembleLoads(fem, at(none, [{ id: "1", kind: "no", node: "t0", dir: "+X", g: 5 }]));
+    const s = solveStatic(fem, loads.F);
+    // corpo rígido: os lados da placa não mudam de comprimento (ela pode transladar e girar)
+    const d = (i: number) => [0, 1, 2].map((k) => s.u[fem.nd[3 * fem.index.get(`t${i}`)! + k]]);
+    for (const [i, j] of [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2]]) {
+      const pi = m.nodes[`t${i}`].pos;
+      const pj = m.nodes[`t${j}`].pos;
+      const e = [0, 1, 2].map((k) => pj[k] - pi[k]);
+      const L = Math.hypot(...e);
+      const stretch = [0, 1, 2].reduce((acc, k) => acc + (d(j)[k] - d(i)[k]) * (e[k] / L), 0);
+      expect(Math.abs(stretch)).toBeLessThan(1e-3 * Math.hypot(...d(0)));
+    }
+    expect(d(0)[0]).toBeGreaterThan(0);
+    // as quatro GC dividem a força de lado
+    const r = report(fem, s.u, loads, s.taut);
+    expect(r.reaction[0]).toBeCloseTo(-gfToN(5), 4);
+  });
+  it("peso próprio: a soma das reações é o peso", () => {
+    const m = cantilever();
+    const fem = buildFem(catalog, m);
+    const loads = assembleLoads(fem, { selfWeight: true, loads: [] });
+    const s = solveStatic(fem, loads.F);
+    const r = report(fem, s.u, loads, s.taut);
+    const total = fem.massG.reduce((a, b) => a + b, 0);
+    expect(r.reaction[1]).toBeCloseTo(gfToN(total), 5);
+  });
+  it("rompimento: a RC90 escorrega primeiro no balanço; até romper acha a carga", () => {
+    const m = cantilever();
+    const fem = buildFem(catalog, m);
+    const p = femParams(catalog);
+    const res = untilFailure(fem, { selfWeight: false, loads: [{ id: "1", kind: "no", node: "t", dir: "+X", g: 5 }] }, "1");
+    expect(res.kind).toBe("rompe");
+    if (res.kind !== "rompe") return;
+    // M = P·L na mola da RC: rompe com P = M_solta / L
+    expect(gfToN(res.g)).toBeCloseTo(p.mRc / (6 * M), 2);
+    expect(res.check.kind).toBe("rc");
+  });
+  it("flambagem: B12 rótula–rótula, Euler com o trecho flexível", () => {
+    const m = emptyModel();
+    m.nodes = { a: { id: "a", kind: "support", pos: [0, 0, 0] }, b: { id: "b", kind: "sphere", pos: [0, 12, 0] } };
+    m.members = { c: { id: "c", code: "B12", a: "a", b: "b" } };
+    const fem = buildFem(catalog, m);
+    const p = femParams(catalog);
+    const Lf = 12 * M - 2 * (p.ballR + p.terminal);
+    expect(fem.bars[0].Pcr).toBeCloseTo((Math.PI ** 2 * p.EI) / Lf ** 2, 6);
+  });
+});
+
+describe("dinâmica", () => {
+  it("mesa sozinha: vibração livre com a frequência e o amortecimento da aba Física", () => {
+    const m = emptyModel();
+    m.nodes = { g: { id: "g", kind: "support", pos: [3, 0, 3] } };
+    const fem = buildFem(catalog, m, { tableAxis: [1, 0, 0] });
+    const p = femParams(catalog);
+    const Mt = (p.tableMass + fem.massG[0]) * 1e-6;
+    const f = Math.sqrt(p.tableK / 1000 / Mt) / (2 * Math.PI);
+    const ses = new DynSession(fem, none, { tableV0: 100, dt: 0.0005 });
+    expect(ses.f1).toBeCloseTo(f, 3);
+    // primeiro pico ≈ V0/ω (um pouco menos, pelo amortecimento)
+    let peak = 0;
+    for (let i = 0; i < 400; i++) (ses.step(), (peak = Math.max(peak, ses.base())));
+    const w = 2 * Math.PI * f;
+    expect(peak).toBeLessThan(100 / w);
+    expect(peak).toBeGreaterThan(0.8 * (100 / w));
+  });
+  it("balanço com esfera: 1ª frequência ≈ √(k/m)/2π da conta à mão (5–6 Hz no TFG)", () => {
+    const m = cantilever(true);
+    const fem = buildFem(catalog, m);
+    const ses = new DynSession(fem, none, {});
+    // rigidez lateral da conta à mão e a massa do topo; com as duas RC90, a de lado soma a rigidez "fora do plano"
+    const p = femParams(catalog);
+    const k = gfToN(1) / cantileverByHand(gfToN(1), p.kRc + p.kRcOut);
+    const mt = fem.massG[fem.index.get("t")!] * 1e-6;
+    expect(ses.f1).toBeCloseTo(Math.sqrt(k / mt) / (2 * Math.PI), 1);
+    expect(ses.f1).toBeGreaterThan(3);
+    expect(ses.f1).toBeLessThan(8);
+  });
+  it("base vibrando na ressonância cresce; longe dela, quase nada", () => {
+    const m = cantilever(true);
+    const fem = buildFem(catalog, m);
+    const run = (f: number) => {
+      const ses = new DynSession(fem, none, { shakeAxis: [1, 0, 0] });
+      let peak = 0;
+      const top = fem.nd[3 * fem.index.get("t")!];
+      const w = 2 * Math.PI * f;
+      for (let i = 0; i < 3000; i++) {
+        ses.step(-1 * w * w * Math.sin(w * ses.t));
+        peak = Math.max(peak, Math.abs(ses.u[top]));
+      }
+      return peak;
+    };
+    const f1 = new DynSession(fem, none, {}).f1;
+    expect(run(f1)).toBeGreaterThan(5 * run(f1 / 4));
+  });
+});

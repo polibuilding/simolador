@@ -981,7 +981,6 @@ Posição na mola	Position on the spring	Posición en el resorte
 Valor da carga (g)	Load value (g)	Valor de la carga (g)
 Posição na mola (%)	Position on the spring (%)	Posición en el resorte (%)
 Até romper	Until failure	Hasta romper
-Aumenta a carga sozinho até a primeira peça soltar: chega com o cálculo da estrutura (Simolar 3.1)	Raises the load by itself until the first piece comes off: arrives with the structural analysis (Simolar 3.1)	Aumenta la carga sola hasta que se suelte la primera pieza: llega con el cálculo de la estructura (Simolar 3.1)
 Tirar	Remove	Quitar
 Tirar esta carga (Delete)	Remove this load (Delete)	Quitar esta carga (Delete)
 Cargas ({1})	Loads ({1})	Cargas ({1})
@@ -1037,9 +1036,6 @@ Frequência agora	Frequency now	Frecuencia ahora
 Aceleração de pico	Peak acceleration	Aceleración pico
 Deslocamento da mesa (mm)	Table displacement (mm)	Desplazamiento de la mesa (mm)
 Gráfico do deslocamento da mesa no tempo	Chart of the table displacement over time	Gráfico del desplazamiento de la mesa en el tiempo
-Prévia: a estrutura anda junto com a mesa, como um bloco. A deformação e o ponto de rompimento chegam com o cálculo da estrutura (Simolar 3.4).	Preview: the structure moves with the table as one block. Deformation and the failure point arrive with the structural analysis (Simolar 3.4).	Vista previa: la estructura se mueve junto con la mesa, como un bloque. La deformación y el punto de rotura llegan con el cálculo de la estructura (Simolar 3.4).
-Travada nos vínculos não quer dizer que não deforma: a deformação chega com o cálculo da estrutura (Simolar 3.1).	Locked by its supports does not mean it does not deform: deformation arrives with the structural analysis (Simolar 3.1).	Trabada en los vínculos no quiere decir que no se deforma: la deformación llega con el cálculo de la estructura (Simolar 3.1).
-As forças já estão nos nós. A deformação, os esforços em cada peça e o que solta primeiro chegam com o cálculo da estrutura (Simolar 3.1).	The forces are already on the nodes. Deformation, the forces in each piece and what comes off first arrive with the structural analysis (Simolar 3.1).	Las fuerzas ya están en los nodos. La deformación, los esfuerzos en cada pieza y lo que se suelta primero llegan con el cálculo de la estructura (Simolar 3.1).
 Fim do ensaio: a mesa parou. ⟲ recomeça; mude a bola ou a altura e solte de novo.	End of the test: the table stopped. ⟲ restarts; change the ball or the height and release again.	Fin del ensayo: la mesa se detuvo. ⟲ reinicia; cambie la bola o la altura y suelte de nuevo.
 Quanto o movimento aparece maior na tela (1× = tamanho real)	How much larger the motion appears on screen (1× = real size)	Cuánto más grande aparece el movimiento en pantalla (1× = tamaño real)
 Escala do movimento	Motion scale	Escala del movimiento
@@ -1092,3 +1088,52 @@ Vento vindo do lado {1}	Wind coming from side {1}	Viento que viene del lado {1}
 Editar esta carga	Edit this load	Editar esta carga
 Tirar esta carga	Remove this load	Quitar esta carga
 Cargas	Loads	Cargas
+Procurando a carga que rompe…	Looking for the load that breaks it…	Buscando la carga que la rompe…
+Não rompe nem com 100 kg nesta carga: quem segura é outra coisa (ou a estrutura é muito rígida nessa direção).	It does not break even with 100 kg on this load: something else holds it (or the structure is very stiff in this direction).	No se rompe ni con 100 kg en esta carga: la sostiene otra cosa (o la estructura es muy rígida en esa dirección).
+Rompe com {1} g: {2}.	Breaks at {1} g: {2}.	Se rompe con {1} g: {2}.
+Já rompe sem esta carga: {1}.	It already breaks without this load: {1}.	Ya se rompe sin esta carga: {1}.
+Rompeu aos {1} s: {2}.	Broke at {1} s: {2}.	Se rompió a los {1} s: {2}.
+Rompeu aos {1} s:	Broke at {1} s:	Se rompió a los {1} s:
+Rompe:	Breaks:	Se rompe:
+Fim do ensaio: a mesa parou e nada soltou. Aumente a bola ou a altura e solte de novo (⟲).	End of the test: the table stopped and nothing came off. Increase the ball or the height and release again (⟲).	Fin del ensayo: la mesa se detuvo y nada se soltó. Aumente la bola o la altura y suelte de nuevo (⟲).
+Fim da varredura (até {1} Hz): nada soltou.	End of the sweep (up to {1} Hz): nothing came off.	Fin del barrido (hasta {1} Hz): nada se soltó.
+O cálculo falhou: {1}	The analysis failed: {1}	El cálculo falló: {1}
+Aumenta esta carga sozinho (o resto fica) até a primeira peça soltar, e mostra onde	Raises this load by itself (the rest stays) until the first piece comes off, and shows where	Aumenta esta carga sola (el resto queda) hasta que se suelte la primera pieza, y muestra dónde
+Quanto a deformação e o movimento aparecem maiores na tela (1× = tamanho real; automática: o maior deslocamento com ~6 % do tamanho da estrutura)	How much larger deformation and motion appear on screen (1× = real size; automatic: the largest displacement at ~6 % of the structure size)	Cuánto más grandes aparecen la deformación y el movimiento en pantalla (1× = tamaño real; automática: el mayor desplazamiento con ~6 % del tamaño de la estructura)
+Auto ×{1}	Auto ×{1}	Auto ×{1}
+{1} Hz · pico {2} g	{1} Hz · peak {2} g	{1} Hz · pico {2} g
+1ª frequência da estrutura	1st frequency of the structure	1ª frecuencia de la estructura
+{1} Hz (base parada)	{1} Hz (fixed base)	{1} Hz (base fija)
+Mesa com a estrutura	Table with the structure	Mesa con la estructura
+{1} Hz (indo e voltando)	{1} Hz (back and forth)	{1} Hz (ida y vuelta)
+Maior deslocamento	Largest displacement	Mayor desplazamiento
+Mais carregada	Most loaded	Más cargada
+{1} %: {2}	{1} %: {2}	{1} %: {2}
+Escala da deformada	Deformed shape scale	Escala de la deformada
+Perto da ressonância: a frequência do ensaio está a menos de 20 % da 1ª frequência da estrutura.	Close to resonance: the test frequency is within 20 % of the structure's 1st frequency.	Cerca de la resonancia: la frecuencia del ensayo está a menos del 20 % de la 1ª frecuencia de la estructura.
+Deslocamento no tempo (mm)	Displacement over time (mm)	Desplazamiento en el tiempo (mm)
+Gráfico do deslocamento da mesa e do topo no tempo	Chart of the table and top displacement over time	Gráfico del desplazamiento de la mesa y de la cima en el tiempo
+mesa	table	mesa
+topo, em relação à mesa	top, relative to the table	cima, respecto a la mesa
+Travada nos vínculos não quer dizer que não deforma: os ensaios mostram a deformação.	Locked by its supports does not mean it does not deform: the tests show the deformation.	Trabada en los vínculos no quiere decir que no se deforma: los ensayos muestran la deformación.
+Rigidez das ligações, ímãs e atrito são estimados pelos artigos (TFG 2026, Oliveira 2008): veja e troque em Configurações › Física quando a equipe medir.	Connection stiffness, magnets and friction are estimated from the papers (TFG 2026, Oliveira 2008): see and change them in Settings › Physics when the team measures them.	La rigidez de las uniones, los imanes y el rozamiento se estiman a partir de los trabajos (TFG 2026, Oliveira 2008): véalos y cámbielos en Configuración › Física cuando el equipo los mida.
+{1} · {2} N ({3} cm² expostos)	{1} · {2} N ({3} cm² exposed)	{1} · {2} N ({3} cm² expuestos)
+o ímã da {1} solta da esfera (tração {2} N, cortante {3} N; solta com {4} N / {5} N de lado)	the magnet of the {1} comes off the sphere (tension {2} N, shear {3} N; comes off at {4} N / {5} N sideways)	el imán del {1} se suelta de la esfera (tracción {2} N, cortante {3} N; se suelta con {4} N / {5} N de lado)
+a ponta da {1} escorrega na esfera (cortante {2} N; segura {3} N)	the end of the {1} slides on the sphere (shear {2} N; holds {3} N)	la punta del {1} resbala en la esfera (cortante {2} N; sostiene {3} N)
+a {1} flamba (compressão {2} N; flamba com {3} N ≈ {4} g)	the {1} buckles (compression {2} N; buckles at {3} N ≈ {4} g)	el {1} pandea (compresión {2} N; pandea con {3} N ≈ {4} g)
+a {1} solta da esfera (tração {2} N; solta com {3} N)	the {1} comes off the sphere (tension {2} N; comes off at {3} N)	el {1} se suelta de la esfera (tracción {2} N; se suelta con {3} N)
+a {1} escorrega (momento {2} N·mm; solta com {3} N·mm)	the {1} slips (moment {2} N·mm; slips at {3} N·mm)	la {1} resbala (momento {2} N·mm; se suelta con {3} N·mm)
+o ímã de um canto da placa solta (puxa {1} N; segura {2} N)	a plate corner magnet comes off (pulls {1} N; holds {2} N)	el imán de una esquina de la placa se suelta (tira {1} N; sostiene {2} N)
+um canto da placa escorrega na esfera (de lado {1} N; segura {2} N)	a plate corner slides on the sphere (sideways {1} N; holds {2} N)	una esquina de la placa resbala en la esfera (de lado {1} N; sostiene {2} N)
+a GC levanta da chapa (puxa {1} N; segura {2} N)	the GC lifts off the board (pulls {1} N; holds {2} N)	la GC se levanta de la chapa (tira {1} N; sostiene {2} N)
+a GC escorrega na chapa (força de lado {1} N)	the GC slides on the board (side force {1} N)	la GC resbala en la chapa (fuerza lateral {1} N)
+a estrutura não segura esta carga: vira mecanismo (falta travar; veja a Estaticidade)	the structure cannot hold this load: it becomes a mechanism (something is missing to lock it; see Statics)	la estructura no sostiene esta carga: se vuelve un mecanismo (falta trabar; vea la Estaticidad)
+mola {1}	spring {1}	resorte {1}
+diagonal {1}	diagonal {1}	diagonal {1}
+tirante {1}	tie {1}	tirante {1}
+cabo	cable	cable
+Mola: rigidez axial no cálculo	Spring: axial stiffness in the analysis	Resorte: rigidez axial en el cálculo
+Atrito entre as peças de aço	Friction between steel pieces	Rozamiento entre las piezas de acero
+Placa: rigidez do canto (direção do ímã)	Plate: corner stiffness (magnet direction)	Placa: rigidez de la esquina (dirección del imán)
+Placa: rigidez do canto (de lado)	Plate: corner stiffness (sideways)	Placa: rigidez de la esquina (de lado)
+Bola: duração da batida	Ball: impact duration	Bola: duración del golpe

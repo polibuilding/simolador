@@ -154,6 +154,12 @@ export function plateArea(cat: Catalog, model: Model, plate: string): { area: nu
 }
 
 export interface WindResult extends NodalForces {
+  /**
+   * O vento em cada peça, na direção dele (equipe 21/12: o vento vai nas molas e nas placas, não só nos nós): na mola,
+   * a força total, espalhada por igual ao longo dela (o cálculo a usa como carga distribuída, que curva a mola); na
+   * placa, a resultante da pressão, no centro dela; na esfera, no centro.
+   */
+  parts: { spheres: { node: string; f: Vec3 }[]; bars: { member: string; f: Vec3 }[]; plates: { plate: string; f: Vec3; at: Vec3 }[] };
   /** pressão dinâmica q = ½·ρ·v² (Pa) */
   q: number;
   /** área exposta, projetada na direção do vento (mm²), sem descontar o que fica atrás (a favor da segurança) */
@@ -183,14 +189,20 @@ export function windForces(cat: Catalog, model: Model, azimuthDeg: number, speed
   const cdPlate = (s.vento_cd_placa as number) ?? 1.2;
   const q = 0.5 * rho * speed * speed;
   const dir = windDir(azimuthDeg);
-  const out: WindResult = { f: {}, total: [0, 0, 0], q, area: 0, dir };
+  const out: WindResult = { f: {}, total: [0, 0, 0], q, area: 0, dir, parts: { spheres: [], bars: [], plates: [] } };
   const push = (id: string, cd: number, areaMm2: number) => {
     if (!(areaMm2 > 0)) return;
     out.area += areaMm2;
     addF(out, id, scale(dir, cd * q * areaMm2 * 1e-6));
   };
+  const force = (cd: number, areaMm2: number) => scale(dir, cd * q * areaMm2 * 1e-6);
   const ball = (s.esfera_diametro_mm as number) ?? 15;
-  for (const n of Object.values(model.nodes)) if (n.kind === "sphere") push(n.id, cdBall, (Math.PI * ball * ball) / 4);
+  for (const n of Object.values(model.nodes))
+    if (n.kind === "sphere") {
+      const A = (Math.PI * ball * ball) / 4;
+      push(n.id, cdBall, A);
+      out.parts.spheres.push({ node: n.id, f: force(cdBall, A) });
+    }
   for (const m of Object.values(model.members)) {
     const a = model.nodes[m.a];
     const b = model.nodes[m.b];
@@ -209,12 +221,14 @@ export function windForces(cat: Catalog, model: Model, azimuthDeg: number, speed
     const A = d * free * sinPhi;
     push(m.a, cdBar, A / 2);
     push(m.b, cdBar, A / 2);
+    if (A > 0) out.parts.bars.push({ member: m.id, f: force(cdBar, A) });
   }
   for (const p of Object.values(model.plates)) {
     const g = plateArea(cat, model, p.id);
     if (!g) continue;
     const cos = Math.abs(g.normal[0] * dir[0] + g.normal[1] * dir[1] + g.normal[2] * dir[2]);
     for (const c of p.corners) push(c, cdPlate, (g.area * cos) / p.corners.length);
+    if (g.area * cos > 0) out.parts.plates.push({ plate: p.id, f: force(cdPlate, g.area * cos), at: g.center });
   }
   return out;
 }

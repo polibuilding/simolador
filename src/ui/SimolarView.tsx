@@ -7,14 +7,16 @@
 // deformação, os esforços e o rompimento chegam com o cálculo da estrutura (3.1 estática e 3.4 dinâmica): a tela
 // já tem o lugar deles (quadros `SimFrame` com `disp` e `failures`).
 import { useEffect, useMemo, useRef, useState } from "react";
-import * as THREE from "three";
 import { catalog } from "../core/catalog";
 import { lumpedMasses, loadForces, plateArea, windForces } from "../core/sim/forces";
-import { AXIS_DIRS, G, gfToN, nToGf, SIDES, type AxisDir, type Load, type Side, type SimTool } from "../core/sim/setup";
-import { ballAt, ballRadiusMm, isSmallSide, tableAt, tableRect } from "../core/sim/table";
-import { maxAmp, peakAccelG, shakeFreq, shakeStart, shakeStep, type ShakeState } from "../core/sim/shake";
-import { live, redrawAll, SimCanvas, useSimModel, useTableRun } from "../render/SimScene";
-import { openSim, useSim } from "./simStore";
+import { AXIS_DIRS, gfToN, nToGf, SIDES, type AxisDir, type Load, type Side, type SimTool } from "../core/sim/setup";
+import { ballRadiusMm, isSmallSide, tableRect } from "../core/sim/table";
+import { maxAmp, peakAccelG, shakeFreq } from "../core/sim/shake";
+import { live, SimCanvas, useSimModel, useTableRun } from "../render/SimScene";
+import { femLive } from "../render/SimDeformed";
+import { femDynStop } from "./femClient";
+import { runUntil, useDynamicLoop, useStaticAnalysis } from "./simRun";
+import { analysisOn, openSim, useSim } from "./simStore";
 import { SimolarPanel } from "./SimolarPanel";
 import { useApp } from "./store";
 import { Icon } from "./Toolbar";
@@ -103,6 +105,7 @@ function Num({ value, min, max, step, unit, onChange, label, slider = true }: { 
 function LoadsPanel({ tool }: { tool: "forca" | "barra" | "sobrecarga" }) {
   const model = useSimModel();
   const l = useSim((s) => s.setup.loads.find((x) => x.id === s.picked));
+  const busy = useSim((s) => s.busy);
   const { updateLoad, removeLoad } = useSim.getState();
   const area = l?.kind === "placa" ? plateArea(catalog, model, l.plate)?.area ?? 0 : 0;
   return (
@@ -130,7 +133,7 @@ function LoadsPanel({ tool }: { tool: "forca" | "barra" | "sobrecarga" }) {
             </Field>
           )}
           <div className="simv-row">
-            <button disabled title="Aumenta a carga sozinho até a primeira peça soltar: chega com o cálculo da estrutura (Simolar 3.1)">Até romper</button>
+            <button disabled={busy} onClick={() => void runUntil(l.id)} title="Aumenta esta carga sozinho (o resto fica) até a primeira peça soltar, e mostra onde">Até romper</button>
             <button className="simv-danger" onClick={() => removeLoad(l.id)} title="Tirar esta carga (Delete)"><Icon d={Ico.trash} /> Tirar</button>
           </div>
         </div>
@@ -285,11 +288,18 @@ function ShakePanel() {
 
 /* ---------- resultados ---------- */
 
+const pct = (r: number) => `${Math.round(r * 100)} %`;
+
 function Results({ spark }: { spark: React.RefObject<HTMLCanvasElement> }) {
   const model = useSimModel();
   const setup = useSim((s) => s.setup);
   const tool = useSim((s) => s.tool);
   const t = useSim((s) => s.t);
+  const res = useSim((s) => s.res);
+  const dynInfo = useSim((s) => s.dynInfo);
+  const failure = useSim((s) => s.failure);
+  const exagNow = useSim((s) => s.exagNow);
+  const on = useSim(analysisOn);
   const run = useTableRun();
   const mass = useMemo(() => lumpedMasses(catalog, model), [model]);
   const loads = useMemo(() => loadForces(model, setup.loads), [model, setup.loads]);
@@ -297,33 +307,45 @@ function Results({ spark }: { spark: React.RefObject<HTMLCanvasElement> }) {
   const R = loads.total;
   const lines: [string, string][] = [];
   lines.push(["Peso próprio", setup.selfWeight ? `${gf(mass.total)} · ${n1(gfToN(mass.total), 2)} N` : "desligado"]);
-  if (setup.selfWeight && mass.total > 0) lines.push(["sobre a estrutura", `${gf(mass.carried)} (o resto vai direto às GC)`]);
   if (setup.loads.length) lines.push(["Cargas: resultante", `${gf(nToGf(Math.hypot(R[0], R[1], R[2])))} (X ${n1(nToGf(R[0]), 0)} · Y ${n1(nToGf(R[2]), 0)} · Z ${n1(nToGf(R[1]), 0)} g)`]);
   if (wind) {
     const F = Math.hypot(wind.total[0], wind.total[2]);
     lines.push(["Pressão do vento", `${n1(wind.q, 1)} Pa (½·ρ·v²)`]);
-    lines.push(["Área exposta", `${n1(wind.area / 100, 0)} cm²`]);
-    lines.push(["Força do vento", `${gf(nToGf(F))} · ${n1(F, 3)} N`]);
-    if (mass.total > 0) lines.push(["em relação ao peso", `${n1((100 * nToGf(F)) / mass.total, 0)} %`]);
+    lines.push(["Força do vento", `${gf(nToGf(F))} · ${n1(F, 3)} N (${n1(wind.area / 100, 0)} cm² expostos)`]);
   }
   if (tool === "mesa") {
     lines.push(["Bola na batida", `${n1(run.v, 2)} m/s`]);
-    lines.push(["Impulso", `${n1(run.J * 1000, 0)} mN·s`]);
-    lines.push(["Mesa logo depois", `${n1(run.V0 * 1000, 0)} mm/s`]);
-    lines.push(["Ida máxima", `${n1(run.amp, 1)} mm`]);
-    lines.push(["Aceleração máxima", `${n1(run.accMax / G, 2)} g`]);
-    lines.push(["Frequência da mesa", `${n1(run.f, 2)} Hz (com esta estrutura)`]);
+    if (dynInfo?.v0) lines.push(["Mesa logo depois", `${n1(dynInfo.v0, 0)} mm/s`]);
   }
   if (tool === "vibracao") {
     const f = shakeFreq(setup.shake, t);
     const A = Math.min(setup.shake.ampMm, maxAmp(f));
-    lines.push(["Frequência agora", `${n1(f, 2)} Hz`]);
-    lines.push(["Aceleração de pico", `${n1(peakAccelG(f, A), 2)} g`]);
+    lines.push(["Frequência agora", `${n1(f, 2)} Hz · pico ${n1(peakAccelG(f, A), 2)} g`]);
   }
+  if (dynInfo) {
+    lines.push(["1ª frequência da estrutura", `${n1(dynInfo.f1Fixed, 2)} Hz (base parada)`]);
+    if (tool === "mesa") lines.push(["Mesa com a estrutura", `${n1(run.f, 2)} Hz (indo e voltando)`]);
+  }
+  if (on && res) {
+    lines.push(["Maior deslocamento", `${n1(res.maxDisp, res.maxDisp < 1 ? 2 : 1)} mm`]);
+    if (res.worst) lines.push(["Mais carregada", `${pct(res.worst.ratio)}: ${res.worst.text}`]);
+    lines.push(["Escala da deformada", `×${exagNow}`]);
+  }
+  // ressonância: a frequência do ensaio perto da 1ª da estrutura
+  const near = (a: number, b: number) => a > 0 && b > 0 && Math.abs(a - b) / b < 0.2;
+  const resonance = dynInfo && ((tool === "vibracao" && near(shakeFreq(setup.shake, t), dynInfo.f1Fixed)) || (tool === "mesa" && near(run.f, dynInfo.f1Fixed)));
+  const broke = failure?.check ?? (on && res?.failures.length ? res.failures[0] : null);
   const dyn = tool === "mesa" || tool === "vibracao";
   return (
     <div className="simv-results" aria-label="Resultados">
       <p className="simv-title">Resultados</p>
+      {broke && (
+        <p className="simv-broke" role="alert">
+          {failure ? `Rompeu aos ${n1(failure.t, 2)} s: ` : "Rompe: "}
+          {broke.text}
+        </p>
+      )}
+      {resonance && <p className="simv-warn">Perto da ressonância: a frequência do ensaio está a menos de 20 % da 1ª frequência da estrutura.</p>}
       <dl>
         {lines.map(([k, v]) => (
           <div key={k}>
@@ -334,23 +356,22 @@ function Results({ spark }: { spark: React.RefObject<HTMLCanvasElement> }) {
       </dl>
       {dyn && (
         <>
-          <p className="simv-sub">Deslocamento da mesa (mm)</p>
-          <canvas ref={spark} className="simv-spark" width={540} height={120} aria-label="Gráfico do deslocamento da mesa no tempo" />
+          <p className="simv-sub">Deslocamento no tempo (mm)</p>
+          <canvas ref={spark} className="simv-spark" width={540} height={150} aria-label="Gráfico do deslocamento da mesa e do topo no tempo" />
+          <p className="simv-legend"><span className="k base" /> mesa <span className="k top" /> topo, em relação à mesa</p>
         </>
       )}
       <p className="simv-pending">
-        {dyn
-          ? "Prévia: a estrutura anda junto com a mesa, como um bloco. A deformação e o ponto de rompimento chegam com o cálculo da estrutura (Simolar 3.4)."
-          : tool === "estaticidade"
-            ? "Travada nos vínculos não quer dizer que não deforma: a deformação chega com o cálculo da estrutura (Simolar 3.1)."
-            : "As forças já estão nos nós. A deformação, os esforços em cada peça e o que solta primeiro chegam com o cálculo da estrutura (Simolar 3.1)."}
+        {tool === "estaticidade"
+          ? "Travada nos vínculos não quer dizer que não deforma: os ensaios mostram a deformação."
+          : "Rigidez das ligações, ímãs e atrito são estimados pelos artigos (TFG 2026, Oliveira 2008): veja e troque em Configurações › Física quando a equipe medir."}
       </p>
     </div>
   );
 }
 
-/** Gráfico do deslocamento da mesa no tempo (desenhado pelo laço, sem passar pelo React). */
-function drawSpark(c: HTMLCanvasElement | null, trace: [number, number][], span: number) {
+/** Gráfico no tempo: a mesa (cinza) e o topo em relação a ela (tinta). `trace` = [t, base, topo, t, base, topo…]. */
+function drawSpark(c: HTMLCanvasElement | null, trace: number[], span: number) {
   if (!c) return;
   const g = c.getContext("2d");
   if (!g) return;
@@ -359,6 +380,7 @@ function drawSpark(c: HTMLCanvasElement | null, trace: [number, number][], span:
   g.clearRect(0, 0, W, H);
   const style = getComputedStyle(c);
   const ink = style.getPropertyValue("--ink").trim() || "#1f2523";
+  const muted = style.getPropertyValue("--muted").trim() || "#8a9390";
   const rule = style.getPropertyValue("--rule").trim() || "#d0d5d3";
   g.strokeStyle = rule;
   g.lineWidth = 1;
@@ -366,24 +388,31 @@ function drawSpark(c: HTMLCanvasElement | null, trace: [number, number][], span:
   g.moveTo(0, H / 2);
   g.lineTo(W, H / 2);
   g.stroke();
-  if (trace.length < 2) return;
-  const t1 = trace[trace.length - 1][0];
-  const t0 = Math.max(trace[0][0], t1 - span);
-  const vis = trace.filter((p) => p[0] >= t0);
-  const A = Math.max(0.5, ...vis.map((p) => Math.abs(p[1])));
-  g.strokeStyle = ink;
-  g.lineWidth = 2;
-  g.beginPath();
-  vis.forEach(([t, u], i) => {
-    const x = ((t - t0) / Math.max(1e-6, Math.max(span, t1 - t0))) * W;
-    const y = H / 2 - (u / A) * (H / 2 - 8);
-    if (i) g.lineTo(x, y);
-    else g.moveTo(x, y);
-  });
-  g.stroke();
+  const n = Math.floor(trace.length / 3);
+  if (n < 2) return;
+  const t1 = trace[3 * (n - 1)];
+  const t0 = Math.max(trace[0], t1 - span);
+  let A = 0.2;
+  for (let i = 0; i < n; i++) if (trace[3 * i] >= t0) A = Math.max(A, Math.abs(trace[3 * i + 1]), Math.abs(trace[3 * i + 2]));
+  const X = (t: number) => ((t - t0) / Math.max(1e-6, Math.max(span, t1 - t0))) * W;
+  const Y = (u: number) => H / 2 - (u / A) * (H / 2 - 10);
+  for (const [k, color, w] of [[1, muted, 2], [2, ink, 2.5]] as const) {
+    g.strokeStyle = color;
+    g.lineWidth = w;
+    g.beginPath();
+    let first = true;
+    for (let i = 0; i < n; i++) {
+      const t = trace[3 * i];
+      if (t < t0) continue;
+      if (first) g.moveTo(X(t), Y(trace[3 * i + k]));
+      else g.lineTo(X(t), Y(trace[3 * i + k]));
+      first = false;
+    }
+    g.stroke();
+  }
   g.fillStyle = ink;
   g.font = "20px system-ui, sans-serif";
-  g.fillText(`±${n1(A, 1)}`, 6, 22);
+  g.fillText(`±${n1(A, A < 1 ? 2 : 1)}`, 6, 22);
 }
 
 /* ---------- a tela ---------- */
@@ -394,15 +423,12 @@ export function SimolarView() {
   const playing = useSim((s) => s.playing);
   const speed = useSim((s) => s.speed);
   const exag = useSim((s) => s.exag);
+  const exagNow = useSim((s) => s.exagNow);
   const t = useSim((s) => s.t);
-  const resetRev = useSim((s) => s.resetRev);
   const selfWeight = useSim((s) => s.setup.selfWeight);
   const model = useSimModel();
   const run = useTableRun();
-  const runRef = useRef(run);
-  runRef.current = run;
   const spark = useRef<HTMLCanvasElement>(null);
-  const clock = useRef<{ t: number; u: number; shake: ShakeState; trace: [number, number][] }>({ t: 0, u: 0, shake: shakeStart(), trace: [] });
   const empty = Object.keys(model.nodes).length === 0;
   const dyn = tool === "mesa" || tool === "vibracao";
 
@@ -411,7 +437,9 @@ export function SimolarView() {
     return () => {
       live.base.set(0, 0, 0);
       live.ball = null;
-      useSim.setState({ playing: false, hover: null });
+      femLive.frame = null;
+      void femDynStop().catch(() => undefined);
+      useSim.setState({ playing: false, hover: null, geom: null, res: null });
     };
   }, []);
   // a montagem mudou (ex.: pôs uma diagonal sugerida): tira as cargas de peças que sumiram
@@ -422,81 +450,9 @@ export function SimolarView() {
     });
   }, [model]);
 
-  /** Posiciona mesa e bola para o tempo e o deslocamento de agora. */
-  const place = (u: number) => {
-    const st = useSim.getState();
-    if (st.tool === "mesa") {
-      const r = runRef.current;
-      live.base.set(r.push[0] * u * st.exag, 0, r.push[2] * u * st.exag);
-      const b = ballAt(r, clock.current.t, u * st.exag);
-      live.ball = new THREE.Vector3(b[0], b[1], b[2]);
-    } else if (st.tool === "vibracao") {
-      const ax = st.setup.shake.axis === "X" ? [1, 0, 0] : [0, 0, 1];
-      live.base.set(ax[0] * u * st.exag, 0, ax[2] * u * st.exag);
-      live.ball = null;
-    } else {
-      live.base.set(0, 0, 0);
-      live.ball = null;
-    }
-    redrawAll();
-  };
-
-  // recomeçar: tempo zero, mesa parada, bola no topo
-  useEffect(() => {
-    clock.current = { t: 0, u: 0, shake: shakeStart(), trace: [] };
-    useSim.setState({ t: 0 });
-    place(0);
-    drawSpark(spark.current, [], 1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resetRev, tool, run]);
-  // escala do movimento trocada com o ensaio parado: redesenha na posição de agora
-  useEffect(() => place(clock.current.u), [exag]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // o laço do ensaio
-  useEffect(() => {
-    if (!playing || !dyn) return;
-    let raf = 0;
-    let last = performance.now();
-    let ui = 0;
-    const c = clock.current;
-    const tick = (now: number) => {
-      const st = useSim.getState();
-      const dt = Math.min(0.05, (now - last) / 1000) * st.speed;
-      last = now;
-      if (st.tool === "mesa") {
-        const r = runRef.current;
-        if (c.t >= r.tEnd) {
-          // terminou: começa de novo ao apertar ▶ outra vez
-          useSim.setState({ playing: false, t: c.t, hint: "Fim do ensaio: a mesa parou. ⟲ recomeça; mude a bola ou a altura e solte de novo." });
-          return;
-        }
-        c.t = Math.min(r.tEnd, c.t + dt);
-        c.u = tableAt(r, c.t);
-      } else {
-        // passos pequenos: 40 por período, para a fase seguir a frequência que muda
-        const f = Math.max(0.2, shakeFreq(st.setup.shake, c.t));
-        const n = Math.max(1, Math.ceil(dt * f * 40));
-        for (let i = 0; i < n; i++) {
-          const r = shakeStep(c.shake, st.setup.shake, dt / n);
-          c.shake = r.state;
-          c.u = r.u;
-        }
-        c.t = c.shake.t;
-      }
-      c.trace.push([c.t, c.u]);
-      if (c.trace.length > 4000) c.trace.splice(0, c.trace.length - 4000);
-      place(c.u);
-      if (now - ui > 90) {
-        ui = now;
-        useSim.setState({ t: c.t });
-        drawSpark(spark.current, c.trace, st.tool === "mesa" ? runRef.current.tEnd : 6);
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, dyn]);
+  // o cálculo: estática sempre que as cargas mudam; mesa e vibração no tempo
+  useStaticAnalysis();
+  useDynamicLoop(run, (trace, span) => drawSpark(spark.current, trace, span));
 
   // teclas do ambiente (as da montagem ficam desligadas enquanto ele está aberto)
   useEffect(() => {
@@ -552,12 +508,14 @@ export function SimolarView() {
           ))}
         </div>
         <div className="sb-right">
-          <div className="sb-field" title="Quanto o movimento aparece maior na tela (1× = tamanho real)">
+          <div className="sb-field" title="Quanto a deformação e o movimento aparecem maiores na tela (1× = tamanho real; automática: o maior deslocamento com ~6 % do tamanho da estrutura)">
             <span>Escala</span>
             <select value={exag} onChange={(e) => (useSim.setState({ exag: Number(e.target.value) }), e.target.blur())} aria-label="Escala do movimento">
+              <option value={0}>{`Auto ×${exagNow}`}</option>
               <option value={1}>1× real</option>
               <option value={5}>5×</option>
               <option value={20}>20×</option>
+              <option value={100}>100×</option>
             </select>
           </div>
           <button className="icon ghost" onClick={() => useSim.setState((s) => ({ fitRev: s.fitRev + 1 }))} title="Enquadrar a isométrica" aria-label="Enquadrar"><Icon d={Ico.fit} /></button>

@@ -1,6 +1,6 @@
 # Casos de validação da simulação (linha 3.x)
 
-Versão 1.1 · 20/12/2026 (1.1: V8, a mesa da competição). Lista dos casos que a simulação precisa reproduzir antes de ser publicada. Eles viram testes automáticos em `tests/core/sim/` e, quando der, modelos de exemplo em `examples/validacao/`. Física das peças: `fisica-das-pecas.md`. Plano: `plano-simolador.md` §10.
+Versão 1.2 · 21/12/2026 (1.2: V1 conferido no cálculo da 2.0.0-beta.29; 1.1: V8, a mesa da competição). Lista dos casos que a simulação precisa reproduzir antes de ser publicada. Eles viram testes automáticos em `tests/core/sim/` e, quando der, modelos de exemplo em `examples/validacao/`. Física das peças: `fisica-das-pecas.md`. Plano: `plano-simolador.md` §10.
 
 Há três famílias:
 
@@ -18,7 +18,7 @@ Etapa: em que versão da 3.x o caso passa a valer (3.0 estaticidade, 3.1 estáti
 
 | Caso | Montagem | Carga | Esperado | Fonte | Etapa |
 |---|---|---|---|---|---|
-| V1 | B6 em balanço: GC + RC90 presa na vertical, mola horizontal | 11 g (0,108 N) na ponta | flecha **8,0 mm** (±10 %) | TFG §5.1 | 3.1 |
+| V1 | B6 em balanço: GC + RC90 presa na vertical, mola horizontal | 11 g (0,108 N) na ponta | flecha **8,0 mm** (±10 %) | TFG §5.1 | ✅ 2.0.0-beta.29 (`calculo.test.ts`; a rigidez da RC90 foi calibrada nele, 175 N·mm/rad) |
 | V2 | mola apoiada em dois apoios, vão 110 mm (deve ser B12) | 84,2 g no meio / 132 g no meio | flecha **7–8 mm** / **13 mm** | TFG §4.3 | 3.1 |
 | V3 | B6 em balanço como V1, **só com uma esfera na ponta** | peso próprio | estimativa 6–11 mm; vale o T3 da equipe | ensaio T3 | 3.1 |
 | V4 | pórtico B6–B12–B6, GC sem RC90, topo em esferas | empurrão lateral | **mecanismo** (tomba) | TFG Fig. 11 | já na 1.7 |

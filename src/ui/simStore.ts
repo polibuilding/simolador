@@ -2,6 +2,9 @@
 // redesenha a cena da montagem (que continua montada por baixo) nem entra no desfazer da montagem.
 import { create } from "zustand";
 import { catalog } from "../core/catalog";
+import type { FemGeometry } from "../core/fem/engine";
+import type { Check } from "../core/fem/solve";
+import type { Vec3 } from "../core/model";
 import { cleanSetup, defaultSetup, type AxisDir, type Load, type NewLoad, type Side, type SimSetup, type SimTool } from "../core/sim/setup";
 import { smallSide, tableRect } from "../core/sim/table";
 import { workingModel, useApp } from "./store";
@@ -20,8 +23,21 @@ export interface SimState {
   t: number;
   /** velocidade: 1 = tempo real; 0,25 = câmera lenta */
   speed: number;
-  /** escala do movimento na tela (1 = real) */
+  /** escala do movimento na tela (0 = automática; 1 = real) */
   exag: number;
+  /** escala que está valendo (a automática muda com o resultado) */
+  exagNow: number;
+  /** geometria do cálculo (com ela, a cena mostra a estrutura deformada) */
+  geom: FemGeometry | null;
+  /** resumo do último resultado */
+  res: { worst: Check | null; failures: Check[]; maxDisp: number; maxNode: string | null; reaction: Vec3 } | null;
+  /** mesa e vibração: frequências e a batida */
+  dynInfo: { f1: number; f1Fixed: number; tImpact?: number; v0?: number } | null;
+  /** o ensaio no tempo parou porque rompeu */
+  failure: { check: Check; t: number } | null;
+  /** "até romper": a carga que rompe */
+  until: { loadId: string; g: number; text: string } | null;
+  busy: boolean;
   /** pedido de recomeçar o ensaio (o laço zera o tempo) */
   resetRev: number;
   /** dica do rodapé do ambiente */
@@ -53,7 +69,14 @@ export const useSim = create<SimState>((set, get) => ({
   playing: false,
   t: 0,
   speed: 1,
-  exag: 1,
+  exag: 0,
+  exagNow: 1,
+  geom: null,
+  res: null,
+  dynInfo: null,
+  failure: null,
+  until: null,
+  busy: false,
   resetRev: 0,
   hint: "",
   hover: null,
@@ -77,7 +100,7 @@ export const useSim = create<SimState>((set, get) => ({
     set((s) => ({ setup: { ...s.setup, loads: s.setup.loads.map((l) => (l.id === id ? ({ ...l, ...p } as Load) : l)) } })),
   removeLoad: (id) => set((s) => ({ setup: { ...s.setup, loads: s.setup.loads.filter((l) => l.id !== id) }, picked: s.picked === id ? null : s.picked })),
   play: (playing) => set({ playing }),
-  reset: () => set((s) => ({ playing: false, t: 0, resetRev: s.resetRev + 1 })),
+  reset: () => set((s) => ({ playing: false, t: 0, resetRev: s.resetRev + 1, failure: null })),
 }));
 
 /** Ao abrir o ambiente: lado da mesa = lado menor das chapas de agora, se ninguém escolheu outro ainda. */
@@ -87,3 +110,6 @@ export function openSim() {
   if (!s.setup.loads.length && s.tool === null) useSim.setState({ setup: { ...fresh(), selfWeight: s.setup.selfWeight } });
   useSim.setState({ setup: cleanSetup(m, useSim.getState().setup), playing: false, t: 0, resetRev: s.resetRev + 1 });
 }
+
+/** A cena mostra o cálculo (estrutura deformada e cores de esforço) nos ensaios, e com carga aplicada; na estaticidade, as peças. */
+export const analysisOn = (s: SimState) => s.tool !== "estaticidade" && (s.tool !== null || s.setup.loads.length > 0);

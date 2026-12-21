@@ -2,7 +2,7 @@
   "_meta": {
     "generatedBy": "scripts/gerar-dados.mjs",
     "source": "data/parametros.xlsx",
-    "generatedAt": "2026-12-21T02:59:50.883Z",
+    "generatedAt": "2026-12-21T19:01:29.097Z",
     "doNotEdit": "Arquivo gerado. Edite data/parametros.xlsx e rode npm run dados."
   },
   "schemaVersion": 2,
@@ -67,22 +67,22 @@
     "mola_pretensao_N": 3,
     "mola_terminal_mm": 3.8,
     "enrijecedor_fator_EI": 165,
-    "ima_mola_esfera_N": 1.5,
-    "ima_mola_esfera_lateral_N": 0.3,
-    "ima_diagonal_esfera_N": 1.5,
+    "ima_mola_esfera_N": 2,
+    "ima_mola_esfera_lateral_N": 0.4,
+    "ima_diagonal_esfera_N": 2,
     "ima_placa_canto_N": 0.8,
-    "ima_rc90_N": 1.5,
-    "ima_cable_c_N": 1.5,
-    "gc_chapa_arrancar_N": 5,
-    "gc_chapa_escorregar_N": 1,
+    "ima_rc90_N": 2,
+    "ima_cable_c_N": 2,
+    "gc_chapa_arrancar_N": 6,
+    "gc_chapa_escorregar_N": 2,
     "rc90_trecho_rigido_mm": 18.3,
-    "rc90_rigidez_Nmm_rad": 90,
-    "rc90_rigidez_fora_Nmm_rad": 9,
+    "rc90_rigidez_Nmm_rad": 175,
+    "rc90_rigidez_fora_Nmm_rad": 18,
     "rc90_momento_solta_Nmm": 20,
-    "cc_rigidez_Nmm_rad": 90,
+    "cc_rigidez_Nmm_rad": 175,
     "cc_momento_solta_Nmm": 20,
     "diagonal_rigidez_N_mm": 2,
-    "diagonal_folga_mm": 0.5,
+    "diagonal_folga_mm": 0,
     "cabo_EA_N": 500,
     "amortecimento_fracao": 0.03,
     "mesa_massa_g": 2100,
@@ -96,7 +96,12 @@
     "vento_densidade_ar_kg_m3": 1.1,
     "vento_cd_barra": 1.2,
     "vento_cd_esfera": 0.5,
-    "vento_cd_placa": 1.2
+    "vento_cd_placa": 1.2,
+    "mola_EA_efetiva_N": 20000,
+    "atrito_contato": 0.3,
+    "placa_contato_normal_N_mm": 200,
+    "placa_contato_lado_N_mm": 40,
+    "bola_contato_ms": 3
   },
   "pieces": [
     {
@@ -588,7 +593,7 @@
       "group": "Ímãs",
       "unit": "N",
       "text": "Mola × esfera, puxando no eixo da mola (≈ 150 g). Superímã Ø 4 × 2 mm N45 segura ≈ 4,1 N em aço plano; na esfera de Ø 15 mm o contato é quase um ponto e a força cai para 30–50 %",
-      "source": "supermagnete S-04-02-N; [nós]",
+      "source": "supermagnete S-04-02-N; [nós] (revisto em 21/12 com o cálculo: 50 % do catálogo do superímã Ø4×2 N45, 4,12 N, contato com a esfera)",
       "status": "estimado",
       "test": "T2"
     },
@@ -597,7 +602,7 @@
       "group": "Ímãs",
       "unit": "N",
       "text": "Mola × esfera, puxando de lado (escorregar): ≈ 20 % da força para soltar, como no catálogo do fabricante (85 g de deslizamento para 420 g de força)",
-      "source": "supermagnete S-04-02-N; [nós]",
+      "source": "supermagnete S-04-02-N; [nós] (revisto em 21/12: 20 % da tração, 2,0 N)",
       "status": "estimado",
       "test": "T2"
     },
@@ -606,7 +611,7 @@
       "group": "Ímãs",
       "unit": "N",
       "text": "Diagonal × esfera: o terminal pesa o mesmo da mola (≈ 0,6 g), então o ímã deve ser o mesmo",
-      "source": "pesagens 13/11/2026; [nós]",
+      "source": "pesagens 13/11/2026; [nós] (revisto em 21/12 com o cálculo: 50 % do catálogo do superímã Ø4×2 N45, 4,12 N, contato com a esfera)",
       "status": "estimado",
       "test": "T2"
     },
@@ -624,7 +629,7 @@
       "group": "Ímãs",
       "unit": "N",
       "text": "RC90 × esfera (ímã do topo)",
-      "source": "[nós]",
+      "source": "[nós] (revisto em 21/12 com o cálculo: 50 % do catálogo do superímã Ø4×2 N45, 4,12 N, contato com a esfera)",
       "status": "estimado",
       "test": "T2, T4"
     },
@@ -633,7 +638,7 @@
       "group": "Ímãs",
       "unit": "N",
       "text": "CABLE C × esfera (mola com ímã, como o terminal da mola)",
-      "source": "[nós]",
+      "source": "[nós] (revisto em 21/12 com o cálculo: 50 % do catálogo do superímã Ø4×2 N45, 4,12 N, contato com a esfera)",
       "status": "estimado",
       "test": "T9"
     },
@@ -642,7 +647,7 @@
       "group": "Ímãs",
       "unit": "N",
       "text": "GC × chapa, puxando para cima (≈ 500 g). Ímãs embaixo da GC sobre chapa de aço de ≈ 0,9 mm, que satura e segura menos que uma chapa grossa",
-      "source": "Oliveira 2008 (UFOP) §3.4; [nós]",
+      "source": "[nós]: ímãs embaixo da GC em contato plano com a chapa (≈ 3 × 4,1 N de catálogo), metade pela chapa fina de 0,9 mm (revisto em 21/12)",
       "status": "estimado",
       "test": "T2"
     },
@@ -651,7 +656,7 @@
       "group": "Ímãs",
       "unit": "N",
       "text": "GC × chapa, puxando de lado (≈ 20 % da força para levantar)",
-      "source": "[nós]",
+      "source": "[nós]: ≈ 1/3 da força de arrancar (atrito do ímã na chapa); a compressão soma μ·N (revisto em 21/12)",
       "status": "estimado",
       "test": "T2"
     },
@@ -669,7 +674,7 @@
       "group": "Ligações",
       "unit": "N·mm/rad",
       "text": "Rigidez à rotação da RC90 no plano dela (≈ 1,5 N·mm por grau). Com o trecho reto acima, é o que fecha o balanço do TFG (B6, 11 g, 8,0 mm)",
-      "source": "TFG UPC 2026 (Garcia Bautista) §5.1; [nós] §2b.4",
+      "source": "[nós]: calibrado no balanço do TFG (B6, GC + RC90, 11 g → 8,0 mm): 3,1 mm da parte flexível; o resto é a RC girando 0,055 rad com 9,6 N·mm (corrigido em 21/12: a conta antiga dava 90 por um erro de fator 2)",
       "status": "estimado",
       "test": "T4"
     },
@@ -678,7 +683,7 @@
       "group": "Ligações",
       "unit": "N·mm/rad",
       "text": "Rigidez à rotação da RC90 no plano perpendicular: \"um pouco mais rígida\" que livre (≈ 10 % da do plano dela)",
-      "source": "equipe 08/11/2026; [nós]",
+      "source": "[nós]: 10 % da rigidez no plano (a outra direção fica \"um pouco mais rígida\", equipe 08/11)",
       "status": "estimado",
       "test": "T4"
     },
@@ -696,7 +701,7 @@
       "group": "Ligações",
       "unit": "N·mm/rad",
       "text": "Rigidez à rotação da CC entre as duas molas alinhadas (mesma ordem da RC90)",
-      "source": "[nós]",
+      "source": "[nós]: a mesma da RC90 (mesmo material e ímãs; Oliveira 2008 mostra a viga contínua)",
       "status": "estimado",
       "test": "T14"
     },
@@ -723,7 +728,7 @@
       "group": "Diagonais",
       "unit": "mm",
       "text": "Folga da diagonal montada no vão nominal (estica essa folga antes de segurar)",
-      "source": "[nós]",
+      "source": "[nós]: a diagonal tem o comprimento do vão e as molinhas das pontas a deixam justa (corrigido em 21/12: com 0,5 mm a torre ficava solta até a diagonal esticar); medir no T6",
       "status": "estimado",
       "test": "T6"
     },
@@ -852,6 +857,51 @@
       "source": "[nós]: placa quadrada, ≈ 1,1–1,2",
       "status": "estimado",
       "test": ""
+    },
+    {
+      "key": "mola_EA_efetiva_N",
+      "group": "Mola",
+      "unit": "N",
+      "text": "Rigidez axial da mola no cálculo: espiras encostadas e pré-tensão de 3 N, então ela quase não muda de comprimento antes de o ímã soltar (1,5 N). Valor alto só para a conta",
+      "source": "[nós]: §2.4 (EA medido à tração livre = 414 N só vale acima da pré-tensão)",
+      "status": "estimado",
+      "test": "T1"
+    },
+    {
+      "key": "atrito_contato",
+      "group": "Ímãs",
+      "unit": "—",
+      "text": "Atrito entre as peças de aço em contato (ponta da mola na esfera, GC na chapa): a compressão ajuda a segurar de lado",
+      "source": "[nós]: aço com aço, seco, 0,3–0,6; adotado o menor",
+      "status": "estimado",
+      "test": "T2"
+    },
+    {
+      "key": "placa_contato_normal_N_mm",
+      "group": "Ímãs",
+      "unit": "N/mm",
+      "text": "Rigidez do contato do canto da placa com a esfera, na direção do ímã (o quanto o canto \"afunda\" por newton)",
+      "source": "[nós]: contato aço com aço por ímã, da ordem da rigidez axial da mola no cálculo",
+      "status": "estimado",
+      "test": "T10"
+    },
+    {
+      "key": "placa_contato_lado_N_mm",
+      "group": "Ímãs",
+      "unit": "N/mm",
+      "text": "Rigidez do mesmo contato de lado (o canto escorregando um pouco antes de soltar)",
+      "source": "[nós]: ~1/5 da normal (contato com atrito)",
+      "status": "estimado",
+      "test": "T10"
+    },
+    {
+      "key": "bola_contato_ms",
+      "group": "Ensaios",
+      "unit": "ms",
+      "text": "Duração da batida da bola no tampo (o impulso não é instantâneo)",
+      "source": "[nós]: choque aço com madeira, 1–5 ms (contato de Hertz)",
+      "status": "estimado",
+      "test": "T15"
     }
   ]
 }

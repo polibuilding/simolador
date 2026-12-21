@@ -1,6 +1,6 @@
 # Física das peças e ligações do Kit Mola
 
-Versão 1.5 · 21/12/2026 (1.5: parâmetros da mesa, da bola, da rampa e do vento na aba Física, §5.4; 1.4: a mesa do ensaio da competição medida no vídeo da equipe, §5.4, e o ensaio T15; 1.3: estimativas para tudo o que faltava medir, na aba Física da planilha e nas Configurações › Física, §8b; 1.2: massas pesadas pela equipe, formato da CC e da CC90 pelas fotos, passo do cabo medido; 1.1: dissertação de Oliveira, 2008). Base de dados física para a linha **3.x** (simulação). Reúne o que se sabe sobre massa, rigidez, resistência e comportamento dinâmico de cada peça e de cada ligação, com a fonte e o grau de confiança de cada número. Dimensões geométricas: `kit-mola-pecas.md`. Plano da simulação: `plano-simolador.md` §10. Regras de montagem: `regras-de-encaixe.md`.
+Versão 1.6 · 21/12/2026 (1.6: revisão das estimativas com o cálculo, §8c; 1.5: parâmetros da mesa, da bola, da rampa e do vento na aba Física, §5.4; 1.4: a mesa do ensaio da competição medida no vídeo da equipe, §5.4, e o ensaio T15; 1.3: estimativas para tudo o que faltava medir, na aba Física da planilha e nas Configurações › Física, §8b; 1.2: massas pesadas pela equipe, formato da CC e da CC90 pelas fotos, passo do cabo medido; 1.1: dissertação de Oliveira, 2008). Base de dados física para a linha **3.x** (simulação). Reúne o que se sabe sobre massa, rigidez, resistência e comportamento dinâmico de cada peça e de cada ligação, com a fonte e o grau de confiança de cada número. Dimensões geométricas: `kit-mola-pecas.md`. Plano da simulação: `plano-simolador.md` §10. Regras de montagem: `regras-de-encaixe.md`.
 
 **Status dos valores** (o mesmo da planilha `parametros.xlsx`):
 
@@ -507,6 +507,30 @@ A equipe vai ficar um tempo sem o kit. Para a simulação (3.1) não esperar, ca
 - **Massas do Kit 3** (§3.7): cabo pelo catálogo de correntes de bolinhas; acessórios pelo tamanho; enrijecedor pela seção do tubo.
 
 **O que muda quando a equipe medir:** nada no programa além do número. A ordem dos ensaios continua a da §7 (T1, T2, T3 e T12 primeiro).
+
+
+### 8c. Revisão com o cálculo (2.0.0-beta.29, 21/12/2026)
+
+Com o cálculo da estrutura pronto (plano §10.8), algumas estimativas foram conferidas e corrigidas.
+
+| Parâmetro | Antes | Agora | Por quê |
+|---|---|---|---|
+| `rc90_rigidez_Nmm_rad` | 90 | **175** | Calibrado no balanço do TFG: a parte flexível dá 3,1 mm e o resto, 4,9 mm, é a RC girando 0,055 rad com 9,6 N·mm. A conta antiga errou um fator 2. Com 175, o cálculo dá 7,9 mm (V1: 8,0 ± 10 %) |
+| `cc_rigidez_Nmm_rad` | 90 | **175** | A mesma da RC90 |
+| `rc90_rigidez_fora_Nmm_rad` | 9 | **18** | Continua 10 % da rigidez no plano |
+| `diagonal_folga_mm` | 0,5 | **0** | Com folga, a torre ficava solta até a diagonal esticar. A diagonal tem o comprimento do vão, e as molinhas das pontas a deixam justa. Medir no T6 |
+| `ima_mola_esfera_N`, `ima_diagonal_esfera_N`, `ima_rc90_N`, `ima_cable_c_N` | 1,5 | **2,0** | 50 % do catálogo do Ø4×2 N45 (4,12 N), o topo da faixa 30–50 %. Com 1,5 N, a torre do vídeo não teria aguentado as batidas |
+| `ima_mola_esfera_lateral_N` | 0,3 | **0,4** | 20 % da tração |
+| `gc_chapa_arrancar_N` / `gc_chapa_escorregar_N` | 5 / 1 | **6 / 2** | Os ímãs da GC encostam por inteiro na chapa (contato plano, ≈ 3 × 4,1 N de catálogo), com metade perdida pela chapa fina. Escorregar fica em ≈ 1/3 |
+
+Parâmetros **novos**, todos estimados:
+
+- `mola_EA_efetiva_N` 20 000 N: a mola quase não muda de comprimento antes de o ímã soltar;
+- `atrito_contato` 0,3: aço com aço;
+- `placa_contato_normal_N_mm` 200 e `placa_contato_lado_N_mm` 40: o canto da placa não é infinitamente rígido; senão, a placa puxaria para si a carga das paredes;
+- `bola_contato_ms` 3 ms: a batida aço × madeira.
+
+**O que decide os resultados:** os **ímãs** (T2) e a **rigidez da RC90** (T4 e T12). A deformada já está calibrada no único ensaio com número (V1). Os rompimentos dependem dos limites dos ímãs, que só a equipe pode medir.
 
 ## 9. Perguntas para a equipe
 

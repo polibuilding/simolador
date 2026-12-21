@@ -1,0 +1,245 @@
+// Liga o cálculo (worker) à tela do Simolar (2.0.0-beta.29, regras M10–M12): a estática sempre que as cargas mudam,
+// "até romper", e a mesa e a vibração passo a passo, parando no primeiro rompimento.
+import { useEffect, useRef } from "react";
+import * as THREE from "three";
+import type { DynInfo, FemFrame, FemGeometry } from "../core/fem/engine";
+import { caseOf } from "../core/fem/solve";
+import { catalog } from "../core/catalog";
+import { ballAt, type TableRun } from "../core/sim/table";
+import { shakeFreq } from "../core/sim/shake";
+import { live, redrawAll } from "../render/SimScene";
+import { femLive } from "../render/SimDeformed";
+import { femDynAdvance, femDynStart, femDynStop, femStatic, femUntil } from "./femClient";
+import { analysisOn, useSim } from "./simStore";
+import { useApp, workingModel } from "./store";
+
+const NICE = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
+
+/** Escala automática: o maior deslocamento aparece com ~6 % do tamanho da estrutura. */
+export function autoScale(size: number, maxDisp: number): number {
+  const target = (0.06 * size) / Math.max(maxDisp, 1e-3);
+  let s = 1;
+  for (const v of NICE) if (v <= target) s = v;
+  return s;
+}
+
+let uiAt = 0;
+let clockAt = 0;
+/** Mostra um quadro do cálculo. Na dinâmica, a escala automática só diminui (não "pula" para cima no meio). */
+export function applyFrame(frame: FemFrame, geometry: FemGeometry, dynamic: boolean) {
+  const st = useSim.getState();
+  const auto = autoScale(geometry.size, frame.maxDisp);
+  const exag = st.exag > 0 ? st.exag : dynamic && st.exagNow > 0 ? Math.min(st.exagNow, auto) : auto;
+  femLive.frame = frame;
+  femLive.exag = exag;
+  femLive.rev++;
+  live.base.set(frame.base[0] * exag, frame.base[1] * exag, frame.base[2] * exag);
+  const now = performance.now();
+  if (!dynamic || now - uiAt > 120 || frame.failures.length) {
+    uiAt = now;
+    useSim.setState({
+      geom: st.geom === geometry || (st.geom && sameGeometry(st.geom, geometry)) ? st.geom : geometry,
+      exagNow: exag,
+      res: { worst: frame.worst, failures: frame.failures, maxDisp: frame.maxDisp, maxNode: frame.maxNode, reaction: frame.reaction },
+    });
+  }
+  redrawAll();
+}
+
+const sameGeometry = (a: FemGeometry, b: FemGeometry) =>
+  a.nodes.length === b.nodes.length && a.rest.length === b.rest.length && a.nodes.every((n, i) => n === b.nodes[i]) && a.rest.every((v, i) => v === b.rest[i]);
+
+/** Estática: roda de novo quando a montagem, as cargas, o peso próprio ou o vento mudam (com uma folga de 120 ms). */
+export function useStaticAnalysis() {
+  const model = useApp((s) => workingModel(s));
+  const on = useSim(analysisOn);
+  const tool = useSim((s) => s.tool);
+  const loads = useSim((s) => s.setup.loads);
+  const selfWeight = useSim((s) => s.setup.selfWeight);
+  const wind = useSim((s) => (s.tool === "vento" ? s.setup.wind : null));
+  const playing = useSim((s) => s.playing);
+  const t = useSim((s) => s.t);
+  const exag = useSim((s) => s.exag);
+  const resetRev = useSim((s) => s.resetRev);
+  const seq = useRef(0);
+  const running = (tool === "mesa" || tool === "vibracao") && (playing || t > 0);
+  useEffect(() => {
+    if (!on) {
+      femLive.frame = null;
+      useSim.setState({ geom: null, res: null });
+      redrawAll();
+      return;
+    }
+    if (running) return;
+    const id = ++seq.current;
+    const timer = setTimeout(async () => {
+      useSim.setState({ busy: true });
+      try {
+        const st = useSim.getState();
+        const r = await femStatic({ catalog, model, lc: caseOf({ ...st.setup, wind: wind ?? st.setup.wind }, !!wind) });
+        if (id !== seq.current) return;
+        applyFrame(r.frame, r.geometry, false);
+      } catch (err) {
+        useSim.setState({ hint: `O cálculo falhou: ${(err as Error).message}` });
+      } finally {
+        if (id === seq.current) useSim.setState({ busy: false });
+      }
+    }, 120);
+    return () => clearTimeout(timer);
+  }, [on, model, loads, selfWeight, wind, running, exag, resetRev]);
+}
+
+/** "Até romper" de uma carga: acha a carga que rompe, põe esse valor nela e mostra onde rompe. */
+export async function runUntil(loadId: string) {
+  const st = useSim.getState();
+  const model = workingModel(useApp.getState());
+  useSim.setState({ busy: true, hint: "Procurando a carga que rompe…" });
+  try {
+    const r = await femUntil({ catalog, model, lc: caseOf(st.setup, st.tool === "vento"), loadId });
+    if (r.kind === "nao") {
+      useSim.setState({ hint: "Não rompe nem com 100 kg nesta carga: quem segura é outra coisa (ou a estrutura é muito rígida nessa direção).", until: null });
+      return;
+    }
+    const g = r.kind === "rompe" ? Math.round(r.g * 10) / 10 : 0;
+    if (r.kind === "rompe") st.updateLoad(loadId, { g });
+    applyFrame(r.frame, r.geometry, false);
+    const text = r.kind === "rompe" ? `Rompe com ${g.toLocaleString("pt-BR")} g: ${r.check.text}.` : `Já rompe sem esta carga: ${r.check.text}.`;
+    useSim.setState({ until: { loadId, g, text }, hint: text });
+  } finally {
+    useSim.setState({ busy: false });
+  }
+}
+
+interface Session {
+  info: DynInfo | null;
+  starting: boolean;
+  simT: number;
+  computedT: number;
+  inflight: boolean;
+  trace: number[];
+  ended: boolean;
+}
+
+/**
+ * Mesa e vibração: o relógio da tela anda (com a velocidade escolhida); antes da batida, só a bola desce; depois, o
+ * worker avança o cálculo até o tempo da tela (um pedido por vez; se ele atrasa, o relógio espera). Para no primeiro
+ * rompimento (marca e rodapé) ou, na mesa, quando ela para.
+ */
+export function useDynamicLoop(run: TableRun, onTrace: (trace: number[], span: number) => void) {
+  const tool = useSim((s) => s.tool);
+  const playing = useSim((s) => s.playing);
+  const resetRev = useSim((s) => s.resetRev);
+  const setup = useSim((s) => s.setup);
+  const model = useApp((s) => workingModel(s));
+  const ses = useRef<Session | null>(null);
+  const runRef = useRef(run);
+  runRef.current = run;
+  const dyn = tool === "mesa" || tool === "vibracao";
+
+  // recomeça quando muda o ensaio, a montagem, as escolhas (menos a frequência/amplitude da vibração, que mudam ao vivo)
+  const shakeKey = `${setup.shake.axis}`;
+  useEffect(() => {
+    ses.current = null;
+    void femDynStop().catch(() => undefined);
+    useSim.setState({ t: 0, failure: null, dynInfo: null });
+    live.ball = null;
+    if (tool === "mesa") live.ball = new THREE.Vector3(...run.top);
+    redrawAll();
+    onTrace([], 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tool, resetRev, model, setup.table, setup.loads, setup.selfWeight, shakeKey]);
+
+  useEffect(() => {
+    if (!playing || !dyn) return;
+    let raf = 0;
+    let last = performance.now();
+    let alive = true;
+    const s: Session = ses.current ?? (ses.current = { info: null, starting: false, simT: 0, computedT: 0, inflight: false, trace: [], ended: false });
+    if (s.ended) {
+      // apertou ▶ depois do fim: recomeça
+      useSim.getState().reset();
+      useSim.setState({ playing: true });
+      return;
+    }
+    const start = async () => {
+      s.starting = true;
+      const st = useSim.getState();
+      try {
+        const info = await femDynStart({
+          catalog, model, lc: caseOf(st.setup, false),
+          mode: st.tool === "mesa" ? "mesa" : "vibracao",
+          table: st.setup.table,
+          axis: st.setup.shake.axis,
+        });
+        if (!alive || ses.current !== s) return;
+        s.info = info;
+        useSim.setState({ dynInfo: { f1: info.f1, f1Fixed: info.f1Fixed, tImpact: info.tImpact, v0: info.v0 }, exagNow: useSim.getState().exag || autoScale(info.geometry.size, Math.max(info.frame.maxDisp, 0.5)) });
+        applyFrame(info.frame, info.geometry, true);
+      } catch (err) {
+        useSim.setState({ playing: false, hint: `O cálculo falhou: ${(err as Error).message}` });
+      } finally {
+        s.starting = false;
+      }
+    };
+    if (!s.info && !s.starting) void start();
+    const stop = (hint: string) => {
+      s.ended = true;
+      useSim.setState({ playing: false, hint });
+    };
+    const tick = (now: number) => {
+      if (!alive) return;
+      const st = useSim.getState();
+      const dt = Math.min(0.05, (now - last) / 1000) * st.speed;
+      last = now;
+      const info = s.info;
+      if (info) {
+        const r = runRef.current;
+        const t0 = st.tool === "mesa" ? (info.tImpact ?? r.tImpact) : 0;
+        // o relógio não passa muito do que já foi calculado
+        if (s.simT < t0 || s.simT - t0 - s.computedT < 0.06) s.simT += dt;
+        if (st.tool === "mesa") {
+          const b = femLive.frame ? femLive.frame.base : [0, 0, 0];
+          const along = (b[0] * r.push[0] + b[2] * r.push[2]) * femLive.exag;
+          const p = ballAt(r, s.simT, along);
+          live.ball = new THREE.Vector3(p[0], p[1], p[2]);
+          if (s.simT < t0) redrawAll();
+        }
+        const target = s.simT - t0;
+        if (target > 0 && !s.inflight) {
+          s.inflight = true;
+          femDynAdvance({ t: target, shake: st.tool === "vibracao" ? st.setup.shake : undefined })
+            .then((rep) => {
+              s.inflight = false;
+              // mesmo pausado, guarda o que o worker já andou (a próxima volta continua dali)
+              if (ses.current !== s || !s.info) return;
+              s.computedT = rep.frame.t;
+              s.trace.push(...rep.trace);
+              if (s.trace.length > 3 * 3000) s.trace.splice(0, s.trace.length - 3 * 3000);
+              applyFrame(rep.frame, s.info.geometry, true);
+              onTrace(s.trace, st.tool === "mesa" ? Math.max(2, r.tEnd - r.tImpact + 1) : 6);
+              if (rep.failed) {
+                useSim.setState({ failure: { check: rep.failed, t: rep.frame.t } });
+                stop(`Rompeu aos ${rep.frame.t.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} s: ${rep.failed.text}.`);
+              } else if (st.tool === "mesa" && rep.frame.t >= r.tEnd - r.tImpact + 1) {
+                stop("Fim do ensaio: a mesa parou e nada soltou. Aumente a bola ou a altura e solte de novo (⟲).");
+              } else if (st.tool === "vibracao" && st.setup.shake.mode === "varredura" && rep.frame.t >= st.setup.shake.sweepS + 2) {
+                stop(`Fim da varredura (até ${shakeFreq(st.setup.shake, rep.frame.t).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} Hz): nada soltou.`);
+              }
+            })
+            .catch((err) => {
+              s.inflight = false;
+              stop(`O cálculo falhou: ${(err as Error).message}`);
+            });
+        }
+        if (now - clockAt > 100) (clockAt = now), useSim.setState({ t: s.simT });
+      }
+      if (alive && useSim.getState().playing) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      alive = false;
+      cancelAnimationFrame(raf);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing, dyn]);
+}

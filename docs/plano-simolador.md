@@ -287,7 +287,7 @@ Objetivo: o siMOLAdor pode ser **baixado no site da equipe** e usado sem interne
 
 O número aparece no rodapé, depois das logos; o histórico fica em `CHANGELOG.md` e cada versão tem uma etiqueta no Git (`v1.0.0`, `v1.8.2`…).
 
-- **1.x — geométrica** (atual: oficial 1.10.9; BETA 2.0.0-beta.28; em andamento: §15, Fase R — R1 a R4 e R6 (em parte) feitos; R5 em estimativas, falta medir): montar com as peças e regras reais do kit e gerar as pranchas.
+- **1.x — geométrica** (atual: oficial 1.10.9; BETA 2.0.0-beta.29; em andamento: §15, Fase R — R1 a R4 e R6 (em parte) feitos; R5 em estimativas, falta medir): montar com as peças e regras reais do kit e gerar as pranchas.
 - **2.x — arquitetônica**: flexibilidade, ajustabilidade e criação de peças próprias para representar e simular estruturas que fogem das limitações das peças atuais do kit. O instrumento é o **Kit X** (barra, placa e RC de qualquer ângulo, catálogo próprio e arquivo `.kit`, §11).
 - **3.x — de engenharia**: deformação, estaticidade e estabilidade.
 
@@ -426,10 +426,10 @@ Consequência didática, que o modelo reproduz de graça: numa estrutura só de 
 | Versão | Entrega | Critério de pronto (validação) |
 |---|---|---|
 | **3.0 Estaticidade** (✅ na BETA 2.0.0-beta.22, M1–M3, sem os esforços) | Do mesmo conjunto de vínculos do `mechanism.ts`: graus de liberdade (mecanismos) e **estados de autotensão** (vínculos − posto) → "hipostática (n) · isostática · hiperestática (grau r)" no bloco Estabilidade do resumo. Esforços normais por equilíbrio nas treliças isostáticas (peso próprio e cargas) | tripé (3 GC + 3 molas até uma esfera) = isostático; + 4ª GC com mola até a mesma esfera = hiperestático 1; pórtico plano de esferas = hipostático 3 (no espaço), com uma diagonal = 2; treliça do manual com esforços iguais aos da conta à mão |
-| **3.1 Estática linear** | Matriz de rigidez do pórtico espacial (§10.2); peso próprio; cargas em gramas; deformada em escala real (e ampliada, opcional); N e M com cores e diagramas; reações nas GC; lista de esforços | **V1** balanço B6 em GC + RC90 com 11 g → 8,0 mm (±10 %; TFG); **V2** flexão em 3 pontos, vão 110 mm, 84 g → 7–8 mm (TFG); **V3** balanço com uma esfera na ponta = T3 da equipe; **forma** de todos os ensaios O-P5 a O-P29 (sem os arcos), O-E1 a O-E14 e S1 de Oliveira (`casos-de-validacao.md`) |
+| **3.1 Estática linear** (✅ na BETA 2.0.0-beta.29, M10–M12; V1 conferido) | Matriz de rigidez do pórtico espacial (§10.2); peso próprio; cargas em gramas; deformada em escala real (e ampliada, opcional); N e M com cores e diagramas; reações nas GC; lista de esforços | **V1** balanço B6 em GC + RC90 com 11 g → 8,0 mm (±10 %; TFG); **V2** flexão em 3 pontos, vão 110 mm, 84 g → 7–8 mm (TFG); **V3** balanço com uma esfera na ponta = T3 da equipe; **forma** de todos os ensaios O-P5 a O-P29 (sem os arcos), O-E1 a O-E14 e S1 de Oliveira (`casos-de-validacao.md`) |
 | **3.2 Não linear e falhas** | Grandes deslocamentos (corrotacional, passos de carga, Newton, reaproveitando o `newtonProject`); diagonais e cabos só tração (conjunto ativo); **ímã solta** quando a tração na ponta passa da força medida, **GC escorrega**, **RC90 cede**: o programa tira a ligação e recalcula (colapso passo a passo, ou só o aviso, conforme a equipe decidir) | V1 e V2 com cargas maiores (o leve amolecimento do TFG); pórtico de T8; ímã soltando no peso de T2 (±15 %); **S3** de Oliveira: o prédio todo engastado é "deslocável" (P-Δ visível), e com X ou núcleo de placas é "indeslocável" |
 | **3.3 Flambagem** | Por barra: Euler com o comprimento efetivo pelo tipo de ponta (rótula, RC90, GC + RC90). Global: autovalor (K + λ·K_G) → "a estrutura flamba com x g", com o modo animado | B12 rotulada ≈ 100 g e B12 em balanço ≈ 25 g (estimativas, `fisica-das-pecas.md` §5.1), ajustadas pelo T5; formas O-P1 a O-P4; **S2**: a treliça plana longa perde a estabilidade lateral só com o peso próprio, e a multiplanar não |
-| **3.4 Dinâmica e ensaio da mesa** (vem logo depois da 3.1, §10.0) | Matriz de massa (esferas concentradas, molas e placas distribuídas); **modos e frequências** (animação); resposta no tempo (Newmark) a um empurrão e ao **ensaio da mesa**: tampo de um grau sobre molas, impulso da bola (massa, altura), forças nos ímãs e na GC comparadas aos limites a cada instante; varredura da gama de ensaios (verde/vermelho) e alerta de ressonância torre × mesa | balanço B6 + esfera ≈ 5–6 Hz e pórtico B6 com GC + RC90 ≈ 4,5 Hz (estimativas), ajustados pelo T7; **V8**: mesa do vídeo a 3,5 Hz com ζ ≈ 10 % (T15) |
+| **3.4 Dinâmica e ensaio da mesa** (✅ na BETA 2.0.0-beta.29: mesa acoplada e vibração, parando no 1º rompimento; falta a varredura da gama de ensaios) | Matriz de massa (esferas concentradas, molas e placas distribuídas); **modos e frequências** (animação); resposta no tempo (Newmark) a um empurrão e ao **ensaio da mesa**: tampo de um grau sobre molas, impulso da bola (massa, altura), forças nos ímãs e na GC comparadas aos limites a cada instante; varredura da gama de ensaios (verde/vermelho) e alerta de ressonância torre × mesa | balanço B6 + esfera ≈ 5–6 Hz e pórtico B6 com GC + RC90 ≈ 4,5 Hz (estimativas), ajustados pelo T7; **V8**: mesa do vídeo a 3,5 Hz com ζ ≈ 10 % (T15) |
 | **3.5 Cabos do Kit 3** | Busca de forma por densidade de forças: redes de cabos, **anel na posição de equilíbrio**, pontes pênseis; formas funiculares com pesos; cabo frouxo de verdade (com barriga) | rede em sela e cobertura suspensa do manual do Kit 3 |
 | **3.6 Calibração e confiança** | Aba "Física" nas Configurações (valores da planilha, sobrescrevíveis com proteção, como as medidas); faixa de incerteza (EI ±10 %) mostrada como "≈"; tabela "quanto confiar" por tipo de estrutura; **comparar com a foto**: sobrepor a foto do kit montado à deformada simulada na mesma vista (o método de validação de Oliveira, 2008, automatizado) | ensaios T0–T11 da equipe incorporados; pranchas podem levar uma folha "Simulação" (deformada e esforços) |
 
@@ -574,6 +574,46 @@ A interface ficou pronta antes do cálculo, de propósito. Cada ensaio já monta
 - as cargas e o ensaio no `.mola` (campo novo, ignorado pela oficial);
 - casos de carga com nome e combinações, se a equipe quiser;
 - folha "Simulação" nas pranchas (3.6).
+
+**Feito na 2.0.0-beta.29 (deformação e rompimento, equipe 21/12).** O cálculo está em `src/core/fem/`:
+
+- **`skyline.ts`:** matriz em perfil, Cholesky e numeração de Cuthill–McKee.
+- **`beam.ts`:** viga espacial com trechos rígidos, cargas consistentes e flecha de engastamento para o desenho.
+- **`build.ts`:** monta o modelo a partir da camada estrutural, com:
+  - um grau de rotação por ponta de barra (a esfera é rótula);
+  - molas de rotação das RC e CC;
+  - nó mestre das placas, com o contato de cada canto;
+  - grau da mesa;
+  - regularização pequena;
+  - massa concentrada.
+- **`solve.ts`:** cargas, estática com os tirantes ligando e desligando (conjunto ativo), esforços, conferências de rompimento e pontos da deformada.
+- **`dynamic.ts`:** Newmark de aceleração média, com:
+  - Rayleigh;
+  - pseudoforças dos tirantes;
+  - batida da bola como pulso meia-senoide de `bola_contato_ms`;
+  - base imposta na vibração;
+  - 1ª frequência por iteração inversa.
+- **`until.ts`:** até romper.
+- **`engine.ts` + `fem.worker.ts`:** o pedido da tela, no Web Worker.
+
+Os testes ficam em `tests/core/calculo.test.ts`. Eles conferem contra contas fechadas e contra o V1 do TFG, e há o e2e `simolar-ensaios`.
+
+**Correções nas estimativas, feitas com o cálculo.** Estão registradas em `fisica-das-pecas.md` §8b:
+
+- **RC90:** a rigidez sai **175 N·mm/rad**, calibrada no V1. A estimativa antiga de 90 tinha um erro de fator 2.
+- **Diagonal:** folga **0**. Com 0,5 mm, a torre ficava solta.
+- **Ímãs:** 2,0 N, que é 50 % do catálogo.
+- **GC na chapa:** 6 N para levantar e 2 N para escorregar (contato plano).
+- **Parâmetros novos:** contato do canto da placa, atrito e duração da batida.
+
+**Limites desta versão:**
+
+- geometria linear (sem P-Δ);
+- flambagem só de cada mola: o pilar em balanço que oscila não entra; é a 3.3;
+- o ensaio para no primeiro rompimento: o colapso passo a passo é a 3.2;
+- os ímãs são estimados.
+
+Na Estrutura 01, com a bola padrão (100 g a 25 cm), o pico de esforço vem da resposta da torre perto da ressonância (≈ 0,09 s). As diagonais e as GC são as primeiras a chegar no limite. É o resultado que a medição dos ímãs (T2) e o vídeo sem torre (T15) vão confirmar ou corrigir.
 
 ### 10.9 Exportar ensaio (pedido da equipe, 21/12/2026; para depois do cálculo)
 
