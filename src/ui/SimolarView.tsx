@@ -543,7 +543,7 @@ export function SimolarView() {
         <div className="sb-right">
           <div className="sb-field" title="Quanto o movimento aparece maior na tela (1× = tamanho real)">
             <span>Escala</span>
-            <select value={exag} onChange={(e) => useSim.setState({ exag: Number(e.target.value) })} aria-label="Escala do movimento">
+            <select value={exag} onChange={(e) => (useSim.setState({ exag: Number(e.target.value) }), e.target.blur())} aria-label="Escala do movimento">
               <option value={1}>1× real</option>
               <option value={5}>5×</option>
               <option value={20}>20×</option>
@@ -574,7 +574,7 @@ export function SimolarView() {
               <output className="simv-time" aria-label="Tempo do ensaio">{`${n1(t, 2)} s`}</output>
               <label className="simv-speed" title="Câmera lenta: a batida dura menos de um segundo">
                 <span>Velocidade</span>
-                <select value={speed} onChange={(e) => useSim.setState({ speed: Number(e.target.value) })} aria-label="Velocidade do ensaio">
+                <select value={speed} onChange={(e) => (useSim.setState({ speed: Number(e.target.value) }), e.target.blur())} aria-label="Velocidade do ensaio">
                   <option value={1}>1× real</option>
                   <option value={0.5}>½×</option>
                   <option value={0.25}>¼× lenta</option>

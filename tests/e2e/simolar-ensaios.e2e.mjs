@@ -84,15 +84,22 @@ export default async function () {
     await page.locator(".simv-speed select").selectOption("1");
     await page.locator(".sb-field select").selectOption("20");
     const before = await page.evaluate(() => window.__simolador.sim.project([3, 6, 3]));
+    // a escolha numa lista não pode ficar com o foco (o Espaço é do ensaio)
+    assert(await page.evaluate(() => document.activeElement?.tagName !== "SELECT"), "a lista solta o foco depois da escolha");
     await page.keyboard.press(" ");
-    // espera o tempo do ensaio passar da batida (em máquina lenta, cada quadro anda no máximo 0,05 s de ensaio)
-    await page.waitForFunction(() => window.__simolador.sim.store.getState().t > 0.62, null, { timeout: 15000 });
-    await page.keyboard.press(" ");
-    await page.waitForTimeout(150);
-    const during = await page.evaluate(() => window.__simolador.sim.project([3, 6, 3]));
-    assert(Math.hypot(during.x - before.x, during.y - before.y) > 2, `a estrutura anda com a mesa depois da batida (${JSON.stringify([before, during])})`);
+    // a batida é em ≈ 0,64 s de ensaio (rampa de 250 mm a 30°); depois dela, a mesa leva a estrutura junto.
+    // Espera o movimento aparecer (em máquina lenta, cada quadro anda no máximo 0,05 s de ensaio).
+    await page.waitForFunction(
+      (b) => {
+        const q = window.__simolador.sim.project([3, 6, 3]);
+        return Math.hypot(q.x - b.x, q.y - b.y) > 2;
+      },
+      before,
+      { timeout: 20000 },
+    );
+    const t = await sim(() => window.__simolador.sim.store.getState().t);
+    assert(t > 0.6, `a estrutura só anda depois da batida (t = ${t})`);
     await page.screenshot({ path: `${OUT}/simolar-mesa.png` });
-    await page.keyboard.press(" ");
     await page.locator(".sim-env").getByText(/Fim do ensaio/).waitFor({ timeout: 30000 });
     assert(!(await sim(() => window.__simolador.sim.store.getState().playing)), "o ensaio para sozinho no fim");
 
