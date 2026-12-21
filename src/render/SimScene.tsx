@@ -248,20 +248,14 @@ function RampAndBall() {
       </mesh>
     );
   };
-  // pé da rampa: um poste do topo até o chão
-  const foot = V(run.top).add(new THREE.Vector3(0, -run.ballR, 0));
-  const groundY = -3 - TABLE_THICK_MM - 40;
+  // só a forma da rampa (sem apoio, equipe 21/12); a bola prateada, com brilho de metal mesmo sem reflexos na cena
   return (
     <>
       {seg(run.top, run.bend, "s")}
       {seg(run.bend, run.contact, "f")}
-      <mesh position={[foot.x, (foot.y + groundY) / 2, foot.z]} raycast={() => null}>
-        <boxGeometry args={[4, Math.max(1, foot.y - groundY), 4]} />
-        <meshStandardMaterial color="#4a5157" />
-      </mesh>
       <mesh ref={ball} position={run.top} raycast={() => null}>
-        <sphereGeometry args={[run.ballR, 32, 16]} />
-        <meshStandardMaterial color="#b8bec4" metalness={0.85} roughness={0.25} />
+        <sphereGeometry args={[run.ballR, 40, 20]} />
+        <meshPhongMaterial color="#c9cfd5" specular="#ffffff" shininess={110} />
       </mesh>
     </>
   );

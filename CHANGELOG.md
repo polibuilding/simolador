@@ -26,6 +26,12 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 A linha 2.x é desenvolvida na **BETA** (https://polibuilding.github.io/simolador/beta/), aberta pelo botão **BETA** no canto de baixo à direita. A versão oficial continua a 1.10.9 até a equipe decidir que a BETA vira a oficial.
 
+### 2.0.0-beta.28 — Simolar: ajustes no ambiente de ensaios · 21/12/2026
+- **Lista das cargas no canto de baixo, à esquerda**: discreta, cresce para cima a cada carga e fica em qualquer ensaio enquanto houver carga. Clicar numa abre o painel de edição dela; o × tira.
+- **Vento**: as setas da escolha de direção ficam do lado de onde o vento vem e apontam para o centro (o impacto na estrutura).
+- **Mesa**: a rampa aparece só com a forma da cantoneira, sem o apoio, e a bola ficou prateada.
+- No plano: "Exportar ensaio" (vídeo MP4 com planta e lateral lado a lado e as informações embaixo, mais um PDF de uma página), para depois do cálculo (§10.9). As sugestões de outros ensaios ficaram arquivadas.
+
 ### 2.0.0-beta.27 — Simolar: ambiente de ensaios · 21/12/2026
 O botão **Simolar** agora abre uma tela própria, como a das pranchas: um ambiente de engenharia para ensaiar a estrutura.
 

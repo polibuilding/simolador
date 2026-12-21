@@ -985,8 +985,6 @@ Aumenta a carga sozinho até a primeira peça soltar: chega com o cálculo da es
 Tirar	Remove	Quitar
 Tirar esta carga (Delete)	Remove this load (Delete)	Quitar esta carga (Delete)
 Cargas ({1})	Loads ({1})	Cargas ({1})
-As setas mostram para onde o vento sopra, como na planta (frente A embaixo)	The arrows show where the wind blows, as in the plan (front A at the bottom)	Las flechas muestran hacia dónde sopla el viento, como en la planta (frente A abajo)
-Vento soprando para {1}°	Wind blowing towards {1}°	Viento soplando hacia {1}°
 vem do lado {1} · {2}°	comes from side {1} · {2}°	viene del lado {1} · {2}°
 Direção fina	Fine direction	Dirección fina
 Direção do vento (graus)	Wind direction (degrees)	Dirección del viento (grados)
@@ -1089,3 +1087,8 @@ A e B	A and B	A y B
 A e D	A and D	A y D
 C e B	C and B	C y B
 C e D	C and D	C y D
+Cada seta é o vento chegando na estrutura, do lado em que está, como na planta (frente A embaixo)	Each arrow is the wind reaching the structure from its side, as in the plan (front A at the bottom)	Cada flecha es el viento llegando a la estructura desde su lado, como en la planta (frente A abajo)
+Vento vindo do lado {1}	Wind coming from side {1}	Viento que viene del lado {1}
+Editar esta carga	Edit this load	Editar esta carga
+Tirar esta carga	Remove this load	Quitar esta carga
+Cargas	Loads	Cargas

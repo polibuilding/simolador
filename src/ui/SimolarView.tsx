@@ -102,9 +102,7 @@ function Num({ value, min, max, step, unit, onChange, label, slider = true }: { 
 
 function LoadsPanel({ tool }: { tool: "forca" | "barra" | "sobrecarga" }) {
   const model = useSimModel();
-  const loads = useSim((s) => s.setup.loads);
-  const picked = useSim((s) => s.picked);
-  const l = loads.find((x) => x.id === picked);
+  const l = useSim((s) => s.setup.loads.find((x) => x.id === s.picked));
   const { updateLoad, removeLoad } = useSim.getState();
   const area = l?.kind === "placa" ? plateArea(catalog, model, l.plate)?.area ?? 0 : 0;
   return (
@@ -137,22 +135,34 @@ function LoadsPanel({ tool }: { tool: "forca" | "barra" | "sobrecarga" }) {
           </div>
         </div>
       )}
-      {loads.length > 0 && (
-        <>
-          <p className="simv-sub">Cargas ({loads.length})</p>
-          <ul className="simv-list">
-            {loads.map((x) => (
-              <li key={x.id}>
-                <button className={x.id === picked ? "on" : ""} onClick={() => useSim.setState({ picked: x.id, tool: x.kind === "no" ? "forca" : x.kind === "barra" ? "barra" : "sobrecarga" })}>
-                  <span>{loadName(x)}</span>
-                  <b>{`${gf(x.g)}${x.kind === "placa" ? " ↓" : ` ${DIR_LABEL[x.dir]}`}`}</b>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
     </>
+  );
+}
+
+/**
+ * Cargas aplicadas (equipe 21/12): lista discreta no canto de baixo, à esquerda, que cresce para cima a cada carga e
+ * fica enquanto houver carga, em qualquer ensaio. Clicar numa abre o painel de edição dela.
+ */
+function LoadsDock() {
+  const loads = useSim((s) => s.setup.loads);
+  const picked = useSim((s) => s.picked);
+  if (!loads.length) return null;
+  const open = (x: Load) => useSim.setState({ picked: x.id, tool: x.kind === "no" ? "forca" : x.kind === "barra" ? "barra" : "sobrecarga" });
+  return (
+    <div className="simv-loads" aria-label="Cargas">
+      <p className="simv-loads-title">{`Cargas (${loads.length})`}</p>
+      <ul>
+        {loads.map((x) => (
+          <li key={x.id} className={x.id === picked ? "on" : ""}>
+            <button className="simv-loads-item" onClick={() => open(x)} title="Editar esta carga">
+              <span>{loadName(x)}</span>
+              <b>{`${gf(x.g)}${x.kind === "placa" ? " ↓" : ` ${DIR_LABEL[x.dir]}`}`}</b>
+            </button>
+            <button className="simv-loads-x" onClick={() => useSim.getState().removeLoad(x.id)} title="Tirar esta carga" aria-label="Tirar esta carga">×</button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -177,15 +187,16 @@ function WindPanel() {
     <>
       <p className="simv-title">Vento</p>
       <Field label="Direção" note={`vem do lado ${fromName(wind.azimuth)} · ${Math.round(wind.azimuth)}°`}>
-        <span className="simv-compass" title="As setas mostram para onde o vento sopra, como na planta (frente A embaixo)">
-          {WIND_GRID.map(([dx, dy], i) =>
-            dx === 0 && dy === 0 ? (
-              <span key={i} className="simv-compass-mid">◦</span>
-            ) : (
-              <button key={i} className={Math.abs(((azOf(dx, dy) - wind.azimuth + 540) % 360) - 180) < 1 ? "on" : ""} onClick={() => patch({ azimuth: azOf(dx, dy) })}
-                style={{ transform: `rotate(${-Math.atan2(dy, dx)}rad)` }} aria-label={`Vento soprando para ${Math.round(azOf(dx, dy))}°`}>→</button>
-            ),
-          )}
+        <span className="simv-compass" title="Cada seta é o vento chegando na estrutura, do lado em que está, como na planta (frente A embaixo)">
+          {WIND_GRID.map(([dx, dy], i) => {
+            if (dx === 0 && dy === 0) return <span key={i} className="simv-compass-mid">◦</span>;
+            // a seta aponta para o centro (o impacto na estrutura): o vento vem do lado do botão
+            const az = azOf(-dx, -dy);
+            return (
+              <button key={i} className={Math.abs(((az - wind.azimuth + 540) % 360) - 180) < 1 ? "on" : ""} onClick={() => patch({ azimuth: az })}
+                style={{ transform: `rotate(${-Math.atan2(-dy, -dx)}rad)` }} aria-label={`Vento vindo do lado ${fromName(az)}`}>→</button>
+            );
+          })}
         </span>
       </Field>
       <Field label="Direção fina">
@@ -556,6 +567,7 @@ export function SimolarView() {
         <section className="simv-main" aria-label="Isométrica">
           {!empty && <SimCanvas view="iso" />}
           {empty && <p className="sheets-empty simv-empty">Monte a estrutura primeiro: os ensaios são feitos nela.</p>}
+          {!empty && <LoadsDock />}
           {tool && !empty && (
             <div className="simv-card">
               {tool === "estaticidade" && <SimolarPanel embedded onClose={() => useSim.getState().setTool(null)} />}

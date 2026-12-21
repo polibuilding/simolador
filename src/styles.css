@@ -1258,6 +1258,20 @@ dl { margin: 0 0 16px; }
 .simv-results dd { margin: 0; font-variant-numeric: tabular-nums; }
 .simv-spark { width: 100%; height: 60px; display: block; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); }
 .simv-pending { margin: 10px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--graphite); }
+/* cargas aplicadas: discretas, no canto de baixo à esquerda, crescendo para cima (equipe 21/12) */
+.simv-loads { position: absolute; left: 12px; bottom: 14px; z-index: 2; width: 236px; max-height: 42%; overflow-y: auto; font-size: 11.5px; }
+.simv-loads-title { margin: 0 0 3px 6px; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.simv-loads ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+.simv-loads li { display: flex; align-items: center; border-radius: 7px; background: rgba(var(--float-rgb), 0.55); }
+.simv-loads li:hover, .simv-loads li.on { background: rgba(var(--float-rgb), 0.92); box-shadow: 0 1px 6px rgba(var(--shadow-rgb), 0.06); }
+.sim-env .simv-loads button { border: 0; background: transparent; font: inherit; color: var(--graphite); cursor: pointer; }
+.sim-env .simv-loads .simv-loads-item { flex: 1; display: flex; justify-content: space-between; gap: 8px; min-width: 0; padding: 3px 4px 3px 8px; text-align: left; }
+.sim-env .simv-loads li.on .simv-loads-item { color: var(--ink); }
+.simv-loads-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.simv-loads-item b { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sim-env .simv-loads .simv-loads-x { width: 22px; height: 22px; padding: 0; font-size: 14px; line-height: 1; color: var(--muted); opacity: 0; }
+.simv-loads li:hover .simv-loads-x, .simv-loads li.on .simv-loads-x { opacity: 1; }
+.sim-env .simv-loads .simv-loads-x:hover { color: var(--c-b4373b); }
 .sim-tag { display: inline-block; padding: 1px 6px; font-size: 11px; font-weight: 600; white-space: nowrap; color: var(--ink); background: rgba(var(--float-rgb), 0.92); border: 1.5px solid; border-radius: 8px; }
 .sim-tag.on { box-shadow: 0 0 0 2px rgba(var(--shadow-rgb), 0.15); }
 @media (max-width: 980px) { .simv-body { grid-template-columns: minmax(0, 1fr) 260px; } .simv-canvas { height: 150px; } }

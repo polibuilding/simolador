@@ -71,10 +71,24 @@ export default async function () {
     await page.keyboard.press("Delete");
     await page.waitForTimeout(150);
     assert((await loads()).length === 2, "Delete tirou a sobrecarga");
+    // lista discreta das cargas no canto de baixo; clicar numa abre a edição dela
+    const dock = page.locator(".simv-loads li");
+    assert((await dock.count()) === 2, "a lista de cargas mostra as duas");
+    await dock.first().locator(".simv-loads-item").click();
+    await page.waitForTimeout(150);
+    const pick = await sim(() => window.__simolador.sim.store.getState());
+    assert(pick.tool === "forca" && pick.picked === pick.setup.loads[0].id, "clicar na carga abre a edição da força");
+    assert(/Força numa esfera/.test(await page.locator(".simv-card").innerText()), "o painel da força aparece");
 
     // vento: pressão e força nos resultados
     await tool(/^Vento/);
     await page.waitForTimeout(200);
+    // a seta do lado direito (D) aponta para o centro: vento vindo da direita, soprando para −X (180°)
+    await page.locator(".simv-compass button").nth(4).click();
+    await page.waitForTimeout(150);
+    const az = await sim(() => window.__simolador.sim.store.getState().setup.wind.azimuth);
+    assert(Math.abs(az - 180) < 1e-6, `vento vindo de D sopra para −X (${az})`);
+    assert((await page.locator(".simv-loads li").count()) === 2, "a lista de cargas fica nos outros ensaios");
     const res = await page.locator(".simv-results").innerText();
     assert(/Pressão do vento/.test(res) && /Força do vento/.test(res), `vento nos resultados (${res})`);
     await page.screenshot({ path: `${OUT}/simolar-vento.png` });
@@ -97,8 +111,9 @@ export default async function () {
       before,
       { timeout: 20000 },
     );
+    // o tempo da store é o da tela, atualizado a cada ≈ 0,1 s (o laço anda na frente): folga de 0,2 s
     const t = await sim(() => window.__simolador.sim.store.getState().t);
-    assert(t > 0.6, `a estrutura só anda depois da batida (t = ${t})`);
+    assert(t > 0.44, `a estrutura só anda depois da batida (t = ${t})`);
     await page.screenshot({ path: `${OUT}/simolar-mesa.png` });
     await page.locator(".sim-env").getByText(/Fim do ensaio/).waitFor({ timeout: 30000 });
     assert(!(await sim(() => window.__simolador.sim.store.getState().playing)), "o ensaio para sozinho no fim");

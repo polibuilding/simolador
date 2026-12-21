@@ -287,7 +287,7 @@ Objetivo: o siMOLAdor pode ser **baixado no site da equipe** e usado sem interne
 
 O número aparece no rodapé, depois das logos; o histórico fica em `CHANGELOG.md` e cada versão tem uma etiqueta no Git (`v1.0.0`, `v1.8.2`…).
 
-- **1.x — geométrica** (atual: oficial 1.10.9; BETA 2.0.0-beta.27; em andamento: §15, Fase R — R1 a R4 e R6 (em parte) feitos; R5 em estimativas, falta medir): montar com as peças e regras reais do kit e gerar as pranchas.
+- **1.x — geométrica** (atual: oficial 1.10.9; BETA 2.0.0-beta.28; em andamento: §15, Fase R — R1 a R4 e R6 (em parte) feitos; R5 em estimativas, falta medir): montar com as peças e regras reais do kit e gerar as pranchas.
 - **2.x — arquitetônica**: flexibilidade, ajustabilidade e criação de peças próprias para representar e simular estruturas que fogem das limitações das peças atuais do kit. O instrumento é o **Kit X** (barra, placa e RC de qualquer ângulo, catálogo próprio e arquivo `.kit`, §11).
 - **3.x — de engenharia**: deformação, estaticidade e estabilidade.
 
@@ -556,7 +556,7 @@ A interface ficou pronta antes do cálculo, de propósito. Cada ensaio já monta
   - os casos de `casos-de-validacao.md` são o critério de pronto;
   - a interface nunca mostra um número que a conta não deu.
 
-**Ensaios que valem a pena depois** (opinião, para a equipe decidir):
+**Ensaios que valem a pena depois** (opinião; **arquivado** pela equipe em 21/12/2026: fica aqui para quando pedirem, fora da fila):
 
 | Ensaio | Por quê | Custo |
 |---|---|---|
@@ -574,6 +574,43 @@ A interface ficou pronta antes do cálculo, de propósito. Cada ensaio já monta
 - as cargas e o ensaio no `.mola` (campo novo, ignorado pela oficial);
 - casos de carga com nome e combinações, se a equipe quiser;
 - folha "Simulação" nas pranchas (3.6).
+
+### 10.9 Exportar ensaio (pedido da equipe, 21/12/2026; para depois do cálculo)
+
+**O que a equipe quer.** Depois de um ensaio, aparece o botão **Exportar ensaio**. Vale para a força até o rompimento, o vento, a mesa e a vibração. O resultado é:
+
+- **Um vídeo MP4** com as duas vistas travadas lado a lado (planta e lateral). Na faixa de baixo ficam as informações: o gráfico do deslocamento ou da frequência no tempo, os valores (bola, altura, impulso, frequência, aceleração, força) e o que rompeu, onde e quando.
+- **Um PDF de uma página** com o resumo do que aconteceu.
+
+**Como fazer** (proposta técnica):
+
+1. **O ensaio roda de novo para exportar** (ideia da equipe), em vez de gravar a tela enquanto o usuário assiste.
+   - O passo de tempo é fixo, ditado pelo vídeo: 1/fps, com a câmera lenta escolhida.
+   - Cada quadro é desenhado fora da tela, sem pressa: não importa se o computador é lento, o vídeo sai liso e igual em qualquer máquina.
+   - É a mesma conta do ensaio na tela (os quadros `SimFrame`, §10.8). Não existe uma segunda simulação "do vídeo" que possa dar diferente.
+2. **Menu central de exportação**, que abre ao clicar em Exportar:
+   - **Vídeo:** resolução (720p ou 1080p) e quadros por segundo (30 ou 60).
+   - **Ensaio:** velocidade (tempo real ou câmera lenta), escala do movimento, quais vistas (planta, lateral e qual lado, a isométrica no lugar de uma delas) e duração (até o fim ou até o rompimento, mais alguns segundos).
+   - **Faixa de baixo:** o que entra nela (gráfico, valores, nome da estrutura e da equipe, data).
+   - **Arquivos:** o PDF junto ou não.
+
+   O botão **Exportar** do menu começa.
+3. **Barra de progresso** ("quadro 412 de 900"), com Cancelar. No fim, os dois arquivos são baixados (ou ficam no Recentes do app instalado).
+4. **Por dentro:**
+   - as duas vistas são desenhadas num canvas só, de 1920 × 1080, com a faixa de informações (desenhada como o gráfico dos resultados);
+   - o vídeo é codificado pelo próprio navegador (WebCodecs, H.264) e montado num MP4 por uma biblioteca pequena empacotada com o programa, que funciona sem internet;
+   - o PDF sai pelo jsPDF, que as pranchas já usam;
+   - tudo carrega só ao exportar, como as pranchas.
+   - Onde o navegador não tiver WebCodecs (Firefox antigo), o vídeo sai em WebM pelo MediaRecorder, com aviso.
+5. **O PDF de uma página:**
+   - cabeçalho (estrutura, equipe, data, versão);
+   - as duas vistas no instante mais crítico (o maior deslocamento ou o rompimento);
+   - o gráfico no tempo;
+   - a tabela de valores;
+   - o que rompeu e onde;
+   - os parâmetros físicos usados, com o status (medido ou estimado), para quem ler saber o quanto confiar.
+
+**Quando:** depois da 3.4 (ensaio da mesa com a estrutura deformando e os ímãs conferidos). Antes disso o vídeo mostraria só a mesa andando com um bloco. O menu e o vídeo podem ser feitos antes, com o rompimento entrando quando a conta existir, se a equipe quiser ver o formato cedo.
 
 ## 11. Linha 2.x — Kit X, o kit ajustável (ideias da equipe, 07/11/2026; decisões e esclarecimentos de 08/11/2026)
 
