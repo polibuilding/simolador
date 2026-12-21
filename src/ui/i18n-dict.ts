@@ -379,6 +379,7 @@ export const ROWS: Row[] = [
 
   // ---------- pranchas (a barra e os painéis; a folha fica em português) ----------
   ["Voltar à montagem (Esc)", "Back to assembly (Esc)", "Volver al montaje (Esc)"],
+  ["Voltar à montagem", "Back to assembly", "Volver al montaje"],
   ["Montagem", "Assembly", "Montaje"],
   ["Desfazer nas pranchas (Ctrl+Z)", "Undo on the sheets (Ctrl+Z)", "Deshacer en las láminas (Ctrl+Z)"],
   ["Refazer nas pranchas (Ctrl+Y)", "Redo on the sheets (Ctrl+Y)", "Rehacer en las láminas (Ctrl+Y)"],

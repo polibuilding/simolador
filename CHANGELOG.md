@@ -26,6 +26,11 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 A linha 2.x é desenvolvida na **BETA** (https://polibuilding.github.io/simolador/beta/), aberta pelo botão **BETA** no canto de baixo à direita. A versão oficial continua a 1.10.9 até a equipe decidir que a BETA vira a oficial.
 
+### 2.0.0-beta.30 — Simolar: escala da deformada e Esc · 21/12/2026
+- **Escala da deformada certa num pórtico de esferas**: com uma força na viga, as esferas quase não se mexem e quem flete é a mola. A escala automática olhava só as esferas, ia a 1000× e a viga aparecia caindo para fora da tela. Agora ela conta a flecha ao longo das molas, e o "Maior deslocamento" também (no pórtico simples com 20 g na viga: 0,76 mm, escala ×5).
+- **O Esc não sai mais do Simolar**: pausa o ensaio, solta a carga escolhida e fecha o ensaio; para voltar à montagem, use o botão **Montagem**.
+- **Frase da mola mais clara**: quando a ponta escorrega de lado (e não descola), o resultado diz "escorrega na esfera"; e não aparece mais "-0,00 N".
+
 ### 2.0.0-beta.29 — Simolar: deformação e rompimento · 21/12/2026
 O Simolar agora **calcula a estrutura**.
 

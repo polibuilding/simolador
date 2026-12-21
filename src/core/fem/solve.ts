@@ -243,7 +243,8 @@ export interface Report {
   reaction: Vec3;
 }
 
-const f1 = (x: number, d = 2) => x.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
+/** número com d casas; o que arredonda a zero sai "0,00" (e não "-0,00") */
+const f1 = (x: number, d = 2) => (Math.abs(x) < 0.5 * 10 ** -d ? 0 : x).toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
 const nameOf = (fem: Fem, code: string) => {
   const t = fem.cat.pieces[code]?.type;
   return t === "bar" ? `mola ${code}` : t === "rope" ? "cabo" : code.startsWith("T") ? `tirante ${code}` : `diagonal ${code}`;
@@ -298,9 +299,12 @@ export function report(fem: Fem, u: Float64Array, loads: Loads, taut?: Uint8Arra
     const worstEnd = ra >= rb ? { T: Ta, V: Va, r: ra, node: fem.nodes[b.a] } : { T: Tb, V: Vb, r: rb, node: fem.nodes[b.b] };
     push({
       kind: "ima", where: { kind: "member", id: b.member }, ratio: worstEnd.r,
-      text: () => worstEnd.T >= 0
+      // tração pesando mais que a cortante: o ímã descola; senão, a ponta escorrega de lado
+      text: () => worstEnd.T >= 0 && worstEnd.T / P.capBar >= worstEnd.V / P.capBarShear
         ? `o ímã da ${nm} solta da esfera (tração ${f1(worstEnd.T)} N, cortante ${f1(worstEnd.V)} N; solta com ${f1(P.capBar)} N / ${f1(P.capBarShear)} N de lado)`
-        : `a ponta da ${nm} escorrega na esfera (cortante ${f1(worstEnd.V)} N; segura ${f1(P.capBarShear + P.mu * -worstEnd.T)} N)`,
+        : worstEnd.T >= 0
+          ? `a ponta da ${nm} escorrega na esfera (cortante ${f1(worstEnd.V)} N, tração ${f1(worstEnd.T)} N; escorrega com ${f1(P.capBarShear)} N de lado)`
+          : `a ponta da ${nm} escorrega na esfera (cortante ${f1(worstEnd.V)} N; segura ${f1(P.capBarShear + P.mu * -worstEnd.T)} N)`,
     });
     if (rbk > 0) push({ kind: "flambagem", where: { kind: "member", id: b.member }, ratio: rbk, text: () => `a ${nm} flamba (compressão ${f1(-N)} N; flamba com ${f1(b.Pcr)} N ≈ ${f1((b.Pcr / G) * 1000, 0)} g)` });
   });

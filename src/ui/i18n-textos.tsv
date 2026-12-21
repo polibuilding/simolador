@@ -1137,3 +1137,4 @@ Atrito entre as peças de aço	Friction between steel pieces	Rozamiento entre la
 Placa: rigidez do canto (direção do ímã)	Plate: corner stiffness (magnet direction)	Placa: rigidez de la esquina (dirección del imán)
 Placa: rigidez do canto (de lado)	Plate: corner stiffness (sideways)	Placa: rigidez de la esquina (de lado)
 Bola: duração da batida	Ball: impact duration	Bola: duración del golpe
+a ponta da {1} escorrega na esfera (cortante {2} N, tração {3} N; escorrega com {4} N de lado)	the end of the {1} slides on the sphere (shear {2} N, tension {3} N; slides at {4} N sideways)	la punta del {1} resbala en la esfera (cortante {2} N, tracción {3} N; resbala con {4} N de lado)

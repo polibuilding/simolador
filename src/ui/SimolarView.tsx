@@ -465,7 +465,7 @@ export function SimolarView() {
         if (st.playing) st.play(false);
         else if (st.picked) useSim.setState({ picked: null });
         else if (st.tool) st.setTool(null);
-        else useApp.getState().setSimOpen(false);
+        // o Esc não sai do Simolar (equipe 21/12): volta-se à montagem pelo botão
         return;
       }
       if (typing) return;
@@ -489,7 +489,7 @@ export function SimolarView() {
     <div className="sheets sim-env" role="dialog" aria-label="Simolar">
       <header className="sheets-bar">
         <div className="sb-left">
-          <button className="ghost" onClick={() => useApp.getState().setSimOpen(false)} title="Voltar à montagem (Esc)">
+          <button className="ghost" onClick={() => useApp.getState().setSimOpen(false)} title="Voltar à montagem">
             <Icon d={Ico.back} /> Montagem
           </button>
           <span className="tb-sep" />

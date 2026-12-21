@@ -61,10 +61,12 @@ export default async function () {
     await page.keyboard.press("Escape");
     await page.waitForTimeout(200);
     assert(!(await panel.isVisible()), "Esc fecha o painel");
-    assert(await page.locator(".sim-env").isVisible(), "o ambiente continua aberto (o próximo Esc volta à montagem)");
     await page.keyboard.press("Escape");
     await page.waitForTimeout(300);
-    assert(!(await page.locator(".sim-env").isVisible()), "Esc volta à montagem");
+    assert(await page.locator(".sim-env").isVisible(), "o Esc não sai do Simolar");
+    await page.getByRole("button", { name: /Montagem/ }).click();
+    await page.waitForTimeout(300);
+    assert(!(await page.locator(".sim-env").isVisible()), "o botão Montagem volta à montagem");
     assert(!errors.length, `erros na página: ${errors.join(" | ")}`);
   } finally {
     await browser.close();

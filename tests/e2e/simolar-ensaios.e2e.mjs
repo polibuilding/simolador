@@ -1,6 +1,6 @@
 // Ambiente de ensaios do Simolar (2.0.0-beta.27, regras M4–M9): tela própria com três vistas; força numa esfera,
 // força na barra e sobrecarga pelo clique; vento; mesa da competição (bola, batida, fim); mesa vibratória mudando
-// de frequência com o ensaio rodando; Esc em ordem (pausa, solta a carga, fecha o ensaio, volta à montagem).
+// de frequência com o ensaio rodando; Esc em ordem (pausa, solta a carga, fecha o ensaio; não sai do Simolar).
 import { assert, mola, openApp, OUT } from "./lib.mjs";
 
 // mesa de 4 pilares B6 com placa no topo
@@ -156,7 +156,7 @@ export default async function () {
     assert(/Frequência agora\s+6,00 Hz/.test(await page.locator(".simv-results").innerText()), "os resultados mostram a frequência nova");
     await page.screenshot({ path: `${OUT}/simolar-vibracao.png` });
 
-    // Esc em ordem: pausa → fecha o ensaio → volta à montagem
+    // Esc em ordem: pausa → fecha o ensaio; não sai do Simolar (equipe 21/12): volta-se pelo botão Montagem
     await page.keyboard.press("Escape");
     await page.waitForTimeout(150);
     assert(!(await sim(() => window.__simolador.sim.store.getState().playing)), "Esc pausou");
@@ -165,7 +165,10 @@ export default async function () {
     assert((await sim(() => window.__simolador.sim.store.getState().tool)) === null, "Esc fechou o ensaio");
     await page.keyboard.press("Escape");
     await page.waitForTimeout(300);
-    assert(!(await page.locator(".sim-env").isVisible()), "Esc voltou à montagem");
+    assert(await page.locator(".sim-env").isVisible(), "Esc não sai do Simolar");
+    await page.getByRole("button", { name: /Montagem/ }).click();
+    await page.waitForTimeout(300);
+    assert(!(await page.locator(".sim-env").isVisible()), "o botão Montagem volta à montagem");
     assert(kept.length === 2, "as duas cargas estavam lá antes da vibração");
     assert(!errors.length, `erros na página: ${errors.join(" | ")}`);
   } finally {

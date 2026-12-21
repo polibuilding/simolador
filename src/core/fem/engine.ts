@@ -95,10 +95,15 @@ function frameOf(fem: Fem, u: Float64Array, r: Report, loads: ReturnType<typeof 
     const d = nodeDisp(fem, u, i);
     for (let k = 0; k < 3; k++) node[3 * i + k] = d[k] - base[k];
   });
+  const points = dispPoints(fem, u, loads, base);
+  // o maior deslocamento conta também os pontos ao longo das molas (a flecha no meio de uma viga entre esferas é o
+  // que se vê; só com os nós, a escala automática ampliava 1000× e a viga "caía" metros)
+  let maxDisp = r.maxDisp;
+  for (let i = 0; i < points.length; i += 3) maxDisp = Math.max(maxDisp, Math.hypot(points[i], points[i + 1], points[i + 2]));
   return {
-    t, base, node, points: dispPoints(fem, u, loads, base),
+    t, base, node, points,
     memberUtil: r.memberUtil, nodeUtil: r.nodeUtil, plateUtil: r.plateUtil, axial: r.axial,
-    worst: r.worst, failures: r.failures, maxDisp: r.maxDisp, maxNode: r.maxNode, reaction: r.reaction,
+    worst: r.worst, failures: r.failures, maxDisp, maxNode: r.maxNode, reaction: r.reaction,
   };
 }
 
