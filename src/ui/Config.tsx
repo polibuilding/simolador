@@ -9,7 +9,7 @@ import {
 import { configImpact } from "./configImpact";
 import { useApp, useModel } from "./store";
 import { openExample } from "./files";
-import { copyReport } from "./errorlog";
+import { copyReport, mailReport, TEAM_EMAIL } from "./errorlog";
 import { applyUpdate, isInstalled, offlineReady, promptInstall } from "./pwa";
 import { EDITION, VERSION } from "../version";
 import { currentLang, LANGS, setLang, type Lang } from "./i18n";
@@ -512,11 +512,12 @@ function AboutTab() {
       ) : <p className="cfg-foot">O histórico completo está no CHANGELOG do repositório.</p>}
       <p className="about-sub">Algo deu errado?</p>
       <div className="cfg-actions">
-        <button className="ghost" onClick={() => void copyReport().then((r) => setCopied(r === "copiado" ? "Relatório copiado." : "Relatório baixado (.txt)."))}>Copiar relatório de erro</button>
+        <button className="primary" onClick={() => void mailReport()}>Enviar para a equipe</button>
+        <button className="ghost" onClick={() => void copyReport().then((r) => setCopied(r === "copiado" ? "Relatório copiado." : "Relatório baixado (.txt)."))}>Copiar relatório</button>
         {copied && <span className="cfg-foot">{copied}</span>}
       </div>
       <p className="about-sub">Créditos</p>
-      <p className="cfg-foot">Feito pela equipe Poli Mola, da Poli Building (Poli-USP). O Kit Mola é criação de Márcio Sequeira de Oliveira (molamodel.com). Código: github.com/polibuilding/simolador.</p>
+      <p className="cfg-foot">Feito pela equipe Poli Mola, da Poli Building (Poli-USP). O Kit Mola é criação de Márcio Sequeira de Oliveira (molamodel.com). Código: github.com/polibuilding/simolador. Contato: <a href={`mailto:${TEAM_EMAIL}`}>{TEAM_EMAIL}</a>.</p>
     </div>
   );
 }

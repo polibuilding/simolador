@@ -82,3 +82,23 @@ export async function copyReport(): Promise<"copiado" | "baixado"> {
     return "baixado";
   }
 }
+
+/** Contato da equipe (equipe, 23/12/2026): para onde vão os relatórios de erro e as sugestões. */
+export const TEAM_EMAIL = "polibuildingusp@gmail.com";
+
+/**
+ * Abre o e-mail com o relatório para a equipe. O relatório inteiro também vai para a área de transferência: um
+ * endereço mailto aguenta pouco texto, então o corpo leva o começo e pede para colar o resto se faltar.
+ */
+export async function mailReport(): Promise<void> {
+  const text = errorReport();
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    /* sem área de transferência: vai só o que couber */
+  }
+  const max = 1500;
+  const body = `O que eu estava fazendo:\n\n\n---\n${text.length > max ? `${text.slice(0, max)}\n… (o relatório inteiro foi copiado: cole aqui)` : text}`;
+  const href = `mailto:${TEAM_EMAIL}?subject=${encodeURIComponent(`siMOLAdor ${VERSION}: relatório de erro`)}&body=${encodeURIComponent(body)}`;
+  window.location.href = href;
+}

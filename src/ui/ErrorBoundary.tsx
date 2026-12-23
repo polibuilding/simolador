@@ -1,5 +1,5 @@
 import { Component, type ReactNode } from "react";
-import { copyReport, logError } from "./errorlog";
+import { copyReport, logError, mailReport } from "./errorlog";
 import { CONFIG_KEY, CONFIG_OFF, CONFIG_TEST, configState } from "../core/catalog";
 
 /**
@@ -36,6 +36,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
           <div className="crash-actions">
             {configState.applied && <button className="primary" onClick={resetConfig}>Voltar às configurações padrão</button>}
             <button onClick={() => location.reload()}>Recarregar</button>
+            <button onClick={() => void mailReport()}>Enviar para a equipe</button>
             <button onClick={(e) => { const b = e.currentTarget; void copyReport().then((r) => (b.textContent = r === "copiado" ? "Relatório copiado: mande para a equipe" : "Relatório baixado")); }}>Copiar relatório</button>
           </div>
           <details>

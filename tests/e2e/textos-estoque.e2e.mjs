@@ -53,6 +53,9 @@ export default async function () {
     await win.locator(".cfg-tabs button", { hasText: "Sobre" }).click();
     const credits = await win.locator(".cfg-content p.cfg-foot").last().innerText();
     assert(/Poli Mola/.test(credits) && !/Desafio/.test(credits), `créditos sem o Desafio Poli-USP (${credits})`);
+    // contato da equipe (3.0.2): o e-mail nos créditos e o botão que manda o relatório
+    assert((await win.locator('a[href="mailto:polibuildingusp@gmail.com"]').count()) === 1, "o e-mail da equipe nos créditos");
+    assert(await win.getByRole("button", { name: "Enviar para a equipe" }).isVisible(), "botão de enviar o relatório");
     assert(!errors.length, `erros na página: ${errors.join(" | ")}`);
   } finally {
     await browser.close();

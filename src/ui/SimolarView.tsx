@@ -6,6 +6,7 @@
 // o movimento da mesa, a mesa vibratória. O que ainda é prévia: a estrutura anda junto com a mesa, sem deformar. A
 // deformação, os esforços e o rompimento chegam com o cálculo da estrutura (3.1 estática e 3.4 dinâmica): a tela
 // já tem o lugar deles (quadros `SimFrame` com `disp` e `failures`).
+import { VERSION_SHORT } from "../version";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { catalog } from "../core/catalog";
 import { lumpedMasses, loadForces, plateArea, windForces } from "../core/sim/forces";
@@ -373,11 +374,7 @@ function Results({ spark }: { spark: React.RefObject<HTMLCanvasElement> }) {
           <p className="simv-legend"><span className="k base" /> mesa <span className="k top" /> topo, em relação à mesa</p>
         </>
       )}
-      <p className="simv-pending">
-        {tool === "estaticidade"
-          ? "Travada nos vínculos não quer dizer que não deforma: os ensaios mostram a deformação."
-          : "Rigidez das ligações, ímãs e atrito são estimados pelos artigos (TFG 2026, Oliveira 2008): veja e troque em Configurações › Física quando a equipe medir."}
-      </p>
+      {tool === "estaticidade" && <p className="simv-pending">Travada nos vínculos não quer dizer que não deforma: os ensaios mostram a deformação.</p>}
     </div>
   );
 }
@@ -595,6 +592,10 @@ export function SimolarView() {
           {!empty && <Results spark={spark} />}
         </aside>
       </div>
+      {/* aviso fixo, junto com a versão (equipe, 23/12): os números físicos ainda são estimativas */}
+      <span className="version-tag simv-version" title="Rigidez das ligações, ímãs e atrito são estimados pelos artigos (TFG 2026, Oliveira 2008): veja e troque em Configurações › Física quando a equipe medir.">
+        v{VERSION_SHORT} · resultados estimados
+      </span>
     </div>
   );
 }

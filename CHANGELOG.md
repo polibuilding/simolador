@@ -24,6 +24,10 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 ## 3.0 — De engenharia
 
+### 3.0.2 — Contato da equipe e aviso de resultados estimados · 23/12/2026
+- **Enviar para a equipe.** Em Configurações › Sobre e na tela de erro, o botão abre o e-mail para **polibuildingusp@gmail.com** com o relatório. O relatório inteiro também é copiado, para colar se o e-mail cortar. O contato aparece nos créditos.
+- **"Resultados estimados" no Simolar.** O aviso fica no canto de baixo, junto com a versão: a rigidez das ligações, os ímãs e o atrito ainda vêm dos artigos, até a equipe medir. Passar o mouse explica. A nota longa saiu dos resultados.
+
 ### 3.0.1 — Ajustes para publicar · 23/12/2026
 - **Reguláveis contadas como os outros kits.** Na paleta, a BX mostra quantas barras reguláveis há nos pacotes do Estoque (8 por pacote) e quantas restam. Cada pacote traz 2 de cada alcance: quando um alcance acaba, a barra é recusada e o rodapé diz quantos pacotes a montagem pede.
 - **Menos texto na tela.** O rodapé fica sempre numa linha, com o essencial: vazio, diz "Clique numa peça à esquerda para começar". As dicas mais longas (montagem, pranchas, mensagens de regra) foram encurtadas.

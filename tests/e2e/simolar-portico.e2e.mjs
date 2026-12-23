@@ -46,6 +46,7 @@ export default async function () {
       const s = window.__simolador.sim.store.getState();
       return { exag: s.exagNow, max: s.res?.maxDisp };
     });
+    assert(/resultados estimados/.test(await page.locator(".simv-version").innerText()), "o aviso de resultados estimados junto da versão");
     assert(st.max > 0.3 && st.max < 3, `a flecha da viga entra no maior deslocamento (${st.max} mm)`);
     assert(st.exag <= 20, `a escala automática fica razoável (×${st.exag})`);
     // a deformada desenhada fica perto da estrutura: nenhum ponto a mais de 15 % do tamanho dela
