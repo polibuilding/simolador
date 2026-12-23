@@ -75,3 +75,4 @@ v2.0.0-beta.31 0a6abc4 Esc não sai das pranchas
 v2.0.0 dd3e562 Tudo na versão principal
 v3.0.0 73e0632 Linha de engenharia: flambagem do conjunto
 v3.0.1 ebcd82a Ajustes para publicar
+v3.0.2 700e661 Contato da equipe e aviso de resultados estimados
