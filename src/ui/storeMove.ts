@@ -33,7 +33,7 @@ export const moveSlice = (set: Set, get: Get): Pick<State, "rotate" | "startMove
   startMoveNode: (viaDrag) => {
     const sel = get().selection;
     if (sel?.kind !== "node") return set({ hint: "Selecione uma esfera ou ligação de base para mover só o nó." });
-    set({ tool: { kind: "moveNode", nodeId: sel.id, viaDrag }, ghost: null, hint: "Leve a esfera pelo caminho: azul pode, vermelho não. Tab percorre as referências; Espaço amplia o que mexe junto; Esc cancela." });
+    set({ tool: { kind: "moveNode", nodeId: sel.id, viaDrag }, ghost: null, hint: "Caminho: azul pode, vermelho não · Tab: referências · Espaço amplia · Esc cancela." });
   },
   startMoveBody: () => {
     markTutorial("rigidez");

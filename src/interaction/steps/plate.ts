@@ -48,7 +48,7 @@ export function plateStep(ctx: Ctx, ev: PointerEvent, rect: DOMRect, model: Mode
     }
     if (best) return showPlate(model, best.ids, inv);
     const k = plateSpotsFor(model, inv).length;
-    return st.setGhost(null, k ? `Placa ajustável: leve o cursor a um dos ${k} pontos verdes (vãos onde ela cabe), ou clique nas esferas do contorno e feche na primeira.` : "Placa ajustável: clique nas esferas do contorno, em ordem; para fechar, clique de novo na primeira.");
+    return st.setGhost(null, k ? `Placa ajustável: clique num dos ${k} pontos verdes, ou nas esferas do contorno.` : "Placa ajustável: clique nas esferas do contorno, em ordem, e feche na primeira.");
   }
   // fechar: de novo na primeira, ou fora de uma esfera (e Enter), com 3 ou mais
   if (n >= 3 && (on === chosen[0] || !on)) return showPlate(model, chosen, inv, " · Backspace tira a última esfera; Esc recomeça.");

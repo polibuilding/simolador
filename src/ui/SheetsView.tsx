@@ -762,17 +762,17 @@ export function SheetsView() {
           note ??
           (cutting
             ? cutting.a
-              ? "Clique no segundo ponto da linha de corte. O corte olha para a esquerda de quem vai do 1º ao 2º ponto."
+              ? "Clique no segundo ponto (o corte olha para a esquerda de quem vai do 1º ao 2º)."
               : hcut
-                ? `Clique para cortar a ${heightText(hcut.h, "cm", MOD).replace("ALTURA = ", "")} da chapa: sai uma planta baixa nessa altura. Esc cancela.`
-                : "Numa planta baixa, clique no primeiro ponto da linha de corte. Numa vista, clique na altura para uma planta baixa cortada. Esc cancela."
+                ? `Clique para uma planta baixa a ${heightText(hcut.h, "cm", MOD).replace("ALTURA = ", "")} da chapa · Esc cancela`
+                : "Planta: clique no 1º ponto do corte · vista: clique na altura · Esc cancela"
             : armed
             ? `Clique na prancha onde vai ${armedName} (escala ${fmt(used)}). Esc cancela.`
             : picked.length
-              ? `${picked.length} ${picked.length > 1 ? "itens escolhidos" : "item escolhido"}: arraste um deles para mover todos. Delete tira os desenhos da prancha; Esc limpa.`
+              ? `${picked.length} ${picked.length > 1 ? "itens escolhidos" : "item escolhido"}: arraste para mover · Delete tira · Esc limpa`
             : selInfo
-              ? `${selInfo.entry}: arraste para mudar de lugar. Delete tira da prancha; Esc fecha.`
-              : "Clique num desenho para ajustar ou num título para editar. Arraste o que quiser mover; no papel vazio, arraste para escolher vários.")}
+              ? `${selInfo.entry}: arraste para mover · Delete tira · Esc fecha`
+              : "Clique num desenho para ajustar · arraste para mover")}
       </p>
       {editing && (
         <input

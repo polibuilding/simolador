@@ -24,6 +24,12 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 ## 3.0 — De engenharia
 
+### 3.0.1 — Ajustes para publicar · 23/12/2026
+- **Reguláveis contadas como os outros kits.** Na paleta, a BX mostra quantas barras reguláveis há nos pacotes do Estoque (8 por pacote) e quantas restam. Cada pacote traz 2 de cada alcance: quando um alcance acaba, a barra é recusada e o rodapé diz quantos pacotes a montagem pede.
+- **Menos texto na tela.** O rodapé fica sempre numa linha, com o essencial: vazio, diz "Clique numa peça à esquerda para começar". As dicas mais longas (montagem, pranchas, mensagens de regra) foram encurtadas.
+- **Configurações mais simples.** A aba Peças junta todas as medidas das peças (o cabo e o enrijecedor também), e Medidas gerais fica com o resto (chapa, encaixe, ímã das peças impressas). Saíram os textos de topo das abas.
+- **Créditos** sem o Desafio Poli-USP.
+
 ### 3.0.0 — Linha de engenharia: flambagem do conjunto · 23/12/2026
 O número passa para a linha 3, a de engenharia: o Simolar já faz estaticidade, deformação, rompimento, mesa, vibração e, agora, a flambagem do conjunto. Tudo da 2.x continua igual.
 - **Flambagem do conjunto.** Além de cada mola, o Simolar confere a carga crítica da estrutura inteira. Ela pega o pilar em balanço, o pórtico que desloca de lado e a treliça que perde a estabilidade lateral. Os resultados mostram "Flambagem do conjunto: com N× as cargas de agora", e "Até romper" para nela quando ela vem primeiro.

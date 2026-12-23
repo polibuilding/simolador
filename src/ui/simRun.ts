@@ -99,7 +99,7 @@ export async function runUntil(loadId: string) {
   try {
     const r = await femUntil({ catalog, model, lc: caseOf(st.setup, st.tool === "vento"), loadId });
     if (r.kind === "nao") {
-      useSim.setState({ hint: "Não rompe nem com 100 kg nesta carga: quem segura é outra coisa (ou a estrutura é muito rígida nessa direção).", until: null });
+      useSim.setState({ hint: "Não rompe nem com 100 kg nesta carga.", until: null });
       return;
     }
     const g = r.kind === "rompe" ? Math.round(r.g * 10) / 10 : 0;

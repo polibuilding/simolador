@@ -3,7 +3,7 @@ import { PieceActions } from "./PieceActions";
 import { catalog } from "../core/catalog";
 import { available, stockOf, usage } from "../core/inventory";
 import { ropePlan, ropeSpec, STIFF_TOOL } from "../core/rope";
-import { withUserPieces } from "../core/userPieces";
+import { adjustableModels, withUserPieces } from "../core/userPieces";
 import { LIGHT_BALL, lightBallCount } from "../core/lightBalls";
 import { ADJ_BAR, ADJ_PLATE, ADJ_RC, ADJ_TIE, adjustableNeeds, isKitXTool } from "../core/adjustable";
 
@@ -274,6 +274,13 @@ function usePalette() {
   const rope = ropePlan(catalog, model);
   const info = (code: string) => {
     const armed = tool.kind === "place" && tool.code === code;
+    // barra ajustável com o estoque contado: o total das reguláveis dos pacotes (como os outros kits); o alcance de cada
+    // modelo continua limitando na hora de pôr (S6). Fora de B3–B15 é fabricada e não conta: nunca fica cinza.
+    if (code === ADJ_BAR && !inventory.unlimited) {
+      const total = adjustableModels(catalog).reduce((s, m) => s + available(catalog, inventory, m.code), 0);
+      const used = Object.values(adjustableNeeds(catalog, model).perModel).reduce((s, n) => s + n, 0);
+      if (total > 0) return { total, left: total - used, armed, empty: false, unit: "" };
+    }
     if (code === LIGHT_BALL || isKitXTool(code)) return { total: Infinity, left: Infinity, armed, empty: false, unit: "" };
     if (code === "CABLE") {
       // cabo: em centímetros (rolos × 3,35 m menos os pedaços); a quantidade de cabos é limitada pelas ligações
@@ -429,7 +436,7 @@ export function Palette({ hidden = false }: { hidden?: boolean }) {
                   <strong>{code}</strong>
                   <KitDots code={code} />
                 </span>
-                {isKitXTool(code) && <AdjustCount code={code} />}
+                {isKitXTool(code) && !Number.isFinite(total) && <AdjustCount code={code} />}
                 {/* sem limite: não mostra quantidade */}
                 {Number.isFinite(total) && (
                   <span className="piece-count" title={unit ? `restam ${left} de ${total} ${unit}` : undefined}>

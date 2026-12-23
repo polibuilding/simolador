@@ -2,6 +2,7 @@
 // Nenhum número fixo aqui: tudo vem de catalog.settings (data/parametros.xlsx).
 import type { Catalog } from "./catalog";
 import { available, regulableOf, remaining, type InventoryConfig } from "./inventory";
+import { adjustableNeeds } from "./adjustable";
 import { boardAt, frameRadAt } from "./boards";
 import { polygonsCross, rc90Outline, segmentHitsPolygon } from "./geom";
 import { ropeEndAt, ropeInfo } from "./rope";
@@ -27,18 +28,22 @@ export const thinName = (cat: Catalog, code: string) => (typeOf(cat, code) === "
 export function stockErrors(cat: Catalog, inv: InventoryConfig, model: Model, code: string): string[] {
   if (remaining(cat, inv, model, code) >= 1) return [];
   const reg = regulableOf(cat, code);
-  return [reg ? regulableText(cat, inv, reg) : `Acabaram as ${code} do estoque.`];
+  return [reg ? regulableText(cat, reg, model) : `Acabaram as ${code} do estoque.`];
 }
 
 /** S6: barra criada que sai de uma regulável e já não tem regulável no Estoque (null se cabe ou se é fabricar). */
 export function regulableBlock(cat: Catalog, inv: InventoryConfig, model: Model, code: string): string | null {
   const reg = inv.unlimited ? null : regulableOf(cat, code);
-  return reg && remaining(cat, inv, model, code) < 1 ? regulableText(cat, inv, reg) : null;
+  return reg && remaining(cat, inv, model, code) < 1 ? regulableText(cat, reg, model) : null;
 }
 
 /** S6: a barra criada sai de uma regulável; os pacotes de Reguláveis do Estoque limitam quantas de cada modelo. */
-function regulableText(cat: Catalog, inv: InventoryConfig, reg: string): string {
-  return `Acabaram as reguláveis ${reg} do estoque (${available(cat, inv, reg)} nos pacotes escolhidos). Aumente as Reguláveis no Estoque.`;
+function regulableText(cat: Catalog, reg: string, model: Model): string {
+  // quantos pacotes a montagem pede com mais esta barra (cada pacote traz poucas de cada alcance)
+  const per = Number(cat.settings.regulavel_pacote_por_modelo) || 2;
+  const used = adjustableNeeds(cat, model).perModel[reg] ?? 0;
+  const need = Math.ceil((used + 1) / per);
+  return `Acabaram as ${reg} (alcance desta barra): precisa de ${need} ${need === 1 ? "pacote" : "pacotes"} de Reguláveis no Estoque.`;
 }
 
 /**
@@ -49,10 +54,10 @@ export function stockBlock(cat: Catalog, inv: InventoryConfig, model: Model, cod
   if (inv.unlimited || !cat.pieces[code]) return null;
   const left = remaining(cat, inv, model, code);
   const reg = regulableOf(cat, code);
-  if (left < 1 && reg) return regulableText(cat, inv, reg);
+  if (left < 1 && reg) return regulableText(cat, reg, model);
   if (left < 1) return `Acabaram as ${code} do estoque (${available(cat, inv, code)} nos kits escolhidos). Aumente os kits no Estoque.`;
   if (cat.pieces[code].type === "bar" && remaining(cat, inv, model, "C") < 1) {
-    return `Acabaram as esferas (C) do estoque (${available(cat, inv, "C")} nos kits escolhidos): a ${code} só entra ligando duas esferas que já existem. Aumente os kits no Estoque.`;
+    return `Acabaram as esferas (C): a ${code} só liga duas esferas que já existem. Aumente os kits no Estoque.`;
   }
   return null;
 }

@@ -228,7 +228,7 @@ export function linkStep(ctx: Ctx, ev: PointerEvent, rect: DOMRect, model: Model
       null,
       from
         ? `Primeira esfera ${fmt(model.nodes[from].pos)}: clique na outra esfera (Tab troca quem anda). Clique de novo nesta (ou Esc) cancela.`
-        : "Clique para começar a ligação nesta esfera; depois clique na outra esfera. Ou leve o cursor até um ponto verde, amarelo ou laranja.",
+        : "Clique nesta esfera e depois na outra, ou leve até um ponto verde, amarelo ou laranja.",
     );
     return true;
   }

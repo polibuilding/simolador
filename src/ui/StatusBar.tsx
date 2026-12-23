@@ -10,15 +10,22 @@ export function HintLine() {
   const ok = ghost ? (ghost.kind === "group" ? ghost.check.ok : ghost.cand.check.ok) : null;
   const state = ok === false ? "bad" : "info";
   const dragging = tool.kind !== "select" && tool.viaDrag;
+  // poucas palavras, sempre numa linha só (equipe, 23/12): o rodapé diz o essencial
+  const empty = useApp((s) => Object.keys(s.history.present.nodes).length === 0);
+  const bar = tool.kind === "place" && catalog.pieces[tool.code]?.type === "bar";
   const message =
     hint ??
     (tool.kind === "select"
-      ? "Clique seleciona · arraste uma peça para mover a estrutura · duplo clique: a peça anda e a estrutura acompanha · direito gira a vista. ? mostra os atalhos."
+      ? empty
+        ? "Clique numa peça à esquerda para começar."
+        : "Duplo clique numa peça para movê-la · direito gira a vista · ? atalhos"
       : ok
         ? dragging
           ? "Solte para encaixar."
-          : `Clique para encaixar. R gira;${tool.kind === "place" && catalog.pieces[tool.code]?.type === "bar" ? " Shift inclina a barra;" : ""} Esc para parar.`
-        : "Leve a peça até um ponto verde ou até uma esfera.");
+          : bar
+            ? "Clique para encaixar · R gira · Shift inclina · Esc sai"
+            : "Clique para encaixar · R gira · Esc sai"
+        : "Leve a peça até um ponto verde ou uma esfera.");
   return (
     <p className={`hint-line ${state}`} role="status" aria-live="polite">
       {message}

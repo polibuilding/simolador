@@ -39,7 +39,7 @@ export function validateRope(cat: Catalog, inv: InventoryConfig, model: Model, a
   const info = ropeInfo(cat, A.pos, B.pos, ends);
   if (!info) {
     const d = len(sub(B.pos, A.pos)) * s.modulo_mm;
-    return result([`Curto demais para um cabo: as ligações das pontas pedem ${fmt(ropeMinMm(cat, ends))} mm entre os centros; aqui são ${fmt(d)} mm.`]);
+    return result([`Curto demais para um cabo: pede ${fmt(ropeMinMm(cat, ends))} mm entre os centros; aqui são ${fmt(d)} mm.`]);
   }
   if (onGround(A.pos, B.pos)) errors.push("Nada pode ficar deitado na chapa."); // G6
 
@@ -52,7 +52,7 @@ export function validateRope(cat: Catalog, inv: InventoryConfig, model: Model, a
       if (isRopeCode(cat, m.code)) continue; // outro cabo perto: os dois vão num clip múltiplo (K11), não bloqueia
       const ang = angleDeg(directionFrom(model, m, id), dir);
       if (ang < minA - 0.5) {
-        errors.push(`O cabo ficaria a ${ang.toFixed(0)}° de outra peça na esfera (mínimo ${minA}°): a ligação de cabo não teria lugar.`);
+        errors.push(`O cabo ficaria a ${ang.toFixed(0)}° de outra peça (mínimo ${minA}°): não há lugar para a ligação.`);
         break;
       }
     }

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { baseCatalog, catalog, CONFIG_KEY, CONFIG_TEST, configState, type PhysicsInfo } from "../core/catalog";
 import {
   applyConfig, BASIC_FIELDS, checkConfig, PHYSICS_FIELDS, diffOverrides, emptyOverrides, fieldError, isEmptyOverrides, MEASURE_FIELDS, pieceFieldError,
-  pieceFields, ROPE_FIELDS, type Field, type Overrides,
+  pieceFields, PIECE_FIELDS, type Field, type Overrides,
 } from "../core/config";
 import { configImpact } from "./configImpact";
 import { useApp, useModel } from "./store";
@@ -40,7 +40,7 @@ function useDraft() {
   const preview = useMemo(() => applyConfig(baseCatalog, draft), [draft]);
   const fieldErrors = useMemo(() => {
     const out: string[] = [];
-    for (const f of [...BASIC_FIELDS, ...MEASURE_FIELDS, ...ROPE_FIELDS]) {
+    for (const f of [...BASIC_FIELDS, ...MEASURE_FIELDS, ...PIECE_FIELDS]) {
       const v = draft.settings[f.key];
       if (v !== undefined) {
         const e = fieldError(f, v);
@@ -173,7 +173,6 @@ function PhysicsTab({ d }: { d: ReturnType<typeof useDraft> }) {
   const groups = [...new Set(PHYSICS_FIELDS.map((f) => info.get(f.key)?.group ?? "Física"))];
   return (
     <>
-      <p className="cfg-lead">Valores para a simulação (Simolar). Os <b>estimados</b> saem de contas e dos artigos (TFG da UPC 2026, Oliveira 2008); quando a equipe medir, troque aqui. Passe o mouse no nome para ver a fonte e o ensaio que confere.</p>
       {groups.map((g) => (
         <section key={g}>
           <p className="cfg-sub">{g}</p>
@@ -187,8 +186,7 @@ function PhysicsTab({ d }: { d: ReturnType<typeof useDraft> }) {
 const TABS = [
   { id: "geral", label: "Geral", hint: "Módulo, ângulos, chapa" },
   { id: "pecas", label: "Peças", hint: "Medidas e pesos" },
-  { id: "medidas", label: "Medidas gerais", hint: "Esfera, mola, GC, RC90" },
-  { id: "cabo", label: "Cabo e enrijecedor", hint: "Kit 3" },
+  { id: "medidas", label: "Medidas gerais", hint: "Chapa, encaixe, ímã" },
   { id: "fisica", label: "Física", hint: "Para a simulação" },
 ] as const;
 const PERSONAL = [
@@ -242,11 +240,11 @@ function AdvancedInner() {
           <div className="cfg-content">
             {tab === "geral" && BASIC_FIELDS.map((f) => <FieldRow key={f.key} f={f} d={d} />)}
             {tab === "medidas" && MEASURE_FIELDS.map((f) => <FieldRow key={f.key} f={f} d={d} />)}
-            {tab === "cabo" && ROPE_FIELDS.map((f) => <FieldRow key={f.key} f={f} d={d} />)}
             {tab === "fisica" && <PhysicsTab d={d} />}
             {tab === "pecas" && (
               <>
-                <p className="cfg-lead">Medidas de cada peça (em mm) e peso (em g). As que saem das regras mudam sozinhas com o módulo; um valor digitado aqui vale no lugar da regra. Vazio volta ao padrão.</p>
+                {PIECE_FIELDS.map((f) => <FieldRow key={f.key} f={f} d={d} />)}
+                <p className="cfg-sub">Cada peça</p>
                 <table className="cfg-table">
                   <tbody>
                     {order.map((code) => {
@@ -364,7 +362,7 @@ function TutorialTab({ onDo }: { onDo: () => void }) {
   const done = steps.filter((s) => s.done).length;
   return (
     <div className="cfg-tutorial">
-      <p className="cfg-lead">Primeiros passos: {done} de {steps.length} feitos. Cada passo se marca sozinho quando aparece na estrutura.</p>
+      <p className="cfg-lead">{done} de {steps.length} feitos</p>
       <ol>
         {steps.map((s) => (
           <li key={s.id} className={s.done ? "done" : ""}>
@@ -400,7 +398,6 @@ function AppearanceTab() {
   );
   return (
     <div className="cfg-appearance">
-      <p className="cfg-lead">Como o programa aparece só para você (fica neste navegador; não muda o projeto).</p>
       {opt("theme", "Tema", [["claro", "Claro"], ["escuro", "Escuro"], ["sistema", "Do sistema"]])}
       {opt("plate", "Chapa", [["auto", "Do tema"], ["preta", "Preta"], ["grafite", "Grafite"], ["clara", "Clara"]])}
       {opt("background", "Fundo da cena", [["claro", "Padrão"], ["cinza", "Contraste"]])}
@@ -425,10 +422,8 @@ function ProfileTab() {
   };
   return (
     <div className="cfg-profile">
-      <p className="cfg-lead">Fica neste navegador. Aparece na capa das pranchas, ao lado da data.</p>
       <label className="cfg-row"><span className="cfg-label">Nome</span><input value={p.name} onChange={set("name")} placeholder="Seu nome" /></label>
       <label className="cfg-row"><span className="cfg-label">Equipe</span><input value={p.team} onChange={set("team")} placeholder="Ex.: Poli Mola" /></label>
-      <p className="cfg-foot">Os modelos enviados para a biblioteca online vão aparecer aqui quando ela existir.</p>
     </div>
   );
 }
@@ -442,7 +437,6 @@ function LanguageTab() {
   };
   return (
     <div className="cfg-language">
-      <p className="cfg-lead">Idioma da interface (fica neste navegador). A troca é na hora, sem recarregar.</p>
       <div className="cfg-row">
         <span className="cfg-label">Idioma</span>
         <span className="segmented notranslate">
@@ -451,7 +445,6 @@ function LanguageTab() {
           ))}
         </span>
       </div>
-      <p className="cfg-foot">As pranchas continuam em português, no padrão do Desafio. O que ainda não foi traduzido aparece em português.</p>
     </div>
   );
 }
@@ -518,13 +511,12 @@ function AboutTab() {
         </div>
       ) : <p className="cfg-foot">O histórico completo está no CHANGELOG do repositório.</p>}
       <p className="about-sub">Algo deu errado?</p>
-      <p className="cfg-foot">Copie o relatório e mande para a equipe: versão, navegador, placa de vídeo, o tamanho da estrutura e os últimos erros (nada do seu perfil).</p>
       <div className="cfg-actions">
         <button className="ghost" onClick={() => void copyReport().then((r) => setCopied(r === "copiado" ? "Relatório copiado." : "Relatório baixado (.txt)."))}>Copiar relatório de erro</button>
         {copied && <span className="cfg-foot">{copied}</span>}
       </div>
       <p className="about-sub">Créditos</p>
-      <p className="cfg-foot">Feito pela equipe Poli Mola, da Poli Building (Poli-USP), para o Desafio Poli-USP. O Kit Mola é criação de Márcio Sequeira de Oliveira (molamodel.com). Código: github.com/polibuilding/simolador.</p>
+      <p className="cfg-foot">Feito pela equipe Poli Mola, da Poli Building (Poli-USP). O Kit Mola é criação de Márcio Sequeira de Oliveira (molamodel.com). Código: github.com/polibuilding/simolador.</p>
     </div>
   );
 }

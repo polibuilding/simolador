@@ -105,7 +105,7 @@ export function rcStep(ctx: Ctx, ev: PointerEvent, rect: DOMRect, model: Model, 
       return st.setGhost(null, "Clique para escolher esta GC; depois, a mola que sai dela.");
     }
     if (onBar) cmd.rcPick = onBar;
-    return st.setGhost(null, onBar ? "Clique para escolher esta mola; depois, outra da mesma esfera (ou a GC dela)." : "RC ajustável: leve o cursor a um ponto verde (cantos onde ela cabe), ou clique numa mola e em outra da mesma esfera, ou numa GC e na mola dela.");
+    return st.setGhost(null, onBar ? "Clique nesta mola e depois em outra da mesma esfera (ou na GC)." : "RC ajustável: clique num ponto verde, ou em duas molas da mesma esfera.");
   }
   if (onGc) {
     const m = model.members[from];

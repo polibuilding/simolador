@@ -44,7 +44,7 @@ export function collisionErrors(cat: Catalog, model: Model, a: Vec3, b: Vec3, fr
       if (gap < minD) {
         const reach = len(sub(n.pos, a));
         return [
-          `A ponta cairia a ${mm(gap)} mm de outra esfera. Para ligar nela, as esferas teriam de estar a ${mm(L)} mm; estão a ${mm(reach)} mm.`,
+          `A ponta cairia a ${mm(gap)} mm de outra esfera: para ligar, teriam de estar a ${mm(L)} mm (estão a ${mm(reach)}).`,
         ];
       }
     }
@@ -135,7 +135,7 @@ export function gcTiltError(cat: Catalog, dir: Vec3): string | null {
   const min = gcMinBase(cat);
   const elev = (Math.asin(Math.max(-1, Math.min(1, norm(dir)[1]))) * 180) / Math.PI; // ângulo com a chapa
   return elev < min - 0.5
-    ? `Na ligação de base (GC) a mola faz no mínimo ${min}° com a chapa (até ${90 - min}° a partir da vertical); aqui seriam ${elev.toFixed(0)}° com a chapa.`
+    ? `Na GC, a mola faz no mínimo ${min}° com a chapa; aqui seriam ${elev.toFixed(0)}°.`
     : null;
 }
 /** C7: uma esfera em `p` (que não é ponta da peça) encostaria no meio de alguma peça? */

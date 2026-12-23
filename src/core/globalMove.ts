@@ -118,7 +118,7 @@ export function globalMoveOptions(cat: Catalog, model: Model, ref: MoveRef, free
   // E2i: diagonais e tirantes esticados não deixam as esferas se afastarem; se seguram todos os movimentos da peça,
   // ela fica travada (só "para um lado" segue o caminho, com o vermelho onde algum tirante esticaria)
   if (handTieMotion(mech, x0, hand) === "nenhum") {
-    return { mode: "locked", reason: `Travado pelas diagonais: ${locks.ties > 1 ? "elas só trabalham à tração e seguram" : "ela só trabalha à tração e segura"} os movimentos dessa peça (E2i). M leva a peça para outro lugar.`, dof: mob.dof };
+    return { mode: "locked", reason: "Travado pelas diagonais (só tração, E2i). M leva a peça para outro lugar.", dof: mob.dof };
   }
   const tracked = trackedFor(cat, model, ref, nodes);
   const evalX = (x: Float64Array): NodeMove => {

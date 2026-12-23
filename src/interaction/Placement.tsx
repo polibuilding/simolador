@@ -287,7 +287,7 @@ export function Placement() {
         // dois erros seguidos em pouco tempo: solta a peça da mão (o modelo não muda)
         if (now - lastError < 1500 && st.tool.kind !== "select") st.disarm();
         lastError = now;
-        useApp.setState({ ghost: null, hint: "Algo deu errado neste ponto e o comando recomeçou (nada foi perdido). Se repetir, Esc e tente de novo." });
+        useApp.setState({ ghost: null, hint: "Algo deu errado e o comando recomeçou (nada foi perdido)." });
       }
     };
 

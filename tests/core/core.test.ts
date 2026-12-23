@@ -103,7 +103,7 @@ describe("regras", () => {
     expect(usage(m).C).toBe(12);
     expect(validateMember(catalog, kit1, m, "B6", tops[0], [3, 24, 3]).errors.join()).toMatch(/esferas \(C\)/);
     expect(validateMember(catalog, kit1, m, "B6", tops[0], [9, 18, 3]).ok).toBe(true); // viga entre dois topos
-    expect(stockBlock(catalog, kit1, m, "B6")).toMatch(/esferas \(C\).*só entra ligando/);
+    expect(stockBlock(catalog, kit1, m, "B6")).toMatch(/esferas \(C\).*só liga duas esferas/);
     expect(stockBlock(catalog, kit1, m, "D6x6")).toBeNull(); // a diagonal não leva esfera
     expect(stockBlock(catalog, { kits: { "1": 0 }, unlimited: false }, m, "B6")).toMatch(/Acabaram as B6/);
     expect(stockBlock(catalog, { kits: {}, unlimited: true }, m, "B6")).toBeNull();

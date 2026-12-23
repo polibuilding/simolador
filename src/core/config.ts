@@ -33,6 +33,15 @@ export const BASIC_FIELDS: Field[] = [
 
 /** Avançadas: medidas gerais e do Kit 3. */
 export const MEASURE_FIELDS: Field[] = [
+  { key: "chapa_espessura_mm", label: "Chapa: espessura", unit: "mm", min: 1, max: 10, step: 0.1 },
+  { key: "tolerancia_encaixe_mm", label: "Tolerância de encaixe", unit: "mm", min: 0.05, max: 3, step: 0.05 },
+  { key: "ima_impressao_diametro_mm", label: "Superímã das placas impressas: diâmetro", unit: "mm", min: 1, max: 10, step: 0.1, help: "É o diâmetro do furo no chanfro de cada canto da placa exportada para impressão 3D (sem folga)." },
+  { key: "ima_impressao_altura_mm", label: "Superímã das placas impressas: altura", unit: "mm", min: 0.5, max: 10, step: 0.1, help: "É a profundidade do furo, para dentro do canto." },
+  { key: "cabo_angulo_minimo_graus", label: "Cabo: ângulo mínimo com outra peça na esfera", unit: "°", min: 0, max: 60, step: 1 },
+];
+
+/** Medidas das peças por tipo (aba Peças, acima da tabela de cada peça; desde 3.0.1 o cabo e o enrijecedor também). */
+export const PIECE_FIELDS: Field[] = [
   { key: "esfera_diametro_mm", label: "Esfera: diâmetro", unit: "mm", min: 5, max: 40, step: 0.1 },
   { key: "barra_diametro_mm", label: "Mola: diâmetro", unit: "mm", min: 2, max: 15, step: 0.1 },
   { key: "barra_desconto_mm", label: "Mola: desconto (comprimento = vão × M − desconto)", unit: "mm", min: 0, max: 40, step: 0.1 },
@@ -46,20 +55,12 @@ export const MEASURE_FIELDS: Field[] = [
   { key: "gc_centro_esfera_mm", label: "GC: centro da esfera acima da chapa", unit: "mm", min: 2, max: 30, step: 0.1 },
   { key: "rc90_cateto_mm", label: "RC90: lado maior", unit: "mm", min: 5, max: 40, step: 0.1 },
   { key: "rc90_espessura_mm", label: "RC90: espessura", unit: "mm", min: 2, max: 15, step: 0.1 },
-  { key: "chapa_espessura_mm", label: "Chapa: espessura", unit: "mm", min: 1, max: 10, step: 0.1 },
-  { key: "tolerancia_encaixe_mm", label: "Tolerância de encaixe", unit: "mm", min: 0.05, max: 3, step: 0.05 },
-  { key: "ima_impressao_diametro_mm", label: "Superímã das placas impressas: diâmetro", unit: "mm", min: 1, max: 10, step: 0.1, help: "É o diâmetro do furo no chanfro de cada canto da placa exportada para impressão 3D (sem folga)." },
-  { key: "ima_impressao_altura_mm", label: "Superímã das placas impressas: altura", unit: "mm", min: 0.5, max: 10, step: 0.1, help: "É a profundidade do furo, para dentro do canto." },
-];
-
-export const ROPE_FIELDS: Field[] = [
   { key: "cabo_passo_mm", label: "Cabo: distância entre bolinhas", unit: "mm", min: 1, max: 10, step: 0.01, help: "Conte as bolinhas em 10 cm e divida 100 mm pela contagem." },
   { key: "cabo_bolinha_mm", label: "Cabo: diâmetro da bolinha", unit: "mm", min: 0.5, max: 8, step: 0.1 },
   { key: "cabo_rolo_mm", label: "Cabo: comprimento do rolo", unit: "mm", min: 500, max: 20000, step: 1 },
   { key: "cabo_ligacao_mm", label: "CABLE C: da esfera à ponta do anel", unit: "mm", min: 3, max: 60, step: 0.1 },
   { key: "cabo_clip_mm", label: "CABLE CLIP C: do anel à bolinha", unit: "mm", min: 2, max: 40, step: 0.1 },
   { key: "cabo_ajuste_mm", label: "CABLE C: ajuste do esticador", unit: "mm", min: 0, max: 20, step: 0.1 },
-  { key: "cabo_angulo_minimo_graus", label: "Cabo: ângulo mínimo com outra peça na esfera", unit: "°", min: 0, max: 60, step: 1 },
   { key: "enrijecedor_diametro_mm", label: "Enrijecedor: diâmetro", unit: "mm", min: 6.5, max: 20, step: 0.1 },
 ];
 
@@ -113,7 +114,7 @@ export const PHYSICS_FIELDS: Field[] = [
   { key: "vento_cd_placa", label: "Vento: arrasto da placa (Cd)", unit: "", min: 0, max: 5, step: 0.05 },
 ];
 
-export const ALL_FIELDS = [...BASIC_FIELDS, ...MEASURE_FIELDS, ...ROPE_FIELDS, ...PHYSICS_FIELDS];
+export const ALL_FIELDS = [...BASIC_FIELDS, ...MEASURE_FIELDS, ...PIECE_FIELDS, ...PHYSICS_FIELDS];
 const FIELD = new Map(ALL_FIELDS.map((f) => [f.key, f]));
 
 /** Medidas editáveis de cada peça (Avançadas > Peças). `weightG` = peso (g; no cabo, g por metro). */

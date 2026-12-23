@@ -35,7 +35,7 @@ describe("edição por pares (2.x)", () => {
     m = addMember(m, "B6", id(m, [9, 0, 3]), [9, 6, 3]).model;
     m = addMember(m, "B6", id(m, [3, 6, 3]), [9, 6, 3]).model;
     const [pilar, , viga] = Object.keys(m.members);
-    expect(setBarAngle(catalog, m, pilar, viga, 100).error).toMatch(/não gira sozinha/);
+    expect(setBarAngle(catalog, m, pilar, viga, 100).error).toMatch(/presa à estrutura/);
   });
 
   it("duas GCs: distância e ângulo; a segunda anda", () => {

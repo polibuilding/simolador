@@ -110,7 +110,7 @@ export function bodyMoveOptions(cat: Catalog, model: Model, ref: BodyRef): BodyM
     }
     const u = norm(sub(P[i1], P[i0]));
     const off = P.find((q) => len(sub(sub(q, P[i0]), scale(u, dot(sub(q, P[i0]), u)))) > 1e-3);
-    if (off) return empty(`Apoiado em ${P.length} GC fora de uma linha: o conjunto não gira como um bloco (só um mecanismo mexeria).`);
+    if (off) return empty(`Apoiado em ${P.length} GC fora de uma linha: não gira como um bloco.`);
     axis = { a: P[i0], b: P[i1] };
     const blocked = baseLocks.find((c) => !c.dirs[1] || Math.abs(dot(norm(c.dirs[1]), u)) < 1 - 1e-6);
     if (blocked) return empty(baseMsg(blocked));

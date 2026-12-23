@@ -25,7 +25,7 @@ export function overlapReport(model: Model): Partial<Pick<State, "multi" | "hint
   const extra = [...new Set(pairs.map(([a, b]) => (before(keep(a), keep(b)) ? b : a)))];
   return {
     multi: extra.map((id) => ({ kind: "node" as const, id })),
-    hint: `Este modelo tem ${extra.length} ${extra.length === 1 ? "esfera sobreposta" : "esferas sobrepostas"} a outra (barra que não chegou na esfera). Já está selecionada: Delete apaga junto com a barra.`,
+    hint: `${extra.length} ${extra.length === 1 ? "esfera sobreposta" : "esferas sobrepostas"} a outra: já selecionada, Delete apaga com a barra.`,
   };
 }
 
@@ -46,7 +46,7 @@ export function restore(): Partial<Pick<State, "history" | "inventory" | "name" 
     const back = restoreBalls(raw, f.model);
     forgetBalls();
     if (back.restored) f = { ...f, model: back.model };
-    const backHint = back.restored ? { hint: `${back.restored} ${back.restored === 1 ? "peça da 2.x voltou" : "peças da 2.x voltaram"} (ligações super leves, RC ajustáveis): perdidas quando a estrutura foi aberta na versão 1.10.9.` } : {};
+    const backHint = back.restored ? { hint: `${back.restored} ${back.restored === 1 ? "peça da 2.x voltou" : "peças da 2.x voltaram"} (perdidas na versão 1.10.9).` } : {};
     const on2x = uses2x(f.model) && !readPref("simolador:ajustavel", false) ? (writePref("simolador:ajustavel", true), { adjustable: true }) : {};
     return { history: createHistory(f.model), inventory: withExtraKits(catalog, f.inventory, f.model), name: f.name, ...(f.sheet ? { sheet: f.sheet } : {}), ...overlapReport(f.model), ...on2x, ...backHint };
   } catch {

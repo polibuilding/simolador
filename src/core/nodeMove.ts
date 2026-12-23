@@ -430,7 +430,7 @@ export function connectReach(
     if (set.locked) return { error: `A ${name} esfera não pode andar: ${set.locked.charAt(0).toLowerCase()}${set.locked.slice(1)}` };
     const from = m.nodes[who].pos;
     const p = set.nearestWith?.({ c, L: dist }, from);
-    if (!p) return { error: `As barras presas à ${name} esfera não deixam ela chegar a ${fmt(L)} M da outra (a ${code} tem ${fmt(L)} M; estão a ${fmt(len(sub(m.nodes[other].pos, m.nodes[who].pos)))} M).` };
+    if (!p) return { error: `As barras presas à ${name} esfera não deixam ela chegar a ${fmt(L)} M da outra (estão a ${fmt(len(sub(m.nodes[other].pos, m.nodes[who].pos)))} M).` };
     const mv = set.evalAt?.(p);
     if (!mv) return { error: `As barras presas à ${name} esfera não deixam ela ir para lá.` };
     if (mv.ids.has(other)) return { error: `A outra esfera anda junto com a ${name}: escolha outra esfera, ou outro modo (Tab).` };

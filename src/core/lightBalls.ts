@@ -40,6 +40,6 @@ export function lightBallBlock(cat: Catalog, inv: InventoryConfig, model: Model,
   if (inv.unlimited) return null;
   const have = available(cat, inv, LIGHT_BALL);
   return lightBallCount(model) + more > have
-    ? `Acabaram as ligações super leves do estoque (${have} nos pacotes escolhidos). Aumente as Super leves no Estoque.`
+    ? `Acabaram as super leves (${have}): aumente as Super leves no Estoque.`
     : null;
 }

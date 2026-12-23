@@ -49,7 +49,7 @@ export function pickSupport(ctx: Ctx, ev: PointerEvent, rect: DOMRect, hit: { x:
       return { pos: null, hint: `Grade desligada: leve o cursor até um ponto ${which}.` };
     }
     const none = !st.snap && (st.guides.blue || st.guides.yellow);
-    return { pos: supportPosition(catalog, hit, false, boardsOf(st.history.present)), hint: none ? "Ainda não há pontos azuis/amarelos: a GC vai livre. Coloque duas GC a um vão de barra para surgirem os triângulos." : null };
+    return { pos: supportPosition(catalog, hit, false, boardsOf(st.history.present)), hint: none ? "Sem pontos azuis ou amarelos ainda: a GC vai livre." : null };
   }
   all.sort((a, b) => a.d - b.d);
   // pontos "disputados": os que estão quase tão perto quanto o mais perto

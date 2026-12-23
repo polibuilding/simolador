@@ -42,7 +42,7 @@ export function setPairAngle(cat: Catalog, model: Model, pr: AnglePair, deg: num
     if (!(deg > 0 && deg <= 180)) return { error: "Use um ângulo entre 0° e 180°." };
     const simple = setBarAngle(cat, model, pr.a, pr.b, deg);
     // só cai no modelo cinemático quando a segunda mola não gira sozinha (anel fechado ou GC)
-    if (simple.model || !/não gira sozinha/.test(simple.error ?? "")) return simple;
+    if (simple.model || !simple.held) return simple;
     const P = (id: string) => model.nodes[id].pos;
     const La = len(sub(P(pr.farA), P(pr.joint)));
     const Lb = len(sub(P(pr.farB), P(pr.joint)));

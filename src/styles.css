@@ -719,6 +719,8 @@ dl { margin: 0 0 16px; }
   position: absolute; left: 50%; bottom: 60px; transform: translateX(-50%); z-index: 4; margin: 0;
   width: max-content; max-width: min(760px, 80%); text-align: center; pointer-events: none;
   font-size: 12px; line-height: 1.45; color: var(--c-3d4644);
+  /* uma linha só (equipe, 23/12): o que não couber termina em "…" */
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .hint-line.bad { color: var(--c-b4373b); }
 /* botão provisório BETA / voltar à oficial (17/11/2026), no canto de baixo à direita, acima da versão */
@@ -996,6 +998,7 @@ dl { margin: 0 0 16px; }
   width: max-content; max-width: min(760px, calc(100% - 32px)); padding: 6px 14px; border-radius: 10px;
   background: rgba(var(--float-rgb), 0.92); border: 1px solid var(--rule); box-shadow: 0 4px 18px rgba(var(--shadow-rgb), 0.06);
   font-size: 12px; line-height: 1.45; color: var(--c-3d4644); text-align: center; pointer-events: none;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .sheets-hint.bad { color: var(--c-b4373b); }
 /* textos que se editam clicando neles (carimbo e títulos dos desenhos) */

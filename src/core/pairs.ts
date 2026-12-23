@@ -59,13 +59,14 @@ export function barPair(cat: Catalog, model: Model, idA: string, idB: string) {
 }
 
 /** Muda o ângulo entre duas molas: a segunda gira em torno da esfera comum, no plano das duas. */
-export function setBarAngle(cat: Catalog, model: Model, idA: string, idB: string, deg: number): { model?: Model; error?: string } {
+/** `held`: a segunda mola não gira sozinha (o que está preso nela volta à estrutura: anel fechado ou GC). */
+export function setBarAngle(cat: Catalog, model: Model, idA: string, idB: string, deg: number): { model?: Model; error?: string; held?: boolean } {
   const pr = barPair(cat, model, idA, idB);
   if (!pr) return { error: "As duas molas precisam ter uma esfera em comum." };
   if (!(deg > 0 && deg <= 180)) return { error: "Use um ângulo entre 0° e 180°." };
   const branch = reach(model, pr.farB, pr.common);
   if (branch.has(pr.farA) || [...branch].some((k) => model.nodes[k].kind === "support")) {
-    return { error: "A segunda mola não gira sozinha: o que está preso nela volta para o resto da estrutura (um anel fechado ou uma GC). Solte essa ligação ou escolha a outra mola como segunda." };
+    return { error: "A segunda mola está presa à estrutura (anel ou GC): escolha a outra como segunda.", held: true };
   }
   const c = model.nodes[pr.common].pos;
   const u = sub(model.nodes[pr.farA].pos, c);
