@@ -1,6 +1,6 @@
 # Casos de validação da simulação (linha 3.x)
 
-Versão 1.3 · 23/12/2026 (1.3: V6 e V7 conferidos na 3.0.0; 1.2: V1 conferido no cálculo da 2.0.0-beta.29; 1.1: V8, a mesa da competição). Lista dos casos que a simulação precisa reproduzir antes de ser publicada. Eles viram testes automáticos em `tests/core/sim/` e, quando der, modelos de exemplo em `examples/validacao/`. Física das peças: `fisica-das-pecas.md`. Plano: `plano-simolador.md` §10.
+Versão 1.4 · 23/12/2026 (1.4: V4 com força na 3.1.0, giro da ponta na esfera; 1.3: V6 e V7 conferidos na 3.0.0; 1.2: V1 conferido no cálculo da 2.0.0-beta.29; 1.1: V8, a mesa da competição). Lista dos casos que a simulação precisa reproduzir antes de ser publicada. Eles viram testes automáticos em `tests/core/sim/` e, quando der, modelos de exemplo em `examples/validacao/`. Física das peças: `fisica-das-pecas.md`. Plano: `plano-simolador.md` §10.
 
 Há três famílias:
 
@@ -21,7 +21,7 @@ Etapa: em que versão da 3.x o caso passa a valer (3.0 estaticidade, 3.1 estáti
 | V1 | B6 em balanço: GC + RC90 presa na vertical, mola horizontal | 11 g (0,108 N) na ponta | flecha **8,0 mm** (±10 %) | TFG §5.1 | ✅ 2.0.0-beta.29 (`calculo.test.ts`; a rigidez da RC90 foi calibrada nele, 175 N·mm/rad) |
 | V2 | mola apoiada em dois apoios, vão 110 mm (deve ser B12) | 84,2 g no meio / 132 g no meio | flecha **7–8 mm** / **13 mm** | TFG §4.3 | 3.1 |
 | V3 | B6 em balanço como V1, **só com uma esfera na ponta** | peso próprio | estimativa 6–11 mm; vale o T3 da equipe | ensaio T3 | 3.1 |
-| V4 | pórtico B6–B12–B6, GC sem RC90, topo em esferas | empurrão lateral | **mecanismo** (tomba) | TFG Fig. 11 | já na 1.7 |
+| V4 | pórtico B6–B12–B6, GC sem RC90, topo em esferas | empurrão lateral | **mecanismo** (tomba) | TFG Fig. 11 | já na 1.7 (geometria); ✅ 3.1.0 com força: o pórtico de B6 tomba com menos de 30 g de lado e, para fora do plano, com 0,89× o peso próprio (giro da ponta na esfera, M14; `calculo.test.ts`) |
 | V5 | V4 + uma diagonal | empurrão lateral | **rígido** para o lado em que a diagonal traciona; mecanismo para o outro | TFG Fig. 12 | ✅ 2.0.0-beta.20 (E2i, geometria); força na 3.2 |
 | V6 | B12 vertical, GC embaixo e esfera em cima | peso no topo | flamba; estimativa 95–110 g; vale o T5 | §5.1 da física; T5 | ✅ 3.0.0: conferência de cada mola (Euler, trecho flexível): 123 g travada de lado |
 | V7 | B12 vertical em GC + RC90, topo livre | peso no topo | flamba; estimativa 23–28 g; vale o T5 | idem | ✅ 3.0.0: flambagem do conjunto, 30,6 g (com a mola de rotação da RC90; `calculo.test.ts`). Antes, a conferência de cada mola dava 207 g |

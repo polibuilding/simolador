@@ -1,6 +1,6 @@
 # Física das peças e ligações do Kit Mola
 
-Versão 1.7 · 23/12/2026 (1.7: flambagem do conjunto no programa, §5.1; 1.6: revisão das estimativas com o cálculo, §8c; 1.5: parâmetros da mesa, da bola, da rampa e do vento na aba Física, §5.4; 1.4: a mesa do ensaio da competição medida no vídeo da equipe, §5.4, e o ensaio T15; 1.3: estimativas para tudo o que faltava medir, na aba Física da planilha e nas Configurações › Física, §8b; 1.2: massas pesadas pela equipe, formato da CC e da CC90 pelas fotos, passo do cabo medido; 1.1: dissertação de Oliveira, 2008). Base de dados física para a linha **3.x** (simulação). Reúne o que se sabe sobre massa, rigidez, resistência e comportamento dinâmico de cada peça e de cada ligação, com a fonte e o grau de confiança de cada número. Dimensões geométricas: `kit-mola-pecas.md`. Plano da simulação: `plano-simolador.md` §10. Regras de montagem: `regras-de-encaixe.md`.
+Versão 1.8 · 23/12/2026 (1.8: giro da ponta da mola na esfera, mola flambada e canto de placa que escorrega no cálculo da 3.1.0, §8d; 1.7: flambagem do conjunto no programa, §5.1; 1.6: revisão das estimativas com o cálculo, §8c; 1.5: parâmetros da mesa, da bola, da rampa e do vento na aba Física, §5.4; 1.4: a mesa do ensaio da competição medida no vídeo da equipe, §5.4, e o ensaio T15; 1.3: estimativas para tudo o que faltava medir, na aba Física da planilha e nas Configurações › Física, §8b; 1.2: massas pesadas pela equipe, formato da CC e da CC90 pelas fotos, passo do cabo medido; 1.1: dissertação de Oliveira, 2008). Base de dados física para a linha **3.x** (simulação). Reúne o que se sabe sobre massa, rigidez, resistência e comportamento dinâmico de cada peça e de cada ligação, com a fonte e o grau de confiança de cada número. Dimensões geométricas: `kit-mola-pecas.md`. Plano da simulação: `plano-simolador.md` §10. Regras de montagem: `regras-de-encaixe.md`.
 
 **Status dos valores** (o mesmo da planilha `parametros.xlsx`):
 
@@ -226,6 +226,7 @@ Notação: c/c = centro a centro das esferas; L_f = comprimento flexível (só a
 | Massa | **13,9 g**: bate com uma esfera de aço maciço de 15 mm (13,87 g), o que confirma o diâmetro e o material | equipe 13/11/2026 | **pesado** |
 | Massa da **ligação super leve (LC)** | **≈ 4,7 g** (65% mais leve), mesmo tamanho; vendida à parte, 12 por pacote (2.x, plano §11.7). Ímã com a **mesma força** da C (equipe 17/11) | embalagem da Mola; equipe 17/11/2026 | fabricante; pesar |
 | Papel mecânico | **rótula**: as peças giram em volta dela; transmite força, não momento (a não ser com RC90, CC ou CC90) | [TFG] Fig. 11; [Oliveira] ensaios 1, 5, 9; 1.7.1; equipe 08/11/2026 | confirmado (duas fontes e a equipe) |
+| Giro da ponta na esfera | pequeno, mas não zero: a face plana do ímã **rola** na esfera e a força que aperta as duas a traz de volta: ≈ (ímã + compressão) × raio = **≈ 15 N·mm/rad** sem carga; escorrega com atrito × (ímã + compressão) × raio ≈ 4,5 N·mm (§8d) | [nós] 3.1.0, conta do contato | estimado (T4) |
 | Peso relativo | "elevado quando comparado ao peso de outros elementos"; pode limitar a montagem | [Oliveira] 8.1 | confirmado |
 
 ### 3.2 Barras B4, B6, B12 (molas)
@@ -533,6 +534,33 @@ Parâmetros **novos**, todos estimados:
 - `bola_contato_ms` 3 ms: a batida aço × madeira.
 
 **O que decide os resultados:** os **ímãs** (T2) e a **rigidez da RC90** (T4 e T12). A deformada já está calibrada no único ensaio com número (V1). Os rompimentos dependem dos limites dos ímãs, que só a equipe pode medir.
+
+### 8d. Giro na esfera, mola flambada e canto de placa (3.1.0, 23/12/2026)
+
+A revisão com a torre "abece-risole" da equipe (1,66 kg, 7 pavimentos) mostrou três coisas que o cálculo da 2.0.0-beta.29 tratava de um jeito só:
+
+**1. A esfera não é uma rótula perfeita.** A ponta da mola é um ímã de face plana (Ø 4 mm) encostado na esfera (Ø 15 mm) num ponto. Para a mola girar em volta do centro da esfera, a face teria de escorregar (o atrito segura até μ·F·r); o caminho mais fácil é a face **rolar** na esfera. Rolando um ângulo θ, o ponto de contato sai do centro do ímã r·θ, e a força que aperta as duas (o ímã F, mais a compressão C da mola) passa a fazer um momento (F + C)·r·θ que traz a face de volta. Então:
+
+- rigidez do giro: **k = fator × (F + C) × r**, com F = `ima_mola_esfera_N` (2 N) e r = 7,5 mm: **≈ 15 N·mm/rad** sem carga (a RC90 tem 175);
+- escorrega com **μ × (F + C) × r** (`atrito_contato` 0,3): ≈ 4,5 N·mm sem carga;
+- `esfera_giro_fator` = 1 (estimado; 0 volta à rótula perfeita). A parte da compressão cresce com a carga, então entra na flambagem do conjunto, e não em K.
+
+**O que isso muda:** a esfera no meio de uma coluna (duas molas alinhadas) deixa de flambar com carga zero e passa a segurar ≈ F·r/(L − r) ≈ 0,18 N numa B6. Um cubo de B6 sem diagonal fica de pé com o peso dele, mas dois pavimentos empilhados não ficam. Um pórtico de esferas tomba para fora do plano com o peso próprio (0,89×) e para o lado com menos de 30 g. Isso combina com o TFG (o pórtico sem RC90 tomba) e com a equipe (a GC é rótula para a estaticidade). **Atenção:** o TFG viu a viga do pórtico de esferas descer **mais** do que a conta de viga rotulada (§2.3). Isso indica que a ponta também **escorrega** (translação), o que este giro não pega. Os dois vão para o T4.
+
+**2. A mola que flamba não quebra.** Ela fica curva e segura só a carga de flambagem: pela elástica, a carga quase não sobe enquanto ela encurta (ΔN ≈ Pcr·Δ/(2L), uma fração Pcr/(2·EA) da rigidez de reta). Na risole, as quatro B12 de baixo recebem 1,55 N com o peso próprio, acima dos 1,21 N de Euler: elas ficam curvas e o resto vai para as placas P6x12 das paredes. Antes, o Simolar dizia que rompia.
+
+**3. O canto de placa escorrega e segura.** O ímã do canto segura de lado ≈ 0,16 N, mais o atrito. Na batida da mesa (≈ 5 g no tampo por 3 ms), as placas de baixo são o caminho mais rígido até o 1º pavimento, e o canto passa do limite. Escorregar o canto é estado (segura com o atrito); rompe o ímã que descola. No ensaio no tempo, só rompe o que passa do limite por mais de 10 ms: um ímã que passa do limite só durante a batida anda centésimos de milímetro.
+
+**Resultado com a risole** (as estimativas de hoje):
+
+| Situação | Antes (3.0.2) | Agora (3.1.0) |
+|---|---|---|
+| Peso próprio | "não fica de pé, 100000 %" | não fica de pé: **tomba com 0,26×** o peso; os pavimentos 42–60 tombam em X (só as ligações seguram) |
+| Com as sugestões de "O que segura" (≈ 20 D6x6 em X nos pavimentos 42–60) | — | fica de pé, flamba com **1,45×** o peso; 8 B12 curvas |
+| Mesa (bola 100 g, 250 mm), travada | parava em 0 s | roda até um ímã de uma B6 da aba descolar (0,02 s pelo lado A; 0,15 s pelo D) |
+| Flambagem do conjunto | a iteração dava 1,48 com K − K_G não positiva | conferida pela fatoração (bisseção quando a iteração não confirma) |
+
+O que mais decide: **`esfera_giro_fator`** (com 3, a risole sem diagonais ficaria de pé). Se a equipe montar a risole e ela ficar de pé, o giro é maior do que a conta: subir o fator até bater (T4: pendurar peso na ponta de uma B6 presa numa esfera, sem RC, e medir o ângulo).
 
 ## 9. Perguntas para a equipe
 

@@ -4,13 +4,15 @@ import { describe, expect, it } from "vitest";
 import { catalog } from "../../src/core/catalog";
 import { emptyModel, type Model } from "../../src/core/model";
 import { buildFem, femParams } from "../../src/core/fem/build";
-import { assembleLoads, dispPoints, report, SAMPLES, solveStatic, type LoadCase } from "../../src/core/fem/solve";
+import { assembleLoads, dispPoints, fricCap, report, SAMPLES, solveStatic, staticFull, type LoadCase } from "../../src/core/fem/solve";
 import { DynSession } from "../../src/core/fem/dynamic";
 import { Skyline, rcm } from "../../src/core/fem/skyline";
 import { untilFailure } from "../../src/core/fem/until";
 import { gfToN, type Load } from "../../src/core/sim/setup";
 
 const M = catalog.settings.modulo_mm as number;
+/** esfera rótula perfeita (sem o giro da ponta na esfera, M14): para as contas fechadas de viga */
+const ideal = { ...catalog, settings: { ...catalog.settings, esfera_giro_fator: 0 } } as typeof catalog;
 const none: LoadCase = { selfWeight: false, loads: [] };
 const at = (lc: LoadCase, loads: Load[]): LoadCase => ({ ...lc, loads });
 
@@ -83,7 +85,7 @@ describe("estática", () => {
     const m = emptyModel();
     m.nodes = { a: { id: "a", kind: "support", pos: [0, 6, 0] }, b: { id: "b", kind: "support", pos: [12, 6, 0] } };
     m.members = { v: { id: "v", code: "B12", a: "a", b: "b" } };
-    const fem = buildFem(catalog, m);
+    const fem = buildFem(ideal, m);
     const loads = assembleLoads(fem, at(none, [{ id: "1", kind: "barra", member: "v", t: 0.5, dir: "-Z", g: 20 }]));
     const s = solveStatic(fem, loads.F);
     const d = dispPoints(fem, s.u, loads);
@@ -94,7 +96,7 @@ describe("estática", () => {
     const exact = (gfToN(20) / (6 * p.EI)) * ((L / 2) ** 3 - a ** 3);
     expect(-d[mid * 3 + 1]).toBeCloseTo(exact, 3);
   });
-  it("pórtico com uma diagonal: segura para um lado (folga + alongamento); para o outro vira mecanismo", () => {
+  it("pórtico com uma diagonal: segura para um lado (folga + alongamento); para o outro vira mecanismo (esferas rótulas)", () => {
     const m = emptyModel();
     m.nodes = {
       g1: { id: "g1", kind: "support", pos: [0, 0, 0] }, g2: { id: "g2", kind: "support", pos: [6, 0, 0] },
@@ -104,7 +106,7 @@ describe("estática", () => {
       p1: { id: "p1", code: "B6", a: "g1", b: "a" }, p2: { id: "p2", code: "B6", a: "g2", b: "b" },
       v: { id: "v", code: "B6", a: "a", b: "b" }, d: { id: "d", code: "D6x6", a: "g1", b: "b" },
     };
-    const fem = buildFem(catalog, m);
+    const fem = buildFem(ideal, m);
     const p = femParams(catalog);
     const P = 0.1;
     const g = (P / 9.80665) * 1000;
@@ -285,5 +287,105 @@ describe("dinâmica", () => {
     };
     const f1 = new DynSession(fem, none, {}).f1;
     expect(run(f1)).toBeGreaterThan(5 * run(f1 / 4));
+  });
+});
+
+describe("ponta da mola na esfera e mola flambada (3.1.0, M14 e M15)", () => {
+  const portal = (): Model => {
+    const m = emptyModel();
+    m.nodes = {
+      g1: { id: "g1", kind: "support", pos: [3, 0, 3] }, g2: { id: "g2", kind: "support", pos: [9, 0, 3] },
+      a: { id: "a", kind: "sphere", pos: [3, 6, 3] }, b: { id: "b", kind: "sphere", pos: [9, 6, 3] },
+    };
+    m.members = { c1: { id: "c1", code: "B6", a: "g1", b: "a" }, c2: { id: "c2", code: "B6", a: "g2", b: "b" }, v: { id: "v", code: "B6", a: "a", b: "b" } };
+    return m;
+  };
+  it("a rigidez do giro é ímã × raio (sem carga) e a esfera ganha rotações só com duas pontas ou mais", () => {
+    const p = femParams(catalog);
+    expect(p.kFric).toBeCloseTo(p.capBar * p.ballR, 6);
+    const fem = buildFem(catalog, portal());
+    // 2 GC (uma ponta cada, contra a chapa) + 2 esferas com 2 pontas cada
+    expect(fem.fric.length).toBe(6);
+    expect(fem.fric.filter((f) => f.db === null).length).toBe(2);
+  });
+  it("biapoiada em GC: o giro segura um pouco (flecha entre a rotulada e a engastada)", () => {
+    const m = emptyModel();
+    m.nodes = { a: { id: "a", kind: "support", pos: [0, 6, 0] }, b: { id: "b", kind: "support", pos: [12, 6, 0] } };
+    m.members = { v: { id: "v", code: "B12", a: "a", b: "b" } };
+    const mid = (cat: typeof catalog) => {
+      const fem = buildFem(cat, m);
+      const loads = assembleLoads(fem, at(none, [{ id: "1", kind: "barra", member: "v", t: 0.5, dir: "-Z", g: 20 }]));
+      const s = solveStatic(fem, loads.F);
+      return -dispPoints(fem, s.u, loads)[(SAMPLES / 2) * 3 + 1];
+    };
+    const pinned = mid(ideal);
+    const real = mid(catalog);
+    expect(real).toBeLessThan(pinned);
+    expect(real).toBeGreaterThan(0.5 * pinned);
+  });
+  it("o giro escorrega acima de atrito × (ímã + compressão) × raio: vira rótula com esse momento", () => {
+    const m = portal();
+    const fem = buildFem(catalog, m);
+    const push = (g: number) => {
+      const loads = assembleLoads(fem, at(none, [{ id: "1", kind: "no", node: "a", dir: "+X", g }]));
+      return solveStatic(fem, loads.F);
+    };
+    expect(push(2).state.slip.some(Boolean)).toBe(false);
+    const big = push(40);
+    expect(big.state.slip.some(Boolean)).toBe(true);
+    const i = big.state.slip.indexOf(1);
+    const cap = fricCap(fem, 0);
+    expect(Math.hypot(big.state.slipM[3 * i], big.state.slipM[3 * i + 1], big.state.slipM[3 * i + 2])).toBeGreaterThan(0.5 * cap);
+  });
+  it("pórtico de esferas: tomba com um empurrão pequeno (a GC é rótula; o giro na esfera segura pouco)", () => {
+    const fem = buildFem(catalog, portal());
+    const res = untilFailure(fem, { selfWeight: false, loads: [{ id: "1", kind: "no", node: "a", dir: "+X", g: 1 }] }, "1");
+    expect(res.kind).toBe("rompe");
+    if (res.kind === "rompe") expect(res.g).toBeLessThan(30);
+  });
+  it("mola flambada fica com a carga de flambagem e passa o resto para a placa ao lado (não rompe por isso)", () => {
+    // duas B12 em pé, com uma placa P6x12 entre elas apoiada nas GC (como as paredes da torre)
+    const m = emptyModel();
+    m.nodes = {
+      g1: { id: "g1", kind: "support", pos: [3, 0, 3] }, g2: { id: "g2", kind: "support", pos: [9, 0, 3] },
+      a: { id: "a", kind: "sphere", pos: [3, 12, 3] }, b: { id: "b", kind: "sphere", pos: [9, 12, 3] },
+    };
+    m.members = { p1: { id: "p1", code: "B12", a: "g1", b: "a" }, p2: { id: "p2", code: "B12", a: "g2", b: "b" }, v: { id: "v", code: "B6", a: "a", b: "b" } };
+    m.plates = { q: { id: "q", code: "P6x12", corners: ["g1", "g2", "b", "a"] } };
+    const fem = buildFem(catalog, m);
+    const Pcr = fem.bars[0].Pcr;
+    const loads = assembleLoads(fem, at(none, ["a", "b"].map((n, i) => ({ id: `${i}`, kind: "no" as const, node: n, dir: "-Z" as const, g: 400 }))));
+    const s = solveStatic(fem, loads.F);
+    expect(s.state.buckled[0] && s.state.buckled[1]).toBeTruthy();
+    const r = report(fem, s.u, loads, s.state);
+    expect(-r.axial[0]).toBeCloseTo(Pcr, 1);
+    expect(r.buckled).toBe(2);
+    expect(r.failures.find((f) => f.kind === "flambagem" || f.kind === "mecanismo")).toBeUndefined();
+    expect(r.reaction[1]).toBeCloseTo(gfToN(800), 3);
+  });
+  it("sem outro caminho, a mola flambada não segura: desce demais (mecanismo)", () => {
+    const m = emptyModel();
+    m.nodes = { g: { id: "g", kind: "support", pos: [3, 0, 3] }, t: { id: "t", kind: "sphere", pos: [3, 12, 3] } };
+    m.members = { p: { id: "p", code: "B12", a: "g", b: "t" } };
+    const fem = buildFem(catalog, m);
+    const loads = assembleLoads(fem, at(none, [{ id: "1", kind: "no", node: "t", dir: "-Z", g: 200 }]));
+    const s = solveStatic(fem, loads.F);
+    expect(s.state.buckled[0]).toBe(1);
+    expect(report(fem, s.u, loads, s.state).failures[0]?.kind).toBe("mecanismo");
+  });
+  it("segunda ordem: com λ > 1, o deslocamento de lado cresce ≈ 1/(1 − 1/λ)", () => {
+    const m = cantilever();
+    m.connectors.s = { id: "s", code: "RC90", node: "g", dirs: [[0, 1, 0], [0, 0, 1]], base: true };
+    const fem = buildFem(catalog, m);
+    const loads = assembleLoads(fem, at(none, [{ id: "1", kind: "no", node: "t", dir: "-Z", g: 8 }, { id: "2", kind: "no", node: "t", dir: "+X", g: 1 }]));
+    const lin = solveStatic(fem, loads.F);
+    const full = staticFull(fem, loads);
+    expect(full.second).toBe(true);
+    const lam = full.report.lambda!;
+    expect(lam).toBeGreaterThan(1);
+    const t = fem.nd[3 * fem.index.get("t")!];
+    const amp = full.u[t] / lin.u[t];
+    expect(amp).toBeGreaterThan(1);
+    expect(amp).toBeCloseTo(1 / (1 - 1 / lam), 0);
   });
 });

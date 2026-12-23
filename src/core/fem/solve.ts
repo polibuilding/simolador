@@ -1,10 +1,10 @@
 // Cargas, solução estática, esforços e conferências de rompimento (3.1, plano §10.8; regras M10–M12).
-import { buckling } from "./buckling";
+import { buckling, secondOrder, type Buckling } from "./buckling";
 import type { Vec3 } from "../model";
 import { G, dirVector, gfToN, type Load, type SimSetup } from "../sim/setup";
 import { windForces } from "../sim/forces";
 import { fixedFixedDeflection, mat12Tvec, mat12vec, pointLoadLocal, uniformLoadLocal, type MemberLoad } from "./beam";
-import { cross, dot, nodeDisp, type Fem } from "./build";
+import { cross, dot, nodeDisp, rotSpring, type Fem, type FemFric, type FemLeg } from "./build";
 import type { Skyline } from "./skyline";
 
 /* ---------- cargas ---------- */
@@ -178,38 +178,299 @@ export function addTieForce(fem: Fem, i: number, N: number, F: Float64Array, sig
   }
 }
 
+/* ---------- estado não linear (3.1.0: regras M14 e M15) ---------- */
+
+/**
+ * O que não é linear no kit, como um estado que a estática acha por voltas e a dinâmica carrega:
+ * - tirantes esticados (só tração, com folga);
+ * - atrito da ponta da mola na esfera vencido (M14): vira rótula, com o momento do atrito constante;
+ * - mola flambada (M15): fica curva e segura só a carga de flambagem; o resto passa para as outras peças.
+ */
+export interface FemState {
+  taut: Uint8Array;
+  slip: Uint8Array;
+  /** momento constante de cada atrito que escorregou (N·mm, mundo; 3 por atrito) */
+  slipM: Float64Array;
+  buckled: Uint8Array;
+  /** canto de placa que escorregou de lado na esfera (segura de lado só o atrito, constante; 3 por canto) */
+  legSlip: Uint8Array;
+  legF: Float64Array;
+}
+
+/**
+ * Rigidez axial que sobra na mola flambada, como fração da reta: pela elástica, a carga quase não sobe enquanto ela
+ * encurta (ΔN ≈ Pcr·Δ/(2·L)); a fração é Pcr/(2·EA). Sem outro caminho para a carga, a estrutura desce muito
+ * (o "mecanismo" da conferência).
+ */
+export const postOf = (fem: Fem, bi: number) => Math.min(0.5, fem.bars[bi].Pcr / (2 * fem.P.EA));
+
+export function freshState(fem: Fem): FemState {
+  return {
+    taut: new Uint8Array(fem.ties.length).fill(1),
+    slip: new Uint8Array(fem.fric.length),
+    slipM: new Float64Array(3 * fem.fric.length),
+    buckled: new Uint8Array(fem.bars.length),
+    legSlip: new Uint8Array(fem.legs.length),
+    legF: new Float64Array(3 * fem.legs.length),
+  };
+}
+
+export function cloneState(st: FemState): FemState {
+  return { taut: st.taut.slice(), slip: st.slip.slice(), slipM: st.slipM.slice(), buckled: st.buckled.slice(), legSlip: st.legSlip.slice(), legF: st.legF.slice() };
+}
+
+/** Força normal de cada barra (N; + tração) pelo alongamento, com o estado (flambada: Pcr e o pouco que sobra). */
+export function barAxial(fem: Fem, st: FemState | null, u: Float64Array, bi: number): number {
+  const b = fem.bars[bi];
+  const e = barStretch(fem, u, bi);
+  const kax = fem.P.EA / b.Lf;
+  const post = postOf(fem, bi);
+  return st?.buckled[bi] ? post * kax * e - (1 - post) * b.Pcr : kax * e;
+}
+
+/** Momento que o atrito segura numa ponta (N·mm): atrito × (ímã + compressão da mola) × raio da esfera. */
+export function fricCap(fem: Fem, N: number): number {
+  const P = fem.P;
+  return P.mu * (P.capBar + Math.max(0, -N)) * P.ballR;
+}
+
+/** Momento (mundo, N·mm) que a mola de atrito faz, na solução u. */
+export function fricMoment(f: FemFric, u: Float64Array): Vec3 {
+  const m: Vec3 = [0, 0, 0];
+  for (const a of f.axes) {
+    let dth = 0;
+    for (let k = 0; k < 3; k++) dth += a[k] * ((f.da[k] >= 0 ? u[f.da[k]] : 0) - (f.db && f.db[k] >= 0 ? u[f.db[k]] : 0));
+    for (let k = 0; k < 3; k++) m[k] += f.k * dth * a[k];
+  }
+  return m;
+}
+
+/** Canto de placa: e = u_nó − u_c + r × θ_c → G = [I, −I, [r]×] (3×9). */
+function legG(l: FemLeg): number[][] {
+  const r = l.r;
+  return [
+    [1, 0, 0, -1, 0, 0, 0, -r[2], r[1]],
+    [0, 1, 0, 0, -1, 0, r[2], 0, -r[0]],
+    [0, 0, 1, 0, 0, -1, -r[1], r[0], 0],
+  ];
+}
+
+/** Gᵀ·C·G (9×9) de um canto, com C 3×3. */
+function legBlock(l: FemLeg, C: number[][]): Float64Array {
+  const G = legG(l);
+  const kl = new Float64Array(81);
+  for (let i = 0; i < 9; i++)
+    for (let j = 0; j < 9; j++) {
+      let v = 0;
+      for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) v += G[a][i] * C[a][b] * G[b][j];
+      kl[i * 9 + j] = v;
+    }
+  return kl;
+}
+
+/** Afastamento do canto (mm, mundo) na solução u: nó menos o ponto da placa. */
+export function legGap(l: FemLeg, u: Float64Array): Vec3 {
+  const e: Vec3 = [0, 0, 0];
+  const th: Vec3 = [0, 0, 0];
+  for (let k = 0; k < 3; k++) {
+    e[k] = (l.nd[k] >= 0 ? u[l.nd[k]] : 0) - (l.md[k] >= 0 ? u[l.md[k]] : 0);
+    th[k] = l.md[3 + k] >= 0 ? u[l.md[3 + k]] : 0;
+  }
+  const rt = cross(l.r, th);
+  return [e[0] + rt[0], e[1] + rt[1], e[2] + rt[2]];
+}
+
+/** Força do contato no canto (N, mundo; a que a placa faz no nó, para dentro = puxa), com o estado. */
+export function legForce(fem: Fem, st: FemState | null, i: number, u: Float64Array): Vec3 {
+  const l = fem.legs[i];
+  const ee = legGap(l, u);
+  const en = dot(ee, l.inward);
+  if (st?.legSlip[i]) return [0, 1, 2].map((k) => -(l.kn * en * l.inward[k]) - st.legF[3 * i + k]) as Vec3;
+  return [0, 1, 2].map((k) => -(l.ks * ee[k] + (l.kn - l.ks) * en * l.inward[k])) as Vec3;
+}
+
+/** Quanto o canto segura de lado (N): o ímã e o atrito com a compressão. */
+export function legShearCap(fem: Fem, T: number): number {
+  const P = fem.P;
+  return P.capPlate * (P.capBarShear / P.capBar) + P.mu * Math.max(0, -T);
+}
+
+function addBlockTo(K: Skyline, ds: ArrayLike<number>, M: ArrayLike<number>, m: number, scale: number) {
+  for (let i = 0; i < m; i++) {
+    const di = ds[i];
+    if (di < 0) continue;
+    for (let j = i; j < m; j++) {
+      const dj = ds[j];
+      if (dj < 0) continue;
+      const v = scale * M[i * m + j];
+      if (v === 0) continue;
+      if (di === dj) K.add(di, dj, i === j ? v : 2 * v);
+      else K.add(di, dj, v);
+    }
+  }
+}
+
+/** K do estado: tirantes (pela função, ou os esticados), sem os atritos que escorregaram, mola flambada sem o eixo. */
+export function withState(fem: Fem, st: FemState, tieK?: (i: number) => number): Skyline {
+  const K = withTies(fem, tieK ?? ((i) => (st.taut[i] ? fem.ties[i].k : 0)));
+  fem.fric.forEach((f, i) => {
+    if (st.slip[i]) addBlockTo(K, [...f.da, ...(f.db ?? [-1, -1, -1])], rotSpring(f.k, f.axes), 6, -1);
+  });
+  fem.bars.forEach((b, i) => {
+    if (st.buckled[i]) addBlockTo(K, b.dofs, b.Kax, 12, -(1 - postOf(fem, i)));
+  });
+  fem.legs.forEach((l, i) => {
+    if (!st.legSlip[i]) return;
+    const n = l.inward;
+    const C = [0, 1, 2].map((a) => [0, 1, 2].map((b) => l.ks * ((a === b ? 1 : 0) - n[a] * n[b])));
+    addBlockTo(K, [...l.nd, ...l.md], legBlock(l, C), 9, -1);
+  });
+  return K;
+}
+
+/** Forças constantes do estado (vão para o lado direito): momento do atrito que escorrega e a carga da mola flambada. */
+export function stateForces(fem: Fem, st: FemState, out: Float64Array, ties = true) {
+  if (ties) for (let i = 0; i < fem.ties.length; i++) if (st.taut[i]) addTieForce(fem, i, fem.ties[i].k * fem.ties[i].gap, out, -1);
+  fem.fric.forEach((f, i) => {
+    if (!st.slip[i]) return;
+    for (let k = 0; k < 3; k++) {
+      const m = st.slipM[3 * i + k];
+      if (f.da[k] >= 0) out[f.da[k]] -= m;
+      if (f.db && f.db[k] >= 0) out[f.db[k]] += m;
+    }
+  });
+  fem.legs.forEach((l, i) => {
+    if (!st.legSlip[i]) return;
+    // força de lado constante q no contato: sai do lado direito como −Gᵀ·q
+    const G = legG(l);
+    const ds = [...l.nd, ...l.md];
+    for (let j = 0; j < 9; j++) {
+      if (ds[j] < 0) continue;
+      let v = 0;
+      for (let a = 0; a < 3; a++) v += G[a][j] * st.legF[3 * i + a];
+      out[ds[j]] -= v;
+    }
+  });
+  fem.bars.forEach((b, i) => {
+    if (!st.buckled[i]) return;
+    const N0 = -(1 - postOf(fem, i)) * b.Pcr;
+    for (let k = 0; k < 3; k++) {
+      if (b.dofs[k] >= 0) out[b.dofs[k]] += N0 * b.d[k];
+      if (b.dofs[6 + k] >= 0) out[b.dofs[6 + k]] -= N0 * b.d[k];
+    }
+  });
+}
+
+/** Alongamento do trecho de cada barra (mm) na solução u. */
+function barStretch(fem: Fem, u: Float64Array, bi: number): number {
+  const b = fem.bars[bi];
+  let e = 0;
+  for (let k = 0; k < 3; k++) e += b.d[k] * ((b.dofs[6 + k] >= 0 ? u[b.dofs[6 + k]] : 0) - (b.dofs[k] >= 0 ? u[b.dofs[k]] : 0));
+  return e;
+}
+
+/**
+ * Atualiza a flambagem e o atrito pela solução u. Devolve o que mudou: `stiff` (muda K: flambou, voltou reta ou o
+ * atrito escorregou) e `forces` (só o momento do atrito que já escorregava acompanhou a compressão; `track`).
+ * A mola flambada volta a ficar reta quando estica de novo além do encurtamento da flambagem. O atrito que escorregou
+ * não volta a segurar (perde energia; do lado seguro).
+ */
+export function updateState(fem: Fem, st: FemState, u: Float64Array, track = true): { stiff: boolean; forces: boolean } {
+  let stiff = false;
+  let forces = false;
+  const N = Float64Array.from(fem.bars, (_, i) => barAxial(fem, st, u, i));
+  fem.bars.forEach((b, i) => {
+    if (!st.buckled[i] && -N[i] > b.Pcr * (1 + 1e-6)) (st.buckled[i] = 1), (stiff = true);
+    else if (st.buckled[i] && barStretch(fem, u, i) > (-b.Pcr / (fem.P.EA / b.Lf)) * (1 - 1e-6)) (st.buckled[i] = 0), (stiff = true);
+  });
+  fem.fric.forEach((f, i) => {
+    const cap = fricCap(fem, N[f.bar]);
+    if (st.slip[i]) {
+      if (!track) return;
+      const m = Math.hypot(st.slipM[3 * i], st.slipM[3 * i + 1], st.slipM[3 * i + 2]);
+      if (m > 0 && Math.abs(m - cap) > 1e-3 * cap) {
+        for (let k = 0; k < 3; k++) st.slipM[3 * i + k] *= cap / m;
+        forces = true;
+      }
+      return;
+    }
+    const m = fricMoment(f, u);
+    const mm = Math.hypot(m[0], m[1], m[2]);
+    if (mm > cap * (1 + 1e-6)) {
+      st.slip[i] = 1;
+      // na estática, o atrito continua segurando o que pode (constante); na dinâmica, solta (track = false)
+      for (let k = 0; k < 3; k++) st.slipM[3 * i + k] = track ? (m[k] / mm) * cap : 0;
+      stiff = true;
+    }
+  });
+  fem.legs.forEach((l, i) => {
+    const f = legForce(fem, st, i, u);
+    const T = dot(f, l.inward);
+    const cap = legShearCap(fem, T);
+    // q = força de lado que o contato faz (sinal de C·e): −(f − (f·n)n)
+    const q: Vec3 = [0, 1, 2].map((k) => -(f[k] - T * l.inward[k])) as Vec3;
+    const S = Math.hypot(q[0], q[1], q[2]);
+    if (st.legSlip[i]) {
+      if (!track) return;
+      const m = Math.hypot(st.legF[3 * i], st.legF[3 * i + 1], st.legF[3 * i + 2]);
+      if (m > 0 && Math.abs(m - cap) > 1e-3 * cap) {
+        for (let k = 0; k < 3; k++) st.legF[3 * i + k] *= cap / m;
+        forces = true;
+      }
+      return;
+    }
+    if (S > cap * (1 + 1e-6)) {
+      st.legSlip[i] = 1;
+      for (let k = 0; k < 3; k++) st.legF[3 * i + k] = track ? (q[k] / S) * cap : 0;
+      stiff = true;
+    }
+  });
+  return { stiff, forces };
+}
+
+/** O mesmo que `updateState`, para a estática: devolve se mudou alguma coisa. */
+export function advanceState(fem: Fem, st: FemState, u: Float64Array): boolean {
+  const r = updateState(fem, st, u);
+  return r.stiff || r.forces;
+}
+
 /* ---------- estática ---------- */
 
 export interface StaticSolution {
   u: Float64Array;
   /** tirantes esticados */
   taut: Uint8Array;
+  /** estado final (tirantes, atrito, molas flambadas) */
+  state: FemState;
   /** a matriz não fatorou (mecanismo) */
   singular: boolean;
 }
 
 /**
- * Solução estática linear com os tirantes só à tração: começa com todos ligados, resolve, desliga os que ficaram
- * frouxos (alongamento ≤ folga) e liga os que esticaram, até parar de mudar (no máximo 25 voltas).
- * Tirante esticado: N = k·(δ − folga) → entra k em K e k·folga em F.
+ * Solução estática com o que não é linear, por voltas até parar de mudar (no máximo 60):
+ * - tirantes só à tração: começam ligados; desliga os frouxos (alongamento ≤ folga) e liga os que esticaram;
+ *   esticado: N = k·(δ − folga) → k em K e k·folga em F;
+ * - atrito nas esferas (M14) e molas flambadas (M15): `advanceState`.
  */
-export function solveStatic(fem: Fem, F: Float64Array): StaticSolution {
+export function solveStatic(fem: Fem, F: Float64Array, start?: FemState): StaticSolution {
   const nt = fem.ties.length;
-  let taut = new Uint8Array(nt).fill(1);
+  const st = start ? cloneState(start) : freshState(fem);
   let u = new Float64Array(fem.n);
-  for (let it = 0; it < 25; it++) {
-    const K = withTies(fem, (i) => (taut[i] ? fem.ties[i].k : 0));
+  for (let it = 0; it < 60; it++) {
+    const K = withState(fem, st);
     const rhs = Float64Array.from(F);
-    // folga: o tirante só puxa depois de esticar `gap`
-    for (let i = 0; i < nt; i++) if (taut[i]) addTieForce(fem, i, fem.ties[i].k * fem.ties[i].gap, rhs, -1);
-    if (!K.factor()) return { u, taut, singular: true };
+    stateForces(fem, st, rhs);
+    if (!K.factor()) return { u, taut: st.taut, state: st, singular: true };
     u = K.solve(rhs);
     const s = tieStretch(fem, u);
     const next = Uint8Array.from(s, (x, i) => (x > fem.ties[i].gap + 1e-9 ? 1 : 0));
-    if (next.every((v, i) => v === taut[i])) break;
-    taut = next;
+    let changed = false;
+    for (let i = 0; i < nt; i++) if (next[i] !== st.taut[i]) changed = true;
+    st.taut = next;
+    if (advanceState(fem, st, u)) changed = true;
+    if (!changed) break;
   }
-  return { u, taut, singular: false };
+  return { u, taut: st.taut, state: st, singular: false };
 }
 
 /* ---------- esforços e conferências ---------- */
@@ -246,6 +507,13 @@ export interface Report {
   reaction: Vec3;
   /** flambagem do conjunto: quantas vezes as cargas de agora a estrutura aguenta (null = não conferida ou nada comprime) */
   lambda: number | null;
+  /** molas flambadas (M15) e pontas que giram na esfera porque o atrito não segurou (M14) */
+  buckled: number;
+  slipped: number;
+  /** modo da flambagem do conjunto (graus de fem; o maior vale 1), quando conferida */
+  mode: Float64Array | null;
+  /** a flambagem do conjunto, como saiu da conta (para não refazer) */
+  bk: Buckling | null;
 }
 
 /** número com d casas; o que arredonda a zero sai "0,00" (e não "-0,00") */
@@ -266,8 +534,10 @@ const nameOf = (fem: Fem, code: string) => {
  * - canto de placa: o ímã solta (tração e cortante, como na mola);
  * - deslocamento maior que um quarto da estrutura: mecanismo (a conta linear perdeu o sentido: a estrutura não segura).
  */
-export function report(fem: Fem, u: Float64Array, loads: Loads, taut?: Uint8Array, opts?: { buckling?: boolean }): Report {
+export function report(fem: Fem, u: Float64Array, loads: Loads, state?: FemState | Uint8Array, opts?: { buckling?: boolean; known?: Buckling | null }): Report {
   const P = fem.P;
+  const st = state && !(state instanceof Uint8Array) ? state : null;
+  const taut = state instanceof Uint8Array ? state : st?.taut;
   const nb = fem.bars.length;
   const memberUtil = new Float32Array(nb + fem.ties.length);
   const axial = new Float32Array(nb + fem.ties.length);
@@ -285,6 +555,15 @@ export function report(fem: Fem, u: Float64Array, loads: Loads, taut?: Uint8Arra
     const f = mat12vec(b.K, ue);
     const feq = loads.bar[bi].feq;
     for (let k = 0; k < 12; k++) f[k] -= feq[k];
+    const bent = !!st?.buckled[bi];
+    if (bent) {
+      // mola flambada (M15): sem a rigidez no eixo, com a carga de flambagem constante
+      const fa = mat12vec(b.Kax, ue);
+      const post = postOf(fem, bi);
+      const N0 = -(1 - post) * b.Pcr;
+      for (let k = 0; k < 12; k++) f[k] -= (1 - post) * fa[k];
+      for (let k = 0; k < 3; k++) (f[k] -= N0 * b.d[k]), (f[6 + k] += N0 * b.d[k]);
+    }
     // f[0..2]: força do nó a na barra; f[6..8]: do nó b
     const fa: Vec3 = [f[0], f[1], f[2]];
     const fb: Vec3 = [f[6], f[7], f[8]];
@@ -298,7 +577,8 @@ export function report(fem: Fem, u: Float64Array, loads: Loads, taut?: Uint8Arra
     const rb = end(Tb, Vb);
     const N = (Ta + Tb) / 2;
     axial[bi] = N;
-    const rbk = N < 0 ? -N / b.Pcr : 0;
+    // flambada: não rompe por isso (ela fica curva e o resto da carga vai para as outras peças)
+    const rbk = bent ? 0.9 : N < 0 ? -N / b.Pcr : 0;
     memberUtil[bi] = Math.max(ra, rb, rbk);
     const nm = nameOf(fem, b.code);
     const worstEnd = ra >= rb ? { T: Ta, V: Va, r: ra, node: fem.nodes[b.a] } : { T: Tb, V: Vb, r: rb, node: fem.nodes[b.b] };
@@ -311,7 +591,11 @@ export function report(fem: Fem, u: Float64Array, loads: Loads, taut?: Uint8Arra
           ? `a ponta da ${nm} escorrega na esfera (cortante ${f1(worstEnd.V)} N, tração ${f1(worstEnd.T)} N; escorrega com ${f1(P.capBarShear)} N de lado)`
           : `a ponta da ${nm} escorrega na esfera (cortante ${f1(worstEnd.V)} N; segura ${f1(P.capBarShear + P.mu * -worstEnd.T)} N)`,
     });
-    if (rbk > 0) push({ kind: "flambagem", where: { kind: "member", id: b.member }, ratio: rbk, text: () => `a ${nm} flamba (compressão ${f1(-N)} N; flamba com ${f1(b.Pcr)} N ≈ ${f1((b.Pcr / G) * 1000, 0)} g)` });
+    if (rbk > 0)
+      push({
+        kind: "flambagem", where: { kind: "member", id: b.member }, ratio: rbk,
+        text: () => bent ? `a ${nm} flambou: fica curva com ${f1(b.Pcr)} N (≈ ${f1((b.Pcr / G) * 1000, 0)} g) e passa o resto para as outras peças` : `a ${nm} flamba (compressão ${f1(-N)} N; flamba com ${f1(b.Pcr)} N ≈ ${f1((b.Pcr / G) * 1000, 0)} g)`,
+      });
   });
   const s = tieStretch(fem, u);
   fem.ties.forEach((t, i) => {
@@ -349,26 +633,26 @@ export function report(fem: Fem, u: Float64Array, loads: Loads, taut?: Uint8Arra
     const isCc = v.code === "CC" || v.code === "CC90";
     push({ kind: isCc ? "cc" : "rc", where: { kind: "connector", id: conn }, node: fem.nodes[v.node], ratio: r, text: () => `a ${v.code} escorrega (momento ${f1(v.m, 1)} N·mm; solta com ${f1(v.cap, 0)} N·mm)` });
   }
-  // placas
-  for (const l of fem.legs) {
-    const e: Vec3 = [0, 0, 0];
-    const th: Vec3 = [0, 0, 0];
-    for (let k = 0; k < 3; k++) {
-      e[k] = (l.nd[k] >= 0 ? u[l.nd[k]] : 0) - (l.md[k] >= 0 ? u[l.md[k]] : 0);
-      th[k] = l.md[3 + k] >= 0 ? u[l.md[3 + k]] : 0;
-    }
-    const rt = cross(l.r, th);
-    const ee: Vec3 = [e[0] + rt[0], e[1] + rt[1], e[2] + rt[2]];
-    const en = dot(ee, l.inward);
-    const f: Vec3 = [0, 1, 2].map((k) => -(l.ks * ee[k] + (l.kn - l.ks) * en * l.inward[k])) as Vec3;
+  // placas: o canto que escorrega de lado vira estado (segura com o atrito); rompe o ímã que descola
+  fem.legs.forEach((l, li) => {
+    const f = legForce(fem, st, li, u);
     for (let k = 0; k < 3; k++) onNode[3 * l.node + k] -= f[k];
     const T = dot(f, l.inward);
     const S = Math.hypot(...cross(f, l.inward));
-    const capS = P.capPlate * (P.capBarShear / P.capBar);
-    const r = T >= 0 ? T / P.capPlate + S / capS : S / (capS + P.mu * -T);
+    const capS = legShearCap(fem, T);
+    const slid = !!st?.legSlip[li];
+    const r = slid ? Math.max(T > 0 ? T / P.capPlate : 0, 0.9) : T >= 0 ? T / P.capPlate + S / capS : S / capS;
     plateUtil[l.plate] = Math.max(plateUtil[l.plate], r);
-    push({ kind: "placa", where: { kind: "plate", id: fem.plates[l.plate].id }, ratio: r, text: () => T > 0 && T / P.capPlate >= S / capS ? `o ímã de um canto da placa solta (puxa ${f1(T)} N; segura ${f1(P.capPlate)} N)` : `um canto da placa escorrega na esfera (de lado ${f1(S)} N; segura ${f1(capS + P.mu * Math.max(0, -T))} N)` });
-  }
+    push({
+      kind: "placa", where: { kind: "plate", id: fem.plates[l.plate].id }, ratio: r,
+      text: () =>
+        slid && !(T > P.capPlate)
+          ? `um canto da placa escorregou de lado na esfera (segura ${f1(capS)} N com o atrito)`
+          : T > 0 && T / P.capPlate >= S / capS
+            ? `o ímã de um canto da placa solta (puxa ${f1(T)} N; segura ${f1(P.capPlate)} N)`
+            : `um canto da placa escorrega na esfera (de lado ${f1(S)} N; segura ${f1(capS)} N)`,
+    });
+  });
   // GC: a chapa segura o que as peças fazem nela, menos o que está aplicado direto na GC (o peso dela)
   const reaction: Vec3 = [0, 0, 0];
   fem.nodes.forEach((id, i) => {
@@ -398,15 +682,24 @@ export function report(fem: Fem, u: Float64Array, loads: Loads, taut?: Uint8Arra
     push({ kind: "mecanismo", where: { kind: "node", id: maxNode }, ratio: maxDisp / (0.25 * fem.size), text: () => "a estrutura não segura esta carga: vira mecanismo (falta travar; veja a Estaticidade)" });
   // flambagem do conjunto (só na estática: na dinâmica seria caro a cada passo)
   let lambda: number | null = null;
-  if (opts?.buckling) {
-    const bk = buckling(fem, axial, taut, u);
+  let mode: Float64Array | null = null;
+  let bkOut: Buckling | null = null;
+  if (opts?.buckling || opts?.known) {
+    const bk = opts.known ?? buckling(fem, axial, st ?? taut, u);
+    bkOut = bk;
     if (bk && Number.isFinite(bk.lambda)) {
       lambda = bk.lambda;
+      mode = bk.mode ?? null;
       const id = bk.node >= 0 ? fem.nodes[bk.node] : (maxNode ?? fem.nodes[0]);
       const lam = bk.lambda;
       push({
         kind: "flambagem", where: { kind: "node", id }, ratio: lam > 1e-3 ? 1 / lam : 1000,
-        text: () => (lam < 0.05 ? "a estrutura não fica de pé: tomba de lado com estas cargas (falta travar; veja a Estaticidade)" : `o conjunto flamba com ${f1(lam)}× as cargas de agora (carga crítica da estrutura)`),
+        text: () =>
+          lam < 0.05
+            ? "a estrutura não fica de pé: tomba de lado com estas cargas (falta travar; veja a Estaticidade)"
+            : lam < 1
+              ? `a estrutura não fica de pé: tomba de lado com ${f1(lam)}× estas cargas (falta travar; veja a Estaticidade)`
+              : `o conjunto flamba com ${f1(lam)}× as cargas de agora (carga crítica da estrutura)`,
       });
     }
   }
@@ -417,6 +710,10 @@ export function report(fem: Fem, u: Float64Array, loads: Loads, taut?: Uint8Arra
     worst: checks[0] ? done(checks[0]) : null,
     failures: checks.filter((c) => c.ratio >= 1).map(done),
     maxDisp, maxNode, reaction, lambda,
+    buckled: st ? st.buckled.reduce((a, b) => a + b, 0) : 0,
+    slipped: st ? st.slip.reduce((a, b) => a + b, 0) : 0,
+    mode,
+    bk: bkOut,
   };
 }
 
@@ -496,4 +793,18 @@ export function dispPoints(fem: Fem, u: Float64Array, loads: Loads, base: Vec3 =
       for (let k = 0; k < 3; k++) res[o++] = d[k] - base[k];
     }
   return res;
+}
+
+/**
+ * Estática completa para a tela: o estado não linear (tirantes, atrito, molas flambadas), a flambagem do conjunto e,
+ * se a estrutura fica de pé (λ > 1), a segunda ordem (P-Δ) para os deslocamentos e as conferências.
+ */
+export function staticFull(fem: Fem, loads: Loads): { u: Float64Array; state: FemState; singular: boolean; report: Report; second: boolean } {
+  const s = solveStatic(fem, loads.F);
+  const first = report(fem, s.u, loads, s.state, { buckling: true });
+  const no = { u: s.u, state: s.state, singular: s.singular, report: first, second: false };
+  if (s.singular || first.lambda === null || first.lambda <= 1 || !first.bk) return no;
+  const u2 = secondOrder(fem, loads.F, s.state, first.axial, s.u);
+  if (!u2) return no;
+  return { u: u2, state: s.state, singular: false, report: report(fem, u2, loads, s.state, { known: first.bk }), second: true };
 }

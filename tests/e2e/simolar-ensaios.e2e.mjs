@@ -113,7 +113,10 @@ export default async function () {
     assert(/Pressão do vento/.test(res) && /Força do vento/.test(res), `vento nos resultados (${res})`);
     await page.screenshot({ path: `${OUT}/simolar-vento.png` });
 
-    // mesa: tempo real e escala 20×; a bola desce, bate, a mesa anda e para
+    // mesa: tempo real e escala 20×; a bola desce, bate, a mesa anda e para. Sem as cargas paradas: com elas a RC90 já
+    // está perto do limite e solta logo depois da batida (3.1.0)
+    const kept = await loads();
+    await page.evaluate(() => window.__simolador.sim.store.setState((s) => ({ setup: { ...s.setup, loads: [] }, picked: null })));
     await tool(/^Mesa/);
     await page.locator(".simv-speed select").selectOption("1");
     await page.locator(".sb-field select").selectOption("20");
@@ -146,8 +149,6 @@ export default async function () {
 
     // vibração: sem as cargas paradas (com elas a RC90 já está a 3/4 e solta logo), liga, muda a frequência com a mesa
     // andando, Esc pausa
-    const kept = await loads();
-    await page.evaluate(() => window.__simolador.sim.store.setState((s) => ({ setup: { ...s.setup, loads: [] }, picked: null })));
     await tool(/Vibração/);
     await page.keyboard.press(" ");
     await page.waitForFunction(() => window.__simolador.sim.store.getState().t > 0.2, null, { timeout: 15000 });

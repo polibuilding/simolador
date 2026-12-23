@@ -2,7 +2,7 @@
   "_meta": {
     "generatedBy": "scripts/gerar-dados.mjs",
     "source": "data/parametros.xlsx",
-    "generatedAt": "2026-12-21T19:01:29.097Z",
+    "generatedAt": "2026-12-23T22:22:21.331Z",
     "doNotEdit": "Arquivo gerado. Edite data/parametros.xlsx e rode npm run dados."
   },
   "schemaVersion": 2,
@@ -99,6 +99,7 @@
     "vento_cd_placa": 1.2,
     "mola_EA_efetiva_N": 20000,
     "atrito_contato": 0.3,
+    "esfera_giro_fator": 1,
     "placa_contato_normal_N_mm": 200,
     "placa_contato_lado_N_mm": 40,
     "bola_contato_ms": 3
@@ -875,6 +876,15 @@
       "source": "[nós]: aço com aço, seco, 0,3–0,6; adotado o menor",
       "status": "estimado",
       "test": "T2"
+    },
+    {
+      "key": "esfera_giro_fator",
+      "group": "Ímãs",
+      "unit": "×",
+      "text": "Giro da ponta da mola na esfera: a ponta rola na esfera e o ímã a puxa de volta para o centro, com rigidez fator × (ímã + compressão) × raio da esfera (≈ 15 N·mm/rad sem carga). Escorrega quando o momento passa de atrito × (ímã + compressão) × raio. 0 = esfera rótula perfeita",
+      "source": "[nós] (3.1.0): conta do contato da face plana do ímã rolando na esfera, com a força do ímã; vale o T4",
+      "status": "estimado",
+      "test": "T4"
     },
     {
       "key": "placa_contato_normal_N_mm",

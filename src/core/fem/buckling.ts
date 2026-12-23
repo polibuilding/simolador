@@ -8,19 +8,22 @@
 //
 // Conta: iteração em subespaço (6 vetores) com Rayleigh–Ritz e Jacobi no problema pequeno. K já fatorada pela estática.
 import { congruent, localGeometric } from "./beam";
-import type { Fem } from "./build";
+import { rotSpring, type Fem } from "./build";
 import { Skyline } from "./skyline";
-import { tieStretch, withTies } from "./solve";
+import { freshState, stateForces, tieStretch, withState, type FemState } from "./solve";
 
 export interface Buckling {
   /** fator de carga crítico (λ; Infinity se as cargas não comprimem nada que flambe) */
   lambda: number;
   /** nó que mais anda no modo */
   node: number;
+  /** forma do modo (graus de liberdade de fem; o maior vale 1) */
+  mode?: Float64Array;
 }
 
 /** −K_G (positiva onde a compressão desestabiliza), no mesmo perfil de K. */
-function geometric(fem: Fem, axial: ArrayLike<number>, taut?: Uint8Array): Skyline {
+function geometric(fem: Fem, axial: ArrayLike<number>, taut?: Uint8Array, st?: FemState | null): Skyline {
+  const bent = st?.buckled;
   const G = fem.K.clone();
   G.val.fill(0);
   const add = (ds: ArrayLike<number>, M: ArrayLike<number>, m: number) => {
@@ -40,6 +43,21 @@ function geometric(fem: Fem, axial: ArrayLike<number>, taut?: Uint8Array): Skyli
   fem.bars.forEach((b, i) => {
     const N = axial[i];
     if (!(Math.abs(N) > 1e-9)) return;
+    if (bent?.[i]) {
+      // mola flambada (M15): a flexão dela já é a flambagem; para o conjunto, só a corda (P-Δ entre as esferas)
+      const L = b.L;
+      const M = new Float64Array(144);
+      for (let p = 0; p < 3; p++)
+        for (let q = 0; q < 3; q++) {
+          const v = (N / L) * ((p === q ? 1 : 0) - b.d[p] * b.d[q]);
+          M[p * 12 + q] = v;
+          M[(p + 6) * 12 + q + 6] = v;
+          M[p * 12 + q + 6] = -v;
+          M[(p + 6) * 12 + q] = -v;
+        }
+      add(b.dofs, M, 12);
+      return;
+    }
     add(b.dofs, congruent(localGeometric(N, b.Lf), b.A), 12);
     // trechos retos das pontas (esfera e ligação): também carregam N; girando θ, a ponta anda θ×r e a energia é
     // N·a·|θ⊥|²/2 → N·a·(I − d·dᵀ) nas rotações da ponta (sem isso, um pilar quase rígido sobre a RC sairia com k/L_f)
@@ -48,6 +66,13 @@ function geometric(fem: Fem, axial: ArrayLike<number>, taut?: Uint8Array): Skyli
       for (let p = 0; p < 3; p++) for (let q = 0; q < 3; q++) M[p * 3 + q] = N * arm * ((p === q ? 1 : 0) - b.d[p] * b.d[q]);
       add([b.dofs[r0], b.dofs[r0 + 1], b.dofs[r0 + 2]], M, 3);
     }
+  });
+  // giro da ponta na esfera (M14): a compressão aperta a ponta contra a esfera e a segura mais (fator·C·r); cresce
+  // com a carga, então entra aqui (estabiliza: negativo em −K_G)
+  fem.fric.forEach((f, i) => {
+    const C = -axial[f.bar];
+    if (!(C > 1e-9) || st?.slip[i]) return;
+    add([...f.da, ...(f.db ?? [-1, -1, -1])], rotSpring(fem.P.fricFactor * C * fem.P.ballR, f.axes), 6);
   });
   // tirante esticado: N/L·(I − d·dᵀ) nas translações (a tração estabiliza)
   const nb = fem.bars.length;
@@ -106,6 +131,20 @@ function jacobi(A: number[][]): { values: number[]; vectors: number[][] } {
 }
 
 /**
+ * K para a estabilidade: o giro na esfera que ainda segura entra inteiro; o que escorregou não; a mola flambada sem o
+ * eixo (o estado da estática). Tirantes: os esticados inteiros; os frouxos só pelos milésimos de milímetro dos pilares
+ * que encurtaram, pela metade (ao começar a tombar, eles esticam e seguram).
+ */
+function stabilityK(fem: Fem, st: FemState | null, taut: Uint8Array | undefined, u?: Float64Array): Skyline {
+  const stretch = u ? tieStretch(fem, u) : null;
+  return withState(fem, st ?? freshState(fem), (i) => {
+    const t = fem.ties[i];
+    if (!taut || taut[i]) return t.k;
+    return stretch && stretch[i] > t.gap - 0.01 ? t.k / 2 : 0;
+  });
+}
+
+/**
  * Carga crítica do conjunto. `axial`: força normal de cada barra e tirante (N, + tração), da estática; `taut`: os
  * tirantes esticados; `u`: os deslocamentos da estática. Devolve null se não há compressão que importe.
  *
@@ -113,21 +152,18 @@ function jacobi(A: number[][]): { values: number[]; vectors: number[][] } {
  * (sem folga de verdade) entra pela metade: ao começar a tombar, ele estica e segura (num X, um de cada lado; é a
  * mesma ideia da 1ª frequência). O que tem folga (`diagonal_folga_mm`) não segura um começo de tombamento.
  */
-export function buckling(fem: Fem, axial: ArrayLike<number>, taut?: Uint8Array, u?: Float64Array): Buckling | null {
+export function buckling(fem: Fem, axial: ArrayLike<number>, state?: FemState | Uint8Array, u?: Float64Array): Buckling | null {
   const n = fem.K.n;
+  const st = state && !(state instanceof Uint8Array) ? state : null;
+  const taut = state instanceof Uint8Array ? state : st?.taut;
   const nb = fem.bars.length;
   let compressed = false;
   for (let i = 0; i < nb; i++) if (axial[i] < -1e-6) compressed = true;
   if (!compressed || n === 0) return null;
-  const stretch = u ? tieStretch(fem, u) : null;
-  const K = withTies(fem, (i) => {
-    const t = fem.ties[i];
-    if (!taut || taut[i]) return t.k;
-    return stretch && stretch[i] > t.gap - 0.01 ? t.k / 2 : 0;
-  });
+  const K = stabilityK(fem, st, taut, u);
   const Kf = K.clone();
   if (!Kf.factor()) return { lambda: 0, node: -1 };
-  const G = geometric(fem, axial, taut);
+  const G = geometric(fem, axial, taut, st);
   const p = Math.min(6, n);
   // começo: vetores pseudoaleatórios fixos (o resultado não muda de uma conta para outra)
   let seed = 12345;
@@ -205,6 +241,42 @@ export function buckling(fem: Fem, axial: ArrayLike<number>, taut?: Uint8Array, 
     best = mu;
   }
   if (!(best > 0)) return { lambda: Infinity, node: -1 };
+  // Conferência exata (3.1.0): K − λ·K_G é positiva definida para λ abaixo da carga crítica. A iteração em subespaço dá
+  // um λ que nunca é menor que o de verdade (Rayleigh–Ritz) e, com muitos modos parecidos (vários pavimentos), pode
+  // parar longe dele: se K − λ·K_G não fatorar um pouco abaixo dele, bisseção pela fatoração, e o modo por iteração
+  // inversa logo abaixo da crítica.
+  let lam = 1 / best;
+  const at = (l: number): Skyline | null => {
+    const A = K.clone();
+    for (let i = 0; i < A.val.length; i++) A.val[i] -= l * G.val[i];
+    return A.factor() ? A : null;
+  };
+  if (!at(lam * (1 - 1e-3))) {
+    let lo = 0;
+    let hi = lam;
+    let A: Skyline | null = null;
+    for (let it = 0; it < 40 && hi - lo > 2e-3 * hi; it++) {
+      const mid = lo > 0 ? Math.sqrt(lo * hi) : hi / 8;
+      const F = at(mid);
+      if (F) (lo = mid), (A = F);
+      else hi = mid;
+      if (hi < 1e-4) break;
+    }
+    lam = hi;
+    if (A) {
+      let x = Float64Array.from({ length: n }, rnd);
+      for (let it = 0; it < 12; it++) {
+        const y = A.solve(G.mul(x));
+        let m = 0;
+        for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(y[i]));
+        if (!(m > 0)) break;
+        for (let i = 0; i < n; i++) y[i] /= m;
+        x = y;
+      }
+      mode = x;
+    }
+    best = 1 / lam;
+  }
   // nó que mais anda no modo (só as translações dos nós)
   let node = -1;
   let big = 0;
@@ -216,5 +288,22 @@ export function buckling(fem: Fem, axial: ArrayLike<number>, taut?: Uint8Array, 
     }
     if (s > big) (big = s), (node = i);
   });
-  return { lambda: 1 / best, node };
+  return { lambda: 1 / best, node, mode };
+}
+
+/**
+ * Segunda ordem (P-Δ, 3.1.0, regra M10): com as forças normais da primeira solução, (K − K_G)·u = F. A compressão
+ * amolece a estrutura e o deslocamento de lado cresce (≈ 1/(1 − 1/λ)). Devolve null se não fatorar (λ < 1: não fica
+ * de pé; a conferência da flambagem do conjunto diz isso).
+ */
+export function secondOrder(fem: Fem, F: Float64Array, st: FemState, axial: ArrayLike<number>, u0: Float64Array): Float64Array | null {
+  const K = stabilityK(fem, st, st.taut, u0);
+  const G = geometric(fem, axial, st.taut, st);
+  for (let i = 0; i < K.val.length; i++) K.val[i] -= G.val[i];
+  const rhs = Float64Array.from(F);
+  stateForces(fem, st, rhs);
+  if (!K.factor()) return null;
+  const u = K.solve(rhs);
+  for (let i = 0; i < u.length; i++) if (!Number.isFinite(u[i])) return null;
+  return u;
 }

@@ -299,6 +299,7 @@ function Results({ spark }: { spark: React.RefObject<HTMLCanvasElement> }) {
   const res = useSim((s) => s.res);
   const dynInfo = useSim((s) => s.dynInfo);
   const failure = useSim((s) => s.failure);
+  const noStand = useSim((s) => s.noStand);
   const exagNow = useSim((s) => s.exagNow);
   const nConn = useSim((s) => s.geom?.conns.length ?? 0);
   const on = useSim(analysisOn);
@@ -328,11 +329,14 @@ function Results({ spark }: { spark: React.RefObject<HTMLCanvasElement> }) {
     lines.push(["1ª frequência da estrutura", `${n1(dynInfo.f1Fixed, 2)} Hz (base parada)`]);
     if (tool === "mesa") lines.push(["Mesa com a estrutura", `${n1(run.f, 2)} Hz (indo e voltando)`]);
   }
+  const mech = !!res?.worst && res.worst.kind === "mecanismo";
   if (on && res) {
-    lines.push(["Maior deslocamento", `${n1(res.maxDisp, res.maxDisp < 1 ? 2 : 1)} mm`]);
-    if (res.worst) lines.push(["Mais carregada", `${pct(res.worst.ratio)}: ${res.worst.text}`]);
+    if (!res.showsMode) lines.push(["Maior deslocamento", mech ? "não segura (vira mecanismo)" : `${n1(res.maxDisp, res.maxDisp < 1 ? 2 : 1)} mm`]);
+    if (res.worst && !res.showsMode) lines.push(["Mais carregada", `${pct(res.worst.ratio)}: ${res.worst.text}`]);
     if (res.lambda !== null && res.lambda !== undefined && res.lambda >= 0.05) lines.push(["Flambagem do conjunto", res.lambda > 1000 ? "longe (mais de 1000× as cargas)" : `com ${n1(res.lambda, res.lambda < 10 ? 2 : 1)}× as cargas de agora`]);
-    lines.push(["Escala da deformada", `×${exagNow}`]);
+    if (res.buckled) lines.push(["Molas flambadas", `${res.buckled} (curvas; o resto da carga vai para as outras peças)`]);
+    if (res.slipped) lines.push(["Pontas que giram na esfera", `${res.slipped} (o atrito não segurou)`]);
+    if (!res.showsMode && !mech) lines.push(["Escala da deformada", `×${exagNow}`]);
   }
   // ressonância: a frequência do ensaio perto da 1ª da estrutura
   const near = (a: number, b: number) => a > 0 && b > 0 && Math.abs(a - b) / b < 0.2;
@@ -342,12 +346,19 @@ function Results({ spark }: { spark: React.RefObject<HTMLCanvasElement> }) {
   return (
     <div className="simv-results" aria-label="Resultados">
       <p className="simv-title">Resultados</p>
-      {broke && (
+      {noStand !== null && dyn ? (
         <p className="simv-broke" role="alert">
-          {failure ? `Rompeu aos ${n1(failure.t, 2)} s: ` : "Rompe: "}
-          {broke.text}
+          Não fica de pé parada: tomba com {n1(noStand, 2)}× o próprio peso. Trave antes do ensaio (Estaticidade).
         </p>
+      ) : (
+        broke && (
+          <p className="simv-broke" role="alert">
+            {failure ? `Rompeu aos ${n1(failure.t, 2)} s: ` : res?.showsMode ? "" : "Rompe: "}
+            {res?.showsMode && !failure ? broke.text.charAt(0).toUpperCase() + broke.text.slice(1) : broke.text}
+          </p>
+        )
       )}
+      {res?.showsMode && on && <p className="simv-warn">A isométrica mostra como ela tomba (a forma, sem escala).</p>}
       {resonance && <p className="simv-warn">Perto da ressonância: a frequência do ensaio está a menos de 20 % da 1ª frequência da estrutura.</p>}
       <dl>
         {lines.map(([k, v]) => (
@@ -374,7 +385,6 @@ function Results({ spark }: { spark: React.RefObject<HTMLCanvasElement> }) {
           <p className="simv-legend"><span className="k base" /> mesa <span className="k top" /> topo, em relação à mesa</p>
         </>
       )}
-      {tool === "estaticidade" && <p className="simv-pending">Travada nos vínculos não quer dizer que não deforma: os ensaios mostram a deformação.</p>}
     </div>
   );
 }

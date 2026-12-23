@@ -1192,3 +1192,36 @@ Planta: clique no 1º ponto do corte · vista: clique na altura · Esc cancela	P
 Clique num desenho para ajustar · arraste para mover	Click a drawing to adjust · drag to move	Haz clic en un dibujo para ajustar · arrastra para mover
 Enviar para a equipe	Send to the team	Enviar al equipo
 resultados estimados	estimated results	resultados estimados
+Esfera: giro da ponta (× ímã × raio)	Ball: spring-end rotation (× magnet × radius)	Esfera: giro de la punta (× imán × radio)
+a {1} flambou: fica curva com {2} N (≈ {3} g) e passa o resto para as outras peças	the {1} buckled: it stays bent at {2} N (≈ {3} g) and passes the rest to the other pieces	el {1} pandeó: queda curvado con {2} N (≈ {3} g) y pasa el resto a las otras piezas
+a estrutura não fica de pé: tomba de lado com estas cargas (falta travar; veja a Estaticidade)	the structure does not stand: it tips over with these loads (needs bracing; see Statics)	la estructura no se sostiene: se vuelca con estas cargas (falta trabar; vea la Estaticidad)
+A estrutura não fica de pé: tomba de lado com estas cargas (falta travar; veja a Estaticidade)	The structure does not stand: it tips over with these loads (needs bracing; see Statics)	La estructura no se sostiene: se vuelca con estas cargas (falta trabar; vea la Estaticidad)
+a estrutura não fica de pé: tomba de lado com {1}× estas cargas (falta travar; veja a Estaticidade)	the structure does not stand: it tips over at {1}× these loads (needs bracing; see Statics)	la estructura no se sostiene: se vuelca con {1}× estas cargas (falta trabar; vea la Estaticidad)
+A estrutura não fica de pé: tomba de lado com {1}× estas cargas (falta travar; veja a Estaticidade)	The structure does not stand: it tips over at {1}× these loads (needs bracing; see Statics)	La estructura no se sostiene: se vuelca con {1}× estas cargas (falta trabar; vea la Estaticidad)
+o conjunto flamba com {1}× as cargas de agora (carga crítica da estrutura)	the whole structure buckles at {1}× the current loads (critical load of the structure)	el conjunto pandea con {1}× las cargas actuales (carga crítica de la estructura)
+um canto da placa escorregou de lado na esfera (segura {1} N com o atrito)	a plate corner slid sideways on the sphere (holds {1} N by friction)	una esquina de la placa resbaló de lado en la esfera (sostiene {1} N por fricción)
+Estaticidade: o que falta travar e se fica de pé com o peso próprio (para acertar a montagem antes dos ensaios)	Statics: what still needs bracing and whether it stands under its own weight (to fix the assembly before the tests)	Estaticidad: lo que falta trabar y si se sostiene con su propio peso (para ajustar el montaje antes de los ensayos)
+Com o peso próprio	Under its own weight	Con su propio peso
+Não fica de pé	Does not stand	No se sostiene
+Rompe parada	Breaks at rest	Se rompe en reposo
+Fica de pé	Stands	Se sostiene
+tomba de lado	tips over	se vuelca
+tomba com {1}× o próprio peso	tips over at {1}× its own weight	se vuelca con {1}× su propio peso
+desce {1} mm · flamba com {2}× o peso	moves {1} mm · buckles at {2}× its weight	baja {1} mm · pandea con {2}× el peso
+desce {1} mm	moves {1} mm	baja {1} mm
+1 mola flambada (curva): a carga passa para as outras peças	1 buckled spring (bent): the load goes to the other pieces	1 resorte pandeado (curvo): la carga pasa a las otras piezas
+{1} molas flambadas (curvas): a carga passa para as outras peças	{1} buckled springs (bent): the load goes to the other pieces	{1} resortes pandeados (curvos): la carga pasa a las otras piezas
+O que segura	What holds it	Lo que la sostiene
+Ensaiar no Simolar →	Test in Simolar →	Ensayar en el Simolar →
+Abrir o ambiente de ensaios com esta estrutura	Open the test environment with this structure	Abrir el entorno de ensayos con esta estructura
+Ver como ela tomba	See how it tips over	Ver cómo se vuelca
+Ver a deformada (escala automática)	See the deformed shape (automatic scale)	Ver la deformada (escala automática)
+· falta no estoque	· out of stock	· falta en el inventario
+Molas flambadas	Buckled springs	Resortes pandeados
+{1} (curvas; o resto da carga vai para as outras peças)	{1} (bent; the rest of the load goes to the other pieces)	{1} (curvos; el resto de la carga va a las otras piezas)
+Pontas que giram na esfera	Spring ends turning on the sphere	Puntas que giran en la esfera
+{1} (o atrito não segurou)	{1} (friction did not hold)	{1} (la fricción no sostuvo)
+não segura (vira mecanismo)	does not hold (becomes a mechanism)	no sostiene (se vuelve mecanismo)
+Não fica de pé parada: tomba com {1}× o próprio peso. Trave antes do ensaio (Estaticidade).	Does not stand at rest: it tips over at {1}× its own weight. Brace it before the test (Statics).	No se sostiene en reposo: se vuelca con {1}× su propio peso. Trábela antes del ensayo (Estaticidad).
+Não fica de pé parada: trave antes do ensaio (Estaticidade).	Does not stand at rest: brace it before the test (Statics).	No se sostiene en reposo: trábela antes del ensayo (Estaticidad).
+A isométrica mostra como ela tomba (a forma, sem escala).	The isometric shows how it tips over (the shape, not to scale).	La isométrica muestra cómo se vuelca (la forma, sin escala).

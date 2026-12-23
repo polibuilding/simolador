@@ -51,7 +51,15 @@ export interface SimState {
   /** geometria do cálculo (com ela, a cena mostra a estrutura deformada) */
   geom: FemGeometry | null;
   /** resumo do último resultado */
-  res: { worst: Check | null; failures: Check[]; maxDisp: number; maxNode: string | null; reaction: Vec3; lambda: number | null } | null;
+  res: {
+    worst: Check | null; failures: Check[]; maxDisp: number; maxNode: string | null; reaction: Vec3; lambda: number | null;
+    /** molas flambadas (curvas) e pontas que giram na esfera (3.1.0) */
+    buckled: number; slipped: number;
+    /** a tela mostra a forma de como ela tomba (modo da flambagem), e não a deformada */
+    showsMode: boolean;
+  } | null;
+  /** mesa e vibração: a estrutura não fica de pé parada (flambagem do conjunto < 1): o ensaio não começa */
+  noStand: number | null;
   /** mesa e vibração: frequências e a batida */
   dynInfo: { f1: number; f1Fixed: number; tImpact?: number; v0?: number } | null;
   /** o ensaio no tempo parou porque rompeu */
@@ -96,6 +104,7 @@ export const useSim = create<SimState>((set, get) => ({
   geom: null,
   res: null,
   dynInfo: null,
+  noStand: null,
   failure: null,
   until: null,
   busy: false,
@@ -122,7 +131,7 @@ export const useSim = create<SimState>((set, get) => ({
     set((s) => ({ setup: { ...s.setup, loads: s.setup.loads.map((l) => (l.id === id ? ({ ...l, ...p } as Load) : l)) } })),
   removeLoad: (id) => set((s) => ({ setup: { ...s.setup, loads: s.setup.loads.filter((l) => l.id !== id) }, picked: s.picked === id ? null : s.picked })),
   play: (playing) => set({ playing }),
-  reset: () => set((s) => ({ playing: false, t: 0, resetRev: s.resetRev + 1, failure: null })),
+  reset: () => set((s) => ({ playing: false, t: 0, resetRev: s.resetRev + 1, failure: null, noStand: null })),
 }));
 
 /** Ao abrir o ambiente: lado da mesa = lado menor das chapas de agora, se ninguém escolheu outro ainda. */

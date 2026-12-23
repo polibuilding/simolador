@@ -96,6 +96,7 @@ export const PHYSICS_FIELDS: Field[] = [
   // cálculo da estrutura (2.0.0-beta.29)
   { key: "mola_EA_efetiva_N", label: "Mola: rigidez axial no cálculo", unit: "N", min: 10, max: 1e7, step: 100 },
   { key: "atrito_contato", label: "Atrito entre as peças de aço", unit: "", min: 0, max: 1.5, step: 0.05 },
+  { key: "esfera_giro_fator", label: "Esfera: giro da ponta (× ímã × raio)", unit: "×", min: 0, max: 100, step: 0.1 },
   { key: "placa_contato_normal_N_mm", label: "Placa: rigidez do canto (direção do ímã)", unit: "N/mm", min: 0.1, max: 1e6, step: 1 },
   { key: "placa_contato_lado_N_mm", label: "Placa: rigidez do canto (de lado)", unit: "N/mm", min: 0.1, max: 1e6, step: 1 },
   { key: "bola_contato_ms", label: "Bola: duração da batida", unit: "ms", min: 0.2, max: 50, step: 0.1 },

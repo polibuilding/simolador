@@ -21,7 +21,7 @@ export default async function () {
     assert((await page.evaluate(() => window.__simolador.simolarWhere())) === "worker", "a conta rodou no Web Worker (R6)");
     assert(/3 movimentos livres/.test(text), `pórtico: 3 movimentos livres (veio ${text})`);
     // o movimento na cena: as esferas de cima andam
-    await panel.locator(".sim-play").click();
+    await panel.locator(".sim-part:not(.sim-weight) .sim-play").click();
     await page.waitForTimeout(700);
     const moved = await page.evaluate(() => {
       const s = window.__simolador.store.getState().simShow;
@@ -35,7 +35,7 @@ export default async function () {
     assert(await page.evaluate(() => window.__simolador.store.getState().simShow === null), "Esc para o movimento");
     assert(await panel.isVisible(), "o painel continua aberto");
     // o que falta travar: passar o mouse mostra o fantasma
-    const locks = panel.locator(".sim-locks button");
+    const locks = panel.locator(".sim-part:not(.sim-weight) .sim-locks button");
     const n = await locks.count();
     assert(n >= 3, `sugestões (${n})`);
     await locks.first().hover();
@@ -45,7 +45,7 @@ export default async function () {
     // pôr todas, uma a uma (a lista é recalculada depois de cada uma)
     for (let k = 0; k < 8; k++) {
       await panel.locator(".sim-class").first().waitFor();
-      const left = panel.locator(".sim-locks button");
+      const left = panel.locator(".sim-part:not(.sim-weight) .sim-locks button");
       if (!(await left.count())) break;
       await left.first().click();
       await page.waitForTimeout(400);

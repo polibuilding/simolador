@@ -8,7 +8,7 @@ import { shakeStart, shakeStep, type ShakeState } from "../sim/shake";
 import { tableRun } from "../sim/table";
 import { buildFem, nodeDisp, type Fem } from "./build";
 import { DynSession, firstFrequency } from "./dynamic";
-import { assembleLoads, dispPoints, report, restPoints, solveStatic, withTies, type Check, type LoadCase, type Report } from "./solve";
+import { assembleLoads, dispPoints, report, restPoints, solveStatic, staticFull, withState, type Check, type FemState, type LoadCase, type Report } from "./solve";
 import { untilFailure } from "./until";
 
 export interface FemGeometry {
@@ -17,8 +17,8 @@ export interface FemGeometry {
   support: Uint8Array;
   /** pontos sem deformação das barras (S+1 cada) e dos tirantes (2 cada) */
   rest: Float32Array;
-  bars: { member: string; code: string; stiff: boolean }[];
-  ties: { member: string; code: string; rope: boolean }[];
+  bars: { member: string; code: string; stiff: boolean; a: number; b: number }[];
+  ties: { member: string; code: string; rope: boolean; a: number; b: number }[];
   plates: { id: string; corners: number[] }[];
   /** ligações rígidas: em que nó e em que pontas de mola (barra e se é a ponta a); `side` = lado (RC na base, CC) */
   conns: { id: string; code: string; kind: "rc" | "base" | "cc"; node: number; ends: { bar: number; atA: boolean }[]; side?: Vec3; dirs: Vec3[]; base?: boolean }[];
@@ -50,6 +50,11 @@ export interface FemFrame {
   reaction: Vec3;
   /** flambagem do conjunto (×cargas); null na dinâmica ou sem compressão */
   lambda: number | null;
+  /** molas flambadas (curvas) e pontas que giram na esfera (o atrito não segurou) */
+  buckled: number;
+  slipped: number;
+  /** modo da flambagem do conjunto: deslocamento de cada nó (o maior vale 1), ou null */
+  mode: Float32Array | null;
 }
 
 export interface StaticRequest { catalog: Catalog; model: Model; lc: LoadCase }
@@ -75,6 +80,8 @@ export interface DynInfo {
   tImpact?: number;
   v0?: number;
   tableMassG?: number;
+  /** flambagem do conjunto parada (só as cargas fixas): < 1, a estrutura não fica de pé e o ensaio não começa */
+  stand: number | null;
 }
 export interface DynAdvanceRequest { t: number; shake?: ShakeSetup }
 export interface DynAdvanceReply {
@@ -91,8 +98,8 @@ function geometryOf(fem: Fem): FemGeometry {
     pos: Float32Array.from(fem.pos),
     support: fem.support,
     rest: restPoints(fem),
-    bars: fem.bars.map((b) => ({ member: b.member, code: b.code, stiff: !!fem.model.members[b.member]?.stiff })),
-    ties: fem.ties.map((t) => ({ member: t.member, code: t.code, rope: t.rope })),
+    bars: fem.bars.map((b) => ({ member: b.member, code: b.code, stiff: !!fem.model.members[b.member]?.stiff, a: b.a, b: b.b })),
+    ties: fem.ties.map((t) => ({ member: t.member, code: t.code, rope: t.rope, a: t.a, b: t.b })),
     plates: fem.plates.map((p) => ({ id: p.id, corners: p.corners })),
     conns: fem.conns.map((c) => ({
       id: c.id, code: c.code, kind: c.kind, node: c.node, side: c.side,
@@ -123,15 +130,44 @@ function frameOf(fem: Fem, u: Float64Array, r: Report, loads: ReturnType<typeof 
     t, base, node, points,
     memberUtil: r.memberUtil, nodeUtil: r.nodeUtil, plateUtil: r.plateUtil, connUtil: r.connUtil, axial: r.axial,
     worst: r.worst, failures: r.failures, maxDisp, maxNode: r.maxNode, reaction: r.reaction, lambda: r.lambda,
+    buckled: r.buckled, slipped: r.slipped,
+    mode: r.mode ? modeNodes(fem, r.mode) : null,
   };
 }
 
-/** 1ª frequência da estrutura com a base parada (Hz), com os tirantes esticados pela estática. */
-function fixedFrequency(fem: Fem): number {
+/** Flambagem do conjunto com as cargas fixas (peso próprio e as cargas), parada. */
+function standing(fem: Fem, lc: LoadCase): number | null {
+  const loads = assembleLoads(fem, lc);
+  const s = solveStatic(fem, loads.F);
+  if (s.singular) return 0;
+  return report(fem, s.u, loads, s.state, { buckling: true }).lambda;
+}
+
+/** Modo (graus de fem) → deslocamento de cada nó, com o maior valendo 1. */
+function modeNodes(fem: Fem, mode: Float64Array): Float32Array {
+  const out = new Float32Array(fem.pos.length);
+  let big = 0;
+  for (let i = 0; i < fem.nodes.length; i++)
+    for (let k = 0; k < 3; k++) {
+      const d = fem.nd[3 * i + k];
+      out[3 * i + k] = d >= 0 && d !== fem.tableDof ? mode[d] : 0;
+    }
+  for (let i = 0; i < out.length; i += 3) big = Math.max(big, Math.hypot(out[i], out[i + 1], out[i + 2]));
+  if (big > 0) for (let i = 0; i < out.length; i++) out[i] /= big;
+  return out;
+}
+
+/** 1ª frequência da estrutura com a base parada (Hz), no estado da estática (atrito, molas flambadas). */
+function fixedFrequency(fem: Fem, st: FemState): number {
   // tirantes pela metade, nos dois sentidos: num X, um puxa de cada lado (a frequência "das pequenas vibrações")
-  const K = withTies(fem, (i) => fem.ties[i].k / 2);
+  const K = withState(fem, st, (i) => fem.ties[i].k / 2);
   return K.factor() ? firstFrequency(K, fem.M) : 0;
 }
+
+/** Passo de tempo dos ensaios (s): ≥ 25 passos por período até 20 Hz (a mesa vibratória vai até 20 Hz). */
+const DT = 0.002;
+/** Quanto tempo uma conferência tem de passar do limite para romper no ensaio no tempo (s). */
+const HOLD = 0.01;
 
 export class FemEngine {
   private dyn: DynSession | null = null;
@@ -139,13 +175,34 @@ export class FemEngine {
   private shakeAxis: Vec3 = [1, 0, 0];
   private top = -1;
   private stopped: Check | null = null;
+  /** desde quando cada conferência está passando do limite (s) */
+  private over = new Map<string, number>();
+
+  /**
+   * Rompe no tempo (3.1.0, regra M8): o que passa do limite por mais de `HOLD` segundos seguidos, ou vira mecanismo.
+   * A batida da bola dura milésimos (≈ 5 g no tampo): um ímã ou um canto que escorrega só nesse instante anda
+   * centésimos de milímetro e não solta.
+   */
+  private persist(failures: Check[], t: number): Check | null {
+    const now = new Set<string>();
+    let out: Check | null = null;
+    for (const c of failures) {
+      const key = `${c.kind}:${c.where.kind}:${c.where.id}`;
+      now.add(key);
+      if (c.kind === "mecanismo") return c;
+      const since = this.over.get(key) ?? t;
+      this.over.set(key, since);
+      if (!out && t - since >= HOLD - 1e-9) out = c;
+    }
+    for (const k of [...this.over.keys()]) if (!now.has(k)) this.over.delete(k);
+    return out;
+  }
 
   static(req: StaticRequest): StaticResult {
     const fem = buildFem(req.catalog, req.model);
     const loads = assembleLoads(fem, req.lc);
-    const s = solveStatic(fem, loads.F);
-    const r = report(fem, s.u, loads, s.taut, { buckling: true });
-    return { geometry: geometryOf(fem), frame: frameOf(fem, s.u, r, loads, 0, [0, 0, 0]), singular: s.singular, f1: 0 };
+    const s = staticFull(fem, loads);
+    return { geometry: geometryOf(fem), frame: frameOf(fem, s.u, s.report, loads, 0, [0, 0, 0]), singular: s.singular, f1: 0 };
   }
 
   until(req: UntilRequest): UntilReply {
@@ -160,8 +217,8 @@ export class FemEngine {
 
   dynStart(req: DynStartRequest): DynInfo {
     this.stopped = null;
+    this.over.clear();
     const fixed = buildFem(req.catalog, req.model);
-    const f1Fixed = fixedFrequency(fixed);
     if (req.mode === "mesa" && req.table) {
       const out = SIDE_OUT[req.table.side];
       const push: Vec3 = [-out[0], 0, -out[2]];
@@ -173,19 +230,21 @@ export class FemEngine {
       // a batida dura alguns milésimos (`bola_contato_ms`): pulso com o impulso da bola, passo de tempo menor que ele
       const tau = Math.max(0.0002, fem.P.contactMs / 1000);
       const J = (tableMassG / 1000) * run.V0;
-      this.dyn = new DynSession(fem, req.lc, { tableImpulse: { J, tau }, dt: Math.min(0.0005, tau / 6) });
+      this.dyn = new DynSession(fem, req.lc, { tableImpulse: { J, tau }, dt: Math.min(0.0005, tau / 6), dtAfter: DT });
       this.shakeAxis = push;
       this.top = topNode(fem);
       const f = this.dyn.frame();
-      return { geometry: geometryOf(fem), frame: frameOf(fem, f.u, f.report, this.dyn.loads, 0, [0, 0, 0]), f1: this.dyn.f1, f1Fixed, tImpact: run.tImpact, v0, tableMassG };
+      const f1Fixed = fixedFrequency(fixed, this.dyn.state);
+      return { geometry: geometryOf(fem), frame: frameOf(fem, f.u, f.report, this.dyn.loads, 0, [0, 0, 0]), f1: this.dyn.f1, f1Fixed, tImpact: run.tImpact, v0, tableMassG, stand: standing(fixed, req.lc) };
     }
     const axis: Vec3 = req.axis === "Y" ? [0, 0, 1] : [1, 0, 0];
-    this.dyn = new DynSession(fixed, req.lc, { shakeAxis: axis });
+    this.dyn = new DynSession(fixed, req.lc, { shakeAxis: axis, dt: DT });
     this.shakeAxis = axis;
     this.shake = shakeStart();
     this.top = topNode(fixed);
     const f = this.dyn.frame();
-    return { geometry: geometryOf(fixed), frame: frameOf(fixed, f.u, f.report, this.dyn.loads, 0, [0, 0, 0]), f1: this.dyn.f1, f1Fixed };
+    const f1Fixed = fixedFrequency(fixed, this.dyn.state);
+    return { geometry: geometryOf(fixed), frame: frameOf(fixed, f.u, f.report, this.dyn.loads, 0, [0, 0, 0]), f1: this.dyn.f1, f1Fixed, stand: standing(fixed, req.lc) };
   }
 
   /** Avança até o tempo `t` (s, do começo do movimento). Para no primeiro rompimento. */
@@ -210,12 +269,13 @@ export class FemEngine {
       }
       d.step(acc);
       n++;
-      // confere a cada 2 passos (2 ms) e guarda o gráfico a cada 5
-      if (n % 2 === 0) {
-        const rep = report(fem, d.u, d.loads);
-        if (rep.failures.length) failed = this.stopped = rep.failures[0];
+      // confere a cada ≈ 2 ms e guarda o gráfico a cada ≈ 5 ms
+      if (n % Math.max(1, Math.round(0.002 / d.dt)) === 0) {
+        const rep = d.frame().report;
+        failed = this.persist(rep.failures, d.t);
+        if (failed) this.stopped = failed;
       }
-      if (n % 5 === 0) {
+      if (n % Math.max(1, Math.round(0.005 / d.dt)) === 0) {
         const b = d.base();
         const topRel = along(d.u) - (fem.tableDof >= 0 ? b : 0);
         trace.push(d.t, b, topRel);

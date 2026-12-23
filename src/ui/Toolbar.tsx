@@ -1,5 +1,5 @@
 import { tr } from "./i18n";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { catalog, REG_KIT, type Catalog } from "../core/catalog";
 import { minKits, usage } from "../core/inventory";
 import { LIGHT_BALL, lightBallCount } from "../core/lightBalls";
@@ -7,6 +7,9 @@ import { adjustableNeeds } from "../core/adjustable";
 import { LibraryPanel } from "./Config";
 import { useApp, useModel } from "./store";
 import { canSaveInPlace, openKit, saveKit, listCopies, listRecents, newProjectSafe, openProject, openRecent, restoreCopy, saveProject, type AutoCopy, type RecentFile } from "./files";
+
+// a Estaticidade carrega quando abre (as contas e o painel não entram no pacote inicial)
+const SimolarPanel = lazy(() => import("./SimolarPanel").then((m) => ({ default: m.SimolarPanel })));
 
 /** "2× K1 + 1× K2" */
 export const kitsText = (kits: Record<string, number>) =>
@@ -184,6 +187,8 @@ const Ico = {
   /** biblioteca: livros na estante */
   library: <path d="M2.5 2.5v11M5.5 2.5v11M8.5 3.2l3.2 10.1M2 13.5h12" />,
   /** simulação: onda (resposta da estrutura) com o "play" de rodar */
+  /** estaticidade: triângulo travado (treliça) */
+  statics: <path d="M2 13h12L8 3.5zM5 13l3-4.5 3 4.5" />,
   sim: (
     <>
       <path d="M1.5 8.5c1.2-3.6 2.4-3.6 3.6 0s2.4 3.6 3.6 0" />
@@ -262,6 +267,13 @@ export function Toolbar() {
   const [libOpen, setLibOpen] = useState(false);
   const closeLib = useCallback(() => setLibOpen(false), []);
   const closeStock = useCallback(() => setStockOpen(false), []);
+  const [staticsOpen, setStaticsOpen] = useState(false);
+  const closeStatics = useCallback(() => setStaticsOpen(false), []);
+  const otherOpen = useApp((s) => s.simOpen || s.sheetsOpen);
+  // a Estaticidade é da montagem: fecha quando abre o Simolar ou as pranchas
+  useEffect(() => {
+    if (otherOpen) setStaticsOpen(false);
+  }, [otherOpen]);
   const model = useModel();
   // modo sem limite: quantas caixas (e pacotes), no mínimo, a estrutura pede
   const need = useMemo(() => (inventory.unlimited ? minKits(catalog, usage(model)) : null), [inventory.unlimited, model]);
@@ -328,6 +340,16 @@ export function Toolbar() {
         <button className="primary" onClick={() => setSheetsOpen(true)} title="Plantas, vistas e capa (PDF, DXF, SVG)">
           <Icon d={Ico.sheet} /> Pranchas
         </button>
+        <div className="statics-menu">
+          <button className="primary" onClick={() => setStaticsOpen((o) => !o)} aria-expanded={staticsOpen} title="Estaticidade: o que falta travar e se fica de pé com o peso próprio (para acertar a montagem antes dos ensaios)">
+            <Icon d={Ico.statics} /> Estaticidade
+          </button>
+          {staticsOpen && (
+            <Suspense fallback={<div className="popover sim-panel"><p className="sim-muted">Calculando…</p></div>}>
+              <SimolarPanel onClose={closeStatics} />
+            </Suspense>
+          )}
+        </div>
         <button className="primary" onClick={() => useApp.getState().setSimOpen(true)} title="Simolar: ambiente de ensaios (estaticidade, cargas, vento, mesa e vibração)">
           <Icon d={Ico.sim} /> Simolar
         </button>

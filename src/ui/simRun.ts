@@ -11,27 +11,21 @@ import { live, redrawAll } from "../render/SimScene";
 import { femLive } from "../render/SimDeformed";
 import { femDynAdvance, femDynStart, femDynStop, femStatic, femUntil } from "./femClient";
 import { analysisOn, useSim } from "./simStore";
+import { autoScale } from "./simScale";
+
+export { autoScale };
 import { useApp, workingModel } from "./store";
-
-const NICE = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
-
-/** Escala automática: o maior deslocamento aparece com ~6 % do tamanho da estrutura. */
-export function autoScale(size: number, maxDisp: number): number {
-  // sem deslocamento que se veja (estrutura só comprimida), fica em 1×: ampliar ruído de conta não mostra nada
-  if (maxDisp < 1e-3) return 1;
-  const target = (0.06 * size) / maxDisp;
-  let s = 1;
-  for (const v of NICE) if (v <= target) s = v;
-  return s;
-}
 
 let uiAt = 0;
 let clockAt = 0;
 /** Mostra um quadro do cálculo. Na dinâmica, a escala automática só diminui (não "pula" para cima no meio). */
 export function applyFrame(frame: FemFrame, geometry: FemGeometry, dynamic: boolean) {
   const st = useSim.getState();
-  const auto = autoScale(geometry.size, frame.maxDisp);
-  const exag = st.exag > 0 ? st.exag : dynamic && st.exagNow > 0 ? Math.min(st.exagNow, auto) : auto;
+  // não fica de pé (flambagem do conjunto < 1): mostra como ela tomba (o modo), com um tamanho que se veja
+  const showsMode = !dynamic && frame.lambda !== null && frame.lambda < 1 && !!frame.mode;
+  if (showsMode) frame = modeFrame(frame, geometry);
+  const auto = showsMode ? 1 : autoScale(geometry.size, frame.maxDisp);
+  const exag = showsMode ? 1 : st.exag > 0 ? st.exag : dynamic && st.exagNow > 0 ? Math.min(st.exagNow, auto) : auto;
   femLive.frame = frame;
   femLive.exag = exag;
   femLive.rev++;
@@ -42,10 +36,26 @@ export function applyFrame(frame: FemFrame, geometry: FemGeometry, dynamic: bool
     useSim.setState({
       geom: st.geom === geometry || (st.geom && sameGeometry(st.geom, geometry)) ? st.geom : geometry,
       exagNow: exag,
-      res: { worst: frame.worst, failures: frame.failures, maxDisp: frame.maxDisp, maxNode: frame.maxNode, reaction: frame.reaction, lambda: frame.lambda },
+      res: { worst: frame.worst, failures: frame.failures, maxDisp: frame.maxDisp, maxNode: frame.maxNode, reaction: frame.reaction, lambda: frame.lambda, buckled: frame.buckled, slipped: frame.slipped, showsMode },
     });
   }
   redrawAll();
+}
+
+/** O quadro com o modo da flambagem no lugar dos deslocamentos: o que mais anda vai 8 % do tamanho da estrutura. */
+function modeFrame(frame: FemFrame, g: FemGeometry): FemFrame {
+  const A = 0.08 * g.size;
+  const m = frame.mode!;
+  const node = Float32Array.from(m, (v) => v * A);
+  const points = new Float32Array(g.rest.length);
+  const S = g.bars.length ? (g.rest.length - 6 * g.ties.length) / (3 * g.bars.length) - 1 : 0;
+  let o = 0;
+  const lerp = (a: number, b: number, t: number) => {
+    for (let k = 0; k < 3; k++) points[o++] = (1 - t) * node[3 * a + k] + t * node[3 * b + k];
+  };
+  for (const b of g.bars) for (let j = 0; j <= S; j++) lerp(b.a, b.b, j / S);
+  for (const t of g.ties) (lerp(t.a, t.b, 0), lerp(t.a, t.b, 1));
+  return { ...frame, node, points, maxDisp: A };
 }
 
 const sameGeometry = (a: FemGeometry, b: FemGeometry) =>
@@ -143,7 +153,7 @@ export function useDynamicLoop(run: TableRun, onTrace: (trace: number[], span: n
   useEffect(() => {
     ses.current = null;
     void femDynStop().catch(() => undefined);
-    useSim.setState({ t: 0, failure: null, dynInfo: null });
+    useSim.setState({ t: 0, failure: null, dynInfo: null, noStand: null });
     live.ball = null;
     if (tool === "mesa") live.ball = new THREE.Vector3(...run.top);
     redrawAll();
@@ -174,6 +184,13 @@ export function useDynamicLoop(run: TableRun, onTrace: (trace: number[], span: n
           axis: st.setup.shake.axis,
         });
         if (!alive || ses.current !== s) return;
+        if (info.stand !== null && info.stand < 1) {
+          // não fica de pé parada: o ensaio não tem como começar
+          s.ended = true;
+          applyFrame(info.frame, info.geometry, true);
+          useSim.setState({ playing: false, noStand: info.stand, hint: "Não fica de pé parada: trave antes do ensaio (Estaticidade)." });
+          return;
+        }
         s.info = info;
         useSim.setState({ dynInfo: { f1: info.f1, f1Fixed: info.f1Fixed, tImpact: info.tImpact, v0: info.v0 }, exagNow: useSim.getState().exag || autoScale(info.geometry.size, Math.max(info.frame.maxDisp, 0.5)) });
         applyFrame(info.frame, info.geometry, true);

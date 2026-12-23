@@ -6,18 +6,23 @@
 // - M: massa concentrada nos nós (a do resumo); as rotações não têm massa (ficam em equilíbrio a cada passo).
 // - C: Rayleigh (α·M + β·K) com `amortecimento_fracao` no 1º modo e em 5× ele; no ensaio da mesa, mais o amortecedor
 //   do tampo (`mesa_amortecimento_fracao`).
+// - Atrito nas esferas e molas flambadas (3.1.0, M14 e M15): o estado da estática é o de partida; quando uma mola
+//   flamba ou volta a ficar reta, ou um atrito escorrega, K muda: refatora e refaz o passo. O atrito que escorrega na
+//   dinâmica solta de vez (rótula, sem momento: do lado seguro).
 // - Tirantes só à tração: K tem todos eles como molas dos dois lados; a correção c(u) tira deles o que não existe
 //   (o empurrão de um tirante frouxo, a folga): "pseudoforças", iteradas em cada passo com a mesma fatoração.
 // - Mesa da competição: o tampo é um grau com massa, mola e amortecedor; as GC andam com ele; a batida da bola é uma
 //   velocidade inicial do tampo (impulso). Mesa vibratória: a base anda imposta (coordenadas relativas, −M·ι·ü_base).
 import type { Vec3 } from "../model";
 import { buildFem, nodeDisp, type Fem } from "./build";
-import { addTieForce, assembleLoads, report, solveStatic, tieStretch, withTies, type LoadCase, type Loads, type Report } from "./solve";
+import { addTieForce, assembleLoads, cloneState, report, solveStatic, stateForces, tieStretch, updateState, withState, type FemState, type LoadCase, type Loads, type Report } from "./solve";
 import type { Skyline } from "./skyline";
 
 export interface DynOptions {
   /** passo de tempo (s) */
   dt?: number;
+  /** passo depois da batida da bola (s): a batida pede passos curtos; depois, a estrutura vibra a poucos Hz */
+  dtAfter?: number;
   /** mesa: velocidade do tampo logo depois da batida (mm/s), como se a batida fosse instantânea (testes) */
   tableV0?: number;
   /** mesa: a batida da bola como um pulso de força meia-senoide no tampo: impulso J (N·s) em `tau` segundos */
@@ -64,11 +69,19 @@ export class DynSession {
   readonly fem: Fem;
   readonly loads: Loads;
   readonly axis: Vec3;
-  readonly dt: number;
+  dt: number;
+  private dtAfter: number;
   /** 1ª frequência do conjunto (Hz) */
   readonly f1: number;
-  private Klin: Skyline;
-  private Keff: Skyline;
+  private Klin!: Skyline;
+  private Keff!: Skyline;
+  /** cargas com as forças constantes do estado (momento do atrito, carga da mola flambada) */
+  private Fc!: Float64Array;
+  /** estado não linear agora (atrito, molas flambadas; os tirantes vão pelas pseudoforças) */
+  state: FemState;
+  /** quantas vezes K mudou no ensaio, e soluções no total (para medir) */
+  rebuilds = 0;
+  iters = 0;
   private a0: number;
   private a1: number;
   private alpha: number;
@@ -88,6 +101,7 @@ export class DynSession {
   constructor(fem: Fem, lc: LoadCase, opts: DynOptions = {}) {
     this.fem = fem;
     this.dt = opts.dt ?? 0.001;
+    this.dtAfter = opts.dtAfter ?? this.dt;
     this.shake = !!opts.shakeAxis;
     this.pulse = opts.tableImpulse ?? null;
     this.axis = fem.tableAxis ?? opts.shakeAxis ?? [1, 0, 0];
@@ -95,11 +109,12 @@ export class DynSession {
     // equilíbrio estático de partida
     const st = solveStatic(fem, this.loads.F);
     this.u = st.u;
+    this.state = cloneState(st.state);
     const n = fem.n;
     this.v = new Float64Array(n);
     this.a = new Float64Array(n);
     // K com os tirantes nos dois sentidos (as pseudoforças corrigem)
-    this.Klin = withTies(fem, (i) => fem.ties[i].k);
+    this.Klin = withState(fem, this.state, (i) => fem.ties[i].k);
     // 1ª frequência e Rayleigh
     const Kf = this.Klin.clone();
     this.f1 = Kf.factor() ? firstFrequency(Kf, fem.M) : 0;
@@ -113,14 +128,7 @@ export class DynSession {
     const dt = this.dt;
     this.a0 = 4 / (dt * dt);
     this.a1 = 2 / dt;
-    // K_eff = K + a0·M + a1·C = (1 + a1·β)·K + (a0 + a1·α)·M + a1·c_mesa
-    const Ke = this.Klin.clone();
-    const sK = 1 + this.a1 * this.beta;
-    for (let i = 0; i < Ke.val.length; i++) Ke.val[i] *= sK;
-    for (let i = 0; i < n; i++) if (fem.M[i] > 0) Ke.add(i, i, (this.a0 + this.a1 * this.alpha) * fem.M[i]);
-    if (fem.tableDof >= 0) Ke.add(fem.tableDof, fem.tableDof, this.a1 * this.cTable);
-    if (!Ke.factor()) throw new Error("a estrutura não fatorou (mecanismo)");
-    this.Keff = Ke;
+    this.rebuild();
     // ι: 1 nas translações no eixo da base (vibração)
     this.iota = new Float64Array(n);
     if (this.shake)
@@ -133,6 +141,33 @@ export class DynSession {
     // aceleração inicial: M·a = −C·v (o resto está em equilíbrio); rotações sem massa: 0
     const Cv = this.dampingTimes(this.v);
     for (let i = 0; i < n; i++) this.a[i] = fem.M[i] > 0 ? -Cv[i] / fem.M[i] : 0;
+  }
+
+  /** K, K_eff e as forças constantes já montadas, por estado (uma mola que flamba e volta a cada ciclo reaproveita). */
+  private cache = new Map<string, { Klin: Skyline; Keff: Skyline; Fc: Float64Array }>();
+
+  /** K, K_eff e as forças constantes para o estado de agora. */
+  private rebuild() {
+    const { fem } = this;
+    const key = `${this.dt}|${this.state.buckled.join("")}|${this.state.slip.join("")}|${this.state.legSlip.join("")}`;
+    const hit = this.cache.get(key);
+    if (hit) {
+      ({ Klin: this.Klin, Keff: this.Keff, Fc: this.Fc } = hit);
+      return;
+    }
+    this.Klin = withState(fem, this.state, (i) => fem.ties[i].k);
+    // K_eff = K + a0·M + a1·C = (1 + a1·β)·K + (a0 + a1·α)·M + a1·c_mesa
+    const Ke = this.Klin.clone();
+    const sK = 1 + this.a1 * this.beta;
+    for (let i = 0; i < Ke.val.length; i++) Ke.val[i] *= sK;
+    for (let i = 0; i < fem.n; i++) if (fem.M[i] > 0) Ke.add(i, i, (this.a0 + this.a1 * this.alpha) * fem.M[i]);
+    if (fem.tableDof >= 0) Ke.add(fem.tableDof, fem.tableDof, this.a1 * this.cTable);
+    if (!Ke.factor()) throw new Error("a estrutura não fatorou (mecanismo)");
+    this.Keff = Ke;
+    this.Fc = Float64Array.from(this.loads.F);
+    stateForces(fem, this.state, this.Fc, false);
+    if (this.cache.size >= 8) this.cache.delete(this.cache.keys().next().value!);
+    this.cache.set(key, { Klin: this.Klin, Keff: this.Keff, Fc: this.Fc });
   }
 
   private dampingTimes(x: Float64Array): Float64Array {
@@ -153,12 +188,34 @@ export class DynSession {
     });
   }
 
-  /** Um passo. `ugAcc`: aceleração da base (mm/s²), na vibração. */
+  /** Um passo. `ugAcc`: aceleração da base (mm/s²), na vibração. Se o estado muda no passo, refaz com o novo K. */
   step(ugAcc = 0) {
+    // passou a batida: passo maior (refatora uma vez)
+    if (this.dtAfter !== this.dt && (!this.pulse || this.t >= 2 * this.pulse.tau)) {
+      this.dt = this.dtAfter;
+      this.a0 = 4 / (this.dt * this.dt);
+      this.a1 = 2 / this.dt;
+      this.rebuild();
+    }
+    for (let tries = 0; tries < 4; tries++) {
+      const un = this.trial(ugAcc);
+      const ch = updateState(this.fem, this.state, un, false);
+      if (ch.stiff) {
+        this.rebuilds++;
+        this.rebuild();
+        if (tries < 3) continue;
+      }
+      this.commit(un);
+      return;
+    }
+  }
+
+  /** u do fim do passo (sem mexer no estado da sessão). */
+  private trial(ugAcc: number): Float64Array {
     const { fem, dt, a0, a1 } = this;
     const n = fem.n;
     // rhs = F − M·ι·üg + M·(a0·u + a2·v + a3·a) + C·(a1·u + v)
-    const rhs = Float64Array.from(this.loads.F);
+    const rhs = Float64Array.from(this.Fc);
     // batida da bola: F(t) = π·J/(2τ)·sen(π·t/τ) no tampo, durante o contato (a integral é o impulso J)
     const tn = this.t + dt;
     if (this.pulse && fem.tableDof >= 0 && tn < this.pulse.tau) rhs[fem.tableDof] += ((Math.PI * this.pulse.J) / (2 * this.pulse.tau)) * Math.sin((Math.PI * tn) / this.pulse.tau);
@@ -174,6 +231,7 @@ export class DynSession {
     let un = Float64Array.from(this.u);
     const corr = new Float64Array(n);
     for (let it = 0; it < 12; it++) {
+      this.iters++;
       corr.fill(0);
       this.tieCorrection(un, corr);
       const b = Float64Array.from(rhs, (v, i) => v + corr[i]);
@@ -182,8 +240,14 @@ export class DynSession {
       let umax = 1e-9;
       for (let i = 0; i < n; i++) (dmax = Math.max(dmax, Math.abs(next[i] - un[i]))), (umax = Math.max(umax, Math.abs(next[i])));
       un = next;
-      if (dmax < 1e-7 * umax + 1e-9) break;
+      if (dmax < 1e-6 * umax + 1e-9) break;
     }
+    return un;
+  }
+
+  private commit(un: Float64Array) {
+    const { fem, dt, a0 } = this;
+    const n = fem.n;
     const an = new Float64Array(n);
     for (let i = 0; i < n; i++) {
       an[i] = a0 * (un[i] - this.u[i]) - (4 / dt) * this.v[i] - this.a[i];
@@ -201,7 +265,10 @@ export class DynSession {
 
   /** Esforços e conferências agora. */
   frame(): DynFrame {
-    return { t: this.t, base: this.base(), u: this.u, report: report(this.fem, this.u, this.loads) };
+    // tirantes: pelo alongamento de agora (na dinâmica, eles vão pelas pseudoforças)
+    const s = tieStretch(this.fem, this.u);
+    const st = { ...this.state, taut: Uint8Array.from(s, (x, i) => (x > this.fem.ties[i].gap ? 1 : 0)) };
+    return { t: this.t, base: this.base(), u: this.u, report: report(this.fem, this.u, this.loads, st) };
   }
 }
 

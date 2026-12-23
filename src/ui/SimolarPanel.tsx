@@ -1,18 +1,26 @@
-// Simolar, primeira parte (Fase R, passo R3; 3.0 do plano §10.3; regras M1–M3): estaticidade de cada parte da
-// estrutura, o movimento livre animado na cena e "o que falta travar". A conta é pesada: só roda quando pedida
-// (ao abrir, em Recalcular ou depois de pôr uma peça sugerida).
+// Estaticidade (Fase R, passo R3; 3.0 do plano §10.3; regras M1–M3; botão na montagem desde a 3.1.0): estaticidade de
+// cada parte da estrutura, o movimento livre animado na cena e "o que falta travar". Desde a 3.1.0, também a
+// estrutura com o peso próprio (o cálculo do Simolar): se fica de pé, a deformada; se não, como ela tomba e as
+// diagonais que seguram esse movimento. As contas são pesadas: só rodam quando pedidas (ao abrir, em Recalcular ou
+// depois de pôr uma peça sugerida), cada uma no seu Web Worker.
 import { useEffect, useRef, useState } from "react";
 import { catalog } from "../core/catalog";
+import type { FemFrame, FemGeometry } from "../core/fem/engine";
 import { modelAt } from "../core/mechanism";
-import type { Model } from "../core/model";
-import { modeFrames, type LockSuggestion } from "../core/struct/statics";
+import type { Model, Vec3 } from "../core/model";
+import { modeFrames, modeLocks, type LockSuggestion } from "../core/struct/statics";
 import type { SimolarPart } from "../core/struct/simolarRun";
+import { femStatic } from "./femClient";
+import { autoScale } from "./simScale";
 import { runSimolar } from "./simolarClient";
 import { useApp, workingModel } from "./store";
 
 type Part = SimolarPart;
-interface Report { model: Model; parts: Part[] }
-interface Play { part: number; mode: number }
+/** O peso próprio no cálculo (M10–M15): o quadro, a geometria e o que segura o modo, se ela não fica de pé. */
+interface Weight { frame: FemFrame; geometry: FemGeometry; locks: LockSuggestion[] }
+interface Report { model: Model; parts: Part[]; weight: Weight | null }
+/** o que anima na cena: um movimento livre de uma parte, a deformada do peso próprio ou como ela tomba */
+type Play = { part: number; mode: number } | { shape: "deformada" | "tomba" };
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -37,35 +45,93 @@ function lockLabel(s: LockSuggestion): string {
   return `${s.code} (mola contínua)`;
 }
 
-/** A conta pesada vai para o Web Worker (R6); o modelo de origem fica aqui, para saber se a estrutura mudou. */
+const n2 = (x: number, d = 2) => x.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
+
+/** As contas pesadas vão para os Web Workers (R6); o modelo de origem fica aqui, para saber se a estrutura mudou. */
 async function compute(): Promise<Report> {
   const st = useApp.getState();
   const model = workingModel(st);
-  const parts = await runSimolar(catalog, model, st.inventory);
-  return { model, parts };
+  const [parts, weight] = await Promise.all([runSimolar(catalog, model, st.inventory), selfWeight(model, st.inventory)]);
+  return { model, parts, weight };
 }
 
-/** Anima o movimento escolhido: a estrutura vai e volta (ou só para o lado que as diagonais deixam). */
+/** A estrutura com o peso próprio (o cálculo do Simolar). Não fica de pé: as diagonais que seguram como ela tomba. */
+async function selfWeight(model: Model, inventory: ReturnType<typeof useApp.getState>["inventory"]): Promise<Weight | null> {
+  if (!Object.values(model.nodes).some((n) => n.kind === "support") || !Object.keys(model.members).length) return null;
+  try {
+    const r = await femStatic({ catalog, model, lc: { selfWeight: true, loads: [] } });
+    let locks: LockSuggestion[] = [];
+    if (r.frame.mode && r.frame.lambda !== null && r.frame.lambda < 1) {
+      const motion = new Map<string, Vec3>();
+      r.geometry.nodes.forEach((id, i) => motion.set(id, [r.frame.mode![3 * i], r.frame.mode![3 * i + 1], r.frame.mode![3 * i + 2]]));
+      locks = modeLocks(catalog, inventory, model, motion, 4);
+    }
+    return { frame: r.frame, geometry: r.geometry, locks };
+  } catch {
+    return null;
+  }
+}
+
+/** Deslocamento de cada esfera (módulos) para animar: a deformada (na escala automática) ou o modo (1 módulo). */
+function shapeOf(w: Weight, kind: "deformada" | "tomba"): Map<string, Vec3> {
+  const M = catalog.settings.modulo_mm as number;
+  const out = new Map<string, Vec3>();
+  const f = kind === "tomba" ? 1 : autoScale(w.geometry.size, Math.max(w.frame.maxDisp, 1e-3)) / M;
+  const v = kind === "tomba" ? w.frame.mode : w.frame.node;
+  if (!v) return out;
+  w.geometry.nodes.forEach((id, i) => {
+    if (w.geometry.support[i]) return;
+    const d: Vec3 = [v[3 * i] * f, v[3 * i + 1] * f, v[3 * i + 2] * f];
+    if (Math.hypot(...d) > 1e-6) out.set(id, d);
+  });
+  return out;
+}
+
+/** Anima o que foi escolhido: um movimento livre (vai e volta, ou só para o lado que as diagonais deixam), a deformada
+ * do peso próprio (vai e volta de parada até a escala) ou como ela tomba (o modo, nos dois sentidos). */
 function useModeAnimation(report: Report | null, play: Play | null) {
   useEffect(() => {
     if (!report || !play) return;
-    const part = report.parts[play.part];
-    const mode = part?.modes[play.mode];
-    if (!mode) return;
-    const { frames, start } = modeFrames(part, mode);
-    if (frames.length < 2) return;
-    const models = frames.map((x) => modelAt(report.model, part.mech, x).model);
-    const ids = new Set(part.mech.ids.filter((_, i) => !part.mech.fixed[i]));
-    const n = frames.length - 1;
-    const T = mode.oneSide ? 2400 : 3200;
+    let models: Model[] = [];
+    let ids = new Set<string>();
+    let T = 3200;
+    let pick: (ph: number, n: number) => number;
+    if ("shape" in play) {
+      if (!report.weight) return;
+      const d = shapeOf(report.weight, play.shape);
+      if (!d.size) return;
+      ids = new Set(d.keys());
+      const n = 24;
+      models = Array.from({ length: n + 1 }, (_, k) => {
+        const f = play.shape === "tomba" ? (2 * k) / n - 1 : k / n;
+        const nodes = { ...report.model.nodes };
+        for (const [id, v] of d) {
+          const p = nodes[id].pos;
+          nodes[id] = { ...nodes[id], pos: [p[0] + f * v[0], p[1] + f * v[1], p[2] + f * v[2]] };
+        }
+        return { ...report.model, nodes };
+      });
+      T = play.shape === "tomba" ? 2800 : 2000;
+      pick = (ph, n) => Math.round(((1 - Math.cos(ph)) / 2) * n);
+    } else {
+      const part = report.parts[play.part];
+      const mode = part?.modes[play.mode];
+      if (!mode) return;
+      const { frames, start } = modeFrames(part, mode);
+      if (frames.length < 2) return;
+      models = frames.map((x) => modelAt(report.model, part.mech, x).model);
+      ids = new Set(part.mech.ids.filter((_, i) => !part.mech.fixed[i]));
+      T = mode.oneSide ? 2400 : 3200;
+      pick = mode.oneSide
+        ? (ph, n) => Math.round(((1 - Math.cos(ph)) / 2) * n)
+        : (ph, n) => Math.round(Math.sin(ph) >= 0 ? start + Math.sin(ph) * (n - start) : start + Math.sin(ph) * start);
+    }
+    const n = models.length - 1;
     let raf = 0;
     let last = -1;
     const t0 = performance.now();
     const tick = (now: number) => {
-      const ph = (2 * Math.PI * (now - t0)) / T;
-      const idx = mode.oneSide
-        ? Math.round(((1 - Math.cos(ph)) / 2) * n)
-        : Math.round(Math.sin(ph) >= 0 ? start + Math.sin(ph) * (n - start) : start + Math.sin(ph) * start);
+      const idx = pick((2 * Math.PI * (now - t0)) / T, n);
       if (idx !== last) {
         last = idx;
         useApp.setState({ simShow: { model: models[idx], ids } });
@@ -141,7 +207,7 @@ export function SimolarPanel({ onClose, embedded }: { onClose: () => void; embed
   return (
     <div className={embedded ? "popover sim-panel sim-embedded" : "popover right sim-panel"} role="dialog" aria-label="Simolar">
       <div className="sim-head">
-        <p className="popover-title">Simolar · estaticidade</p>
+        <p className="popover-title">Estaticidade</p>
         <button className="icon ghost" onClick={onClose} title="Fechar (Esc)" aria-label="Fechar">×</button>
       </div>
       {busy && <p className="sim-muted">Calculando…</p>}
@@ -155,7 +221,7 @@ export function SimolarPanel({ onClose, embedded }: { onClose: () => void; embed
       {!busy &&
         report?.parts.map((p, i) => {
           const c = classOf(p);
-          const on = play?.part === i ? play.mode : -1;
+          const on = play && "part" in play && play.part === i ? play.mode : -1;
           return (
             <section key={i} className={`sim-part sim-${p.kind}`}>
               {report.parts.length > 1 && (
@@ -194,9 +260,60 @@ export function SimolarPanel({ onClose, embedded }: { onClose: () => void; embed
             </section>
           );
         })}
-      {!busy && report && report.parts.some((p) => p.kind === "isostatica" || p.kind === "hiperestatica") && (
-        <p className="sim-note">Travada nos vínculos não quer dizer que não deforma: a deformação vem no Simolar 3.1.</p>
+      {!busy && report?.weight && !stale && <WeightSection w={report.weight} play={play} setPlay={setPlay} preview={preview} put={put} />}
+      {!embedded && !busy && report && report.parts.length > 0 && (
+        <button className="sim-go" onClick={() => (onClose(), useApp.getState().setSimOpen(true))} title="Abrir o ambiente de ensaios com esta estrutura">
+          Ensaiar no Simolar →
+        </button>
       )}
     </div>
+  );
+}
+
+/** O peso próprio no cálculo: fica de pé (deformada) ou não (como tomba e o que segura). */
+function WeightSection({ w, play, setPlay, preview, put }: {
+  w: Weight;
+  play: Play | null;
+  setPlay: (p: Play | null) => void;
+  preview: (s: LockSuggestion | null) => void;
+  put: (s: LockSuggestion) => void;
+}) {
+  const f = w.frame;
+  const lam = f.lambda;
+  const falls = lam !== null && lam < 1;
+  const mech = f.worst?.kind === "mecanismo";
+  const shape = falls ? "tomba" : "deformada";
+  const on = !!play && "shape" in play && play.shape === shape;
+  const broke = f.failures.find((c) => c.kind !== "flambagem") ?? null;
+  return (
+    <section className={`sim-part sim-weight${falls || mech ? " sim-hipostatica" : ""}`}>
+      <p className="sim-sub">Com o peso próprio</p>
+      <p className="sim-class">
+        <b>{falls || mech ? "Não fica de pé" : broke ? "Rompe parada" : "Fica de pé"}</b>
+        {(falls ? !!f.mode : f.maxDisp > 1e-4 && !mech) && (
+          <button className={`sim-play${on ? " on" : ""}`} onClick={() => setPlay(on ? null : { shape })} title={falls ? "Ver como ela tomba" : "Ver a deformada (escala automática)"}>
+            {on ? "■" : "▶"}
+          </button>
+        )}
+      </p>
+      {falls && lam !== null && <p className="sim-detail">{lam < 0.05 ? "tomba de lado" : `tomba com ${n2(lam)}× o próprio peso`}</p>}
+      {!falls && !mech && <p className="sim-detail">{`desce ${n2(f.maxDisp, f.maxDisp < 1 ? 2 : 1)} mm${lam !== null && lam < 1000 ? ` · flamba com ${n2(lam, lam < 10 ? 2 : 1)}× o peso` : ""}`}</p>}
+      {broke && !falls && <p className="sim-detail">{broke.text}</p>}
+      {f.buckled > 0 && <p className="sim-detail">{f.buckled === 1 ? "1 mola flambada (curva): a carga passa para as outras peças" : `${f.buckled} molas flambadas (curvas): a carga passa para as outras peças`}</p>}
+      {falls && w.locks.length > 0 && (
+        <>
+          <p className="sim-sub">O que segura</p>
+          <ul className="sim-locks">
+            {w.locks.map((s, k) => (
+              <li key={k}>
+                <button onMouseEnter={() => preview(s)} onMouseLeave={() => preview(null)} onFocus={() => preview(s)} onBlur={() => preview(null)} onClick={() => put(s)} title="Clique para pôr (o fantasma mostra onde)">
+                  + {lockLabel(s)}{s.cand.check.ok ? "" : " · falta no estoque"}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }

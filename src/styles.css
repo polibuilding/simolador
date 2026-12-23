@@ -128,7 +128,7 @@ button { font: inherit; color: inherit; }
 .segmented button:first-of-type { border-radius: 3px 0 0 3px; }
 .segmented button:last-of-type { border-radius: 0 3px 3px 0; }
 .segmented button.on { background: var(--ink); color: var(--surface); border-color: var(--ink); }
-.stock { position: relative; }
+.stock, .statics-menu { position: relative; }
 .popover {
   position: absolute;
   right: 0;
@@ -1377,3 +1377,6 @@ dl { margin: 0 0 16px; }
 .color-recent { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; border-top: 1px solid var(--rule); padding-top: 7px; }
 .color-recent span { width: 100%; font-size: 11px; color: var(--graphite); }
 body.dropper canvas { cursor: crosshair !important; }
+/* Estaticidade na montagem (3.1.0): o peso próprio e o caminho para os ensaios */
+.sim-weight { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--rule); }
+.popover .sim-go { width: 100%; margin-top: 12px; }

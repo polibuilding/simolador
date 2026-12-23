@@ -22,6 +22,23 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 ---
 
+## 3.1 — Estaticidade na montagem e cálculo não linear
+
+### 3.1.0 — Estaticidade na montagem, giro na esfera e mola flambada · 23/12/2026
+Revisão do Simolar com a torre "abece-risole" da equipe. Antes, ela saía "não fica de pé, 100000 %" em qualquer ensaio, o vento dava 102 m de deslocamento e a mesa parava em 0 s.
+- **Botão Estaticidade** entre Pranchas e Simolar. Ele abre o painel sem sair da montagem, para acertar a geometria antes dos ensaios. As peças sugeridas entram na montagem, com Desfazer, e **Ensaiar no Simolar →** leva aos ensaios.
+- **Com o peso próprio**, no lugar do aviso "a deformação vem no 3.1". O painel diz se a estrutura fica de pé (quanto desce e com quantas vezes o peso ela flamba) ou se tomba (com quantas vezes o peso). O ▶ anima a deformada ou o jeito como ela tomba, na própria montagem.
+- **O que segura.** Se ela não fica de pé, o painel sugere as diagonais (em X) e as RC90 que seguram o jeito como ela tomba. Quando falta peça no estoque, a sugestão aparece com "falta no estoque". Também os movimentos "só na conta linear" ganham sugestões.
+- **Giro da ponta da mola na esfera.** A ponta do ímã rola na esfera, e o ímã a puxa de volta: é uma rigidez pequena, de ≈ 15 N·mm/rad, um décimo da RC90. Ela segura a esfera no meio de uma coluna e um cubo sozinho, mas não segura pavimentos empilhados sem diagonal. Passando do atrito, a ponta escorrega. O valor fica em Configurações › Física ("Esfera: giro da ponta"). É uma estimativa, que vale o ensaio T4.
+- **Mola flambada não rompe** quando há outro caminho para a carga. Ela fica curva com a carga de flambagem e passa o resto para as placas e as outras colunas.
+- **Canto de placa que escorrega** segura com o atrito e não rompe. Só o ímã que descola rompe.
+- **Deformada de segunda ordem.** Quando a estrutura fica de pé, o peso amplia o deslocamento de lado (P-Δ).
+- **Flambagem do conjunto mais exata.** A conta antiga podia sair acima da verdadeira em estruturas de muitos pavimentos (na risole, 1,48 em vez de 0,26). Agora ela é conferida pela própria matriz.
+- **Não fica de pé = mostra como tomba.** No Simolar, a isométrica mostra a forma de como ela tomba, e não uma deformada de metros. A mesa e a vibração não começam e dizem por quê.
+- **Mesa e vibração sem parar à toa.** Só rompe o que passa do limite por mais de 10 ms seguidos: a batida da bola dura milésimos. O passo de tempo é maior depois da batida. O anel vermelho pulsa só nos primeiros segundos, para não pesar em estrutura grande.
+
+---
+
 ## 3.0 — De engenharia
 
 ### 3.0.2 — Contato da equipe e aviso de resultados estimados · 23/12/2026

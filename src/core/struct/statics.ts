@@ -156,7 +156,8 @@ export function lockSuggestions(cat: Catalog, inv: InventoryConfig, model: Model
 
 /** As sugestões e quantos movimentos livres ainda sobram depois delas (`left`). */
 export function lockPlan(cat: Catalog, inv: InventoryConfig, model: Model, part: PartStatics, max = 6): { list: LockSuggestion[]; left: number } {
-  if (part.kind === "solta" || part.kind === "isostatica" || part.kind === "hiperestatica") return { list: [], left: 0 };
+  // iso e hiperestática: só se sobrarem movimentos de primeira ordem (forma plana), que com carga não seguram
+  if (part.kind === "solta" || ((part.kind === "isostatica" || part.kind === "hiperestatica") && !part.firstOrder)) return { list: [], left: 0 };
   const mech = part.mech;
   const topo = topologyOf(cat, model);
   const tol = cat.settings.tolerancia_encaixe_mm / cat.settings.modulo_mm;
@@ -289,3 +290,102 @@ export function lockPlan(cat: Catalog, inv: InventoryConfig, model: Model, part:
   }
   return { list: out, left: Q.length };
 }
+
+/**
+ * O que segura um modo de flambagem do cálculo (3.1.0, regra M3): travada nos vínculos não quer dizer que fica de pé;
+ * se as ligações (molas de rotação) não seguram o peso, o modo mostra para onde a estrutura tomba. Entre as diagonais
+ * do kit (nos dois sentidos, em X) e as RC90 (na base e nos cantos), as que esse movimento mais estica ou dobra são
+ * as que o seguram; a diagonal vem antes da RC90 quando seguram parecido (a diagonal é mais rígida que a mola da RC).
+ * `motion`: deslocamento de cada esfera no modo (mundo; só a direção importa).
+ */
+export function modeLocks(cat: Catalog, inv: InventoryConfig, model: Model, motion: Map<string, Vec3>, max = 4): LockSuggestion[] {
+  const topo = topologyOf(cat, model);
+  const tol = cat.settings.tolerancia_encaixe_mm / cat.settings.modulo_mm;
+  const linked = new Set(Object.values(model.members).map((m) => [m.a, m.b].sort().join("|")));
+  const big = Math.max(1e-12, ...[...motion.values()].map((v) => Math.hypot(v[0], v[1], v[2])));
+  const zero: Vec3 = [0, 0, 0];
+  const mv = (id: string) => motion.get(id) ?? zero;
+  const stretch = (a: string, b: string) => {
+    const d = sub(model.nodes[b].pos, model.nodes[a].pos);
+    const va = mv(a);
+    const vb = mv(b);
+    return Math.abs(d[0] * (vb[0] - va[0]) + d[1] * (vb[1] - va[1]) + d[2] * (vb[2] - va[2])) / (len(d) * big);
+  };
+  type C = { code: string; what: LockWhat; rate: number; key: string; mid?: Vec3; member?: { from: string; to: string; toPos: Vec3 }; spec?: ConnectorSpecOf; same?: string };
+  const cands: C[] = [];
+  const ties = Object.values(cat.pieces).filter((p) => p.origin !== "user" && p.type === "cable" && p.spanM?.length);
+  for (const t of ties) {
+    const L = Math.hypot(t.spanM![0], t.spanM![1] ?? 0);
+    for (const n of Object.values(model.nodes)) {
+      if (n.kind === "clip" || n.kind === "ring") continue;
+      for (const o of topo.grid.near(n.pos, L + tol)) {
+        if (o.id <= n.id) continue;
+        const other = model.nodes[o.id];
+        if (!other || other.kind === "clip" || other.kind === "ring" || (n.kind === "support" && other.kind === "support")) continue;
+        if (Math.abs(len(sub(o.pos, n.pos)) - L) > tol || linked.has([n.id, o.id].sort().join("|"))) continue;
+        const rate = stretch(n.id, o.id);
+        if (rate < 0.02) continue;
+        // a ferramenta põe a diagonal a partir de uma esfera (não da GC)
+        const [from, to] = n.kind === "support" ? [o.id, n.id] : [n.id, o.id];
+        cands.push({ code: t.code, what: "diagonal", rate, key: `${t.code}:${[from, to].sort().join("|")}`, mid: scale(add3(n.pos, o.pos), 0.5), member: { from, to, toPos: model.nodes[to].pos } });
+      }
+    }
+  }
+  // RC90: na base, segura a esfera de cima no plano dela; no canto, a distância entre as pontas das duas molas
+  if (cat.pieces.RC90) {
+    for (const n of Object.values(model.nodes)) {
+      if (n.kind !== "sphere" && n.kind !== "support") continue;
+      for (const spec of connectorSpecs(cat, model, "RC90", n.id)) {
+        const cond = connCondition(cat, model, { id: "_sugestao", ...spec } as Connector);
+        if (!cond) continue;
+        let rate = 0;
+        // a mesma RC dos dois lados do mesmo plano trava a mesma coisa: uma só (`same`)
+        let same = "";
+        if (cond.kind === "rcBase" && cond.plane) {
+          const v = mv(cond.top);
+          rate = Math.abs(v[0] * cond.plane.n[0] + v[1] * cond.plane.n[1] + v[2] * cond.plane.n[2]) / big;
+          same = `${n.id}|${cond.top}|${cond.plane.n.map((x) => Math.abs(x).toFixed(3)).join(",")}`;
+        } else if (cond.kind === "rc") {
+          rate = stretch(cond.ends[0], cond.ends[1]);
+          same = `${n.id}|${[...cond.ends].sort().join("|")}`;
+        }
+        if (rate < 0.02) continue;
+        cands.push({ code: "RC90", what: spec.base ? "base" : "rc", rate: 0.8 * rate, key: `RC90:${n.id}:${JSON.stringify(spec.dirs)}`, spec, same });
+      }
+    }
+  }
+  cands.sort((x, y) => y.rate - x.rate);
+  const out: LockSuggestion[] = [];
+  let cur = model;
+  const free = { ...inv, unlimited: true };
+  const tryPut = (c: C, cross: boolean): boolean => {
+    let cand: Candidate;
+    // cabe na montagem? (o estoque não decide: a sugestão aparece e o clique diz que falta peça)
+    if (c.member) {
+      if (!cur.nodes[c.member.from] || !validateMember(cat, free, cur, c.code, c.member.from, c.member.toPos).ok) return false;
+      cand = { kind: "member", code: c.code, fromId: c.member.from, toPos: c.member.toPos, check: validateMember(cat, inv, cur, c.code, c.member.from, c.member.toPos) };
+    } else if (c.spec) {
+      if (!validateConnector(cat, free, cur, c.spec).ok) return false;
+      cand = { kind: "connector", spec: c.spec, check: validateConnector(cat, inv, cur, c.spec) };
+    } else return false;
+    out.push({ cand, code: c.code, what: c.what, gain: 0, oneSide: c.what === "diagonal" && !cross, ...(cross ? { cross: true } : {}) });
+    cur = applyCandidate(cur, cand);
+    return true;
+  };
+  const midsDone: Vec3[] = [];
+  const sameDone = new Set<string>();
+  for (const c of cands) {
+    if (out.length >= max) break;
+    if (c.mid && midsDone.some((m) => len(sub(m, c.mid!)) < 1e-6)) continue;
+    if (c.same && sameDone.has(c.same)) continue;
+    if (!tryPut(c, false)) continue;
+    if (c.same) sameDone.add(c.same);
+    if (!c.mid) continue;
+    midsDone.push(c.mid);
+    // a outra diagonal do mesmo vão (o X): uma segura cada sentido do movimento
+    const partner = cands.find((p) => p !== c && p.mid && p.code === c.code && len(sub(p.mid, c.mid!)) < 1e-6);
+    if (partner && out.length < max && tryPut(partner, true)) out[out.length - 2].oneSide = false;
+  }
+  return out;
+}
+type ConnectorSpecOf = ReturnType<typeof connectorSpecs>[number];

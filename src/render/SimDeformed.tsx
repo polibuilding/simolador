@@ -339,11 +339,23 @@ export function DeformedView({ geo, bars = false }: { geo: FemGeometry; bars?: b
   );
 }
 
-/** Anel vermelho pulsando onde rompe (na frente das peças). */
+/** Anel vermelho pulsando onde rompe (na frente das peças). Pulsa a ~8 quadros por segundo nos primeiros segundos e
+ * depois fica parado: redesenhar a cena inteira a cada quadro só para o anel pesava em estrutura grande. */
 function FailureMark({ geo }: { geo: FemGeometry }) {
   const ref = useRef<THREE.Group>(null);
   const p = useMemo(() => new THREE.Vector3(), []);
-  useFrame(({ clock, invalidate }) => {
+  const invalidate = useThree((s) => s.invalidate);
+  const since = useRef(0);
+  useEffect(() => {
+    const id = setInterval(() => {
+      const c = femLive.frame?.failures[0];
+      if (!c) return void (since.current = 0);
+      since.current ||= performance.now();
+      if (performance.now() - since.current < 4000) invalidate();
+    }, 125);
+    return () => clearInterval(id);
+  }, [invalidate]);
+  useFrame(({ clock }) => {
     const g = ref.current;
     const f = femLive.frame;
     const c = f?.failures[0];
@@ -371,9 +383,8 @@ function FailureMark({ geo }: { geo: FemGeometry }) {
     }
     g.visible = true;
     g.position.copy(p);
-    const s = 1 + 0.25 * Math.sin(clock.elapsedTime * 6);
-    g.scale.setScalar(s);
-    invalidate();
+    const pulsing = since.current > 0 && performance.now() - since.current < 4000;
+    g.scale.setScalar(pulsing ? 1 + 0.25 * Math.sin(clock.elapsedTime * 6) : 1.15);
   });
   return (
     <group ref={ref} visible={false}>
