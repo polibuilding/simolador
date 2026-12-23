@@ -122,18 +122,22 @@ export default async function () {
     assert(await page.evaluate(() => document.activeElement?.tagName !== "SELECT"), "a lista solta o foco depois da escolha");
     await page.keyboard.press(" ");
     // a batida é em ≈ 0,64 s de ensaio (rampa de 250 mm a 30°); depois dela, a mesa leva a estrutura junto.
-    // Espera o movimento aparecer (em máquina lenta, cada quadro anda no máximo 0,05 s de ensaio).
+    // Espera pelo tempo do ensaio (não pela tela: em máquina lenta o quadro anda aos saltos) e só então confere o movimento.
     await page.waitForFunction(
-      (b) => {
-        const q = window.__simolador.sim.project([3, 6, 3]);
-        return Math.hypot(q.x - b.x, q.y - b.y) > 2;
+      () => {
+        const s = window.__simolador.sim.store.getState();
+        return !!s.dynInfo?.tImpact && s.t > s.dynInfo.tImpact + 0.15;
       },
-      before,
-      { timeout: 20000 },
+      null,
+      { timeout: 30000 },
     );
-    // o tempo da store é o da tela, atualizado a cada ≈ 0,1 s (o laço anda na frente): folga de 0,2 s
-    const t = await sim(() => window.__simolador.sim.store.getState().t);
-    assert(t > 0.44, `a estrutura só anda depois da batida (t = ${t})`);
+    const tImpact = await sim(() => window.__simolador.sim.store.getState().dynInfo.tImpact);
+    assert(tImpact > 0.44 && tImpact < 0.9, `a bola bate na mesa no tempo da rampa (t = ${tImpact})`);
+    const moved = await page.evaluate((b) => {
+      const q = window.__simolador.sim.project([3, 6, 3]);
+      return Math.hypot(q.x - b.x, q.y - b.y);
+    }, before);
+    assert(moved > 2, `depois da batida, a estrutura anda com a mesa (${moved.toFixed(1)} px)`);
     await page.screenshot({ path: `${OUT}/simolar-mesa.png` });
     // para sozinho: no fim (a mesa parou) ou no primeiro rompimento
     await page.locator(".simv-hint").getByText(/Fim do ensaio|Rompeu aos/).waitFor({ timeout: 40000 });
