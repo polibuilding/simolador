@@ -73,3 +73,4 @@ v2.0.0-beta.29 f07b094 Simolar: deformação e rompimento
 v2.0.0-beta.30 d00503e Simolar: escala da deformada e Esc
 v2.0.0-beta.31 0a6abc4 Esc não sai das pranchas
 v2.0.0 dd3e562 Tudo na versão principal
+v3.0.0 73e0632 Linha de engenharia: flambagem do conjunto
