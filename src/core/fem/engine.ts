@@ -20,6 +20,11 @@ export interface FemGeometry {
   bars: { member: string; code: string; stiff: boolean }[];
   ties: { member: string; code: string; rope: boolean }[];
   plates: { id: string; corners: number[] }[];
+  /** ligações rígidas: em que nó e em que pontas de mola (barra e se é a ponta a); `side` = lado (RC na base, CC) */
+  conns: { id: string; code: string; kind: "rc" | "base" | "cc"; node: number; ends: { bar: number; atA: boolean }[]; side?: Vec3 }[];
+  /** cateto da RC (mm, além da esfera) e raio da esfera */
+  rcLeg: number;
+  ballR: number;
   size: number;
 }
 
@@ -34,6 +39,8 @@ export interface FemFrame {
   memberUtil: Float32Array;
   nodeUtil: Float32Array;
   plateUtil: Float32Array;
+  /** razão de uso de cada ligação rígida (pela ordem de geometry.conns) */
+  connUtil: Float32Array;
   /** força normal (N): + tração */
   axial: Float32Array;
   worst: Check | null;
@@ -85,6 +92,15 @@ function geometryOf(fem: Fem): FemGeometry {
     bars: fem.bars.map((b) => ({ member: b.member, code: b.code, stiff: !!fem.model.members[b.member]?.stiff })),
     ties: fem.ties.map((t) => ({ member: t.member, code: t.code, rope: t.rope })),
     plates: fem.plates.map((p) => ({ id: p.id, corners: p.corners })),
+    conns: fem.conns.map((c) => ({
+      id: c.id, code: c.code, kind: c.kind, node: c.node, side: c.side,
+      ends: c.members.flatMap((m) => {
+        const bi = fem.barOf.get(m);
+        return bi === undefined ? [] : [{ bar: bi, atA: fem.bars[bi].a === c.node }];
+      }),
+    })),
+    rcLeg: Number(fem.cat.settings.rc90_cateto_mm) || 18.3,
+    ballR: fem.P.ballR,
     size: fem.size,
   };
 }
@@ -102,7 +118,7 @@ function frameOf(fem: Fem, u: Float64Array, r: Report, loads: ReturnType<typeof 
   for (let i = 0; i < points.length; i += 3) maxDisp = Math.max(maxDisp, Math.hypot(points[i], points[i + 1], points[i + 2]));
   return {
     t, base, node, points,
-    memberUtil: r.memberUtil, nodeUtil: r.nodeUtil, plateUtil: r.plateUtil, axial: r.axial,
+    memberUtil: r.memberUtil, nodeUtil: r.nodeUtil, plateUtil: r.plateUtil, connUtil: r.connUtil, axial: r.axial,
     worst: r.worst, failures: r.failures, maxDisp, maxNode: r.maxNode, reaction: r.reaction,
   };
 }

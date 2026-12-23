@@ -5,7 +5,7 @@
 // estática e para a mesa e a vibração rodando.
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import type { FemFrame, FemGeometry } from "../core/fem/engine";
 import { SAMPLES } from "../core/fem/solve";
 import { DARK } from "./SceneModel";
@@ -18,6 +18,19 @@ const C_MID = new THREE.Color("#f2b53c");
 const C_BAD = new THREE.Color("#e03131");
 const C_SLACK = new THREE.Color(DARK ? "#5b6167" : "#c3c9ce");
 const C_BALL = new THREE.Color(DARK ? "#d5dade" : "#b9c0c6");
+/** modelo de barras: nós e apoios em tinta, como num desenho de análise estrutural */
+const C_INK = new THREE.Color(DARK ? "#d5dade" : "#333c3a");
+/** ligações rígidas (RC, CC): azul, para ver onde estão as rigidezes (equipe 23/12) */
+export const CONN_HEX = DARK ? "#7f95f5" : "#3f5bd9";
+const C_CONN = new THREE.Color(CONN_HEX);
+
+/** Cor da ligação rígida: azul parada, amarela na metade, vermelha quando solta. */
+function connColor(r: number, out: THREE.Color): THREE.Color {
+  if (!(r > 0)) return out.copy(C_CONN);
+  if (r < 0.5) return out.copy(C_CONN).lerp(C_MID, r / 0.5);
+  if (r < 1) return out.copy(C_MID).lerp(C_BAD, (r - 0.5) / 0.5);
+  return out.copy(C_BAD);
+}
 
 /** Cor pela razão de uso: 0 cinza, 0,5 amarelo, 1 vermelho. */
 export function utilColor(r: number, out = new THREE.Color()): THREE.Color {
@@ -29,7 +42,11 @@ export function utilColor(r: number, out = new THREE.Color()): THREE.Color {
 
 const UP = new THREE.Vector3(0, 1, 0);
 
-export function DeformedView({ geo }: { geo: FemGeometry }) {
+/**
+ * `bars`: modelo de barras (equipe 23/12), como num programa de análise estrutural: molas em linhas finas, esferas
+ * em pontinhos (rótulas), GC como triângulo de apoio, RC/CC como o canto cheio do nó rígido, placas bem claras.
+ */
+export function DeformedView({ geo, bars = false }: { geo: FemGeometry; bars?: boolean }) {
   const nBarSeg = geo.bars.length * SAMPLES;
   const nTie = geo.ties.length;
   const balls = useRef<THREE.InstancedMesh>(null);
@@ -38,9 +55,26 @@ export function DeformedView({ geo }: { geo: FemGeometry }) {
   const ties = useRef<THREE.InstancedMesh>(null);
   const plates = useRef<THREE.Mesh>(null);
   const seen = useRef(-1);
+  const invalidate = useThree((s) => s.invalidate);
+  // trocar entre peças e barras: redesenha com o mesmo resultado
+  useEffect(() => {
+    seen.current = -1;
+    invalidate();
+  }, [bars, invalidate]);
   const supportIdx = useMemo(() => [...geo.support.keys()].filter((i) => geo.support[i]), [geo]);
   const ballIdx = useMemo(() => [...geo.support.keys()].filter((i) => !geo.support[i]), [geo]);
   const triCount = useMemo(() => geo.plates.reduce((s, p) => s + Math.max(0, p.corners.length - 2), 0), [geo]);
+  // ligações rígidas: RC = 1 triângulo, CC = trapézio (2 triângulos); só as que pegam nas molas certas
+  const connList = useMemo(() => geo.conns.map((c, i) => ({ ...c, i })).filter((c) => c.ends.length === (c.kind === "base" ? 1 : 2)), [geo]);
+  const connTris = useMemo(() => connList.reduce((s, c) => s + (c.kind === "cc" ? 2 : 1), 0), [connList]);
+  const conns = useRef<THREE.Mesh>(null);
+  const connGeo = useMemo(() => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(connTris * 9), 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(new Float32Array(connTris * 9), 3));
+    return g;
+  }, [connTris]);
+  useEffect(() => () => connGeo.dispose(), [connGeo]);
   const plateGeo = useMemo(() => {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(triCount * 9), 3));
@@ -72,6 +106,7 @@ export function DeformedView({ geo }: { geo: FemGeometry }) {
   const dv = useMemo(() => new THREE.Vector3(), []);
   const sc = useMemo(() => new THREE.Vector3(), []);
   const col = useMemo(() => new THREE.Color(), []);
+  const cv = useMemo(() => Array.from({ length: 8 }, () => new THREE.Vector3()), []);
 
   useFrame(() => {
     const f = femLive.frame;
@@ -92,7 +127,7 @@ export function DeformedView({ geo }: { geo: FemGeometry }) {
         P(n, pa);
         m.compose(pa, q.identity(), sc.set(1, 1, 1));
         balls.current!.setMatrixAt(i, m);
-        balls.current!.setColorAt(i, f.nodeUtil[n] >= 0.5 ? utilColor(f.nodeUtil[n], col) : col.copy(C_BALL));
+        balls.current!.setColorAt(i, f.nodeUtil[n] >= 0.5 ? utilColor(f.nodeUtil[n], col) : col.copy(bars ? C_INK : C_BALL));
       });
       balls.current.instanceMatrix.needsUpdate = true;
       if (balls.current.instanceColor) balls.current.instanceColor.needsUpdate = true;
@@ -100,9 +135,10 @@ export function DeformedView({ geo }: { geo: FemGeometry }) {
     if (gcs.current) {
       supportIdx.forEach((n, i) => {
         P(n, pa);
-        m.compose(pa.setY(5.25), q.identity(), sc.set(1, 1, 1));
+        // barras: o triângulo de apoio com a ponta no centro da esfera; peças: a GC na chapa
+        m.compose(bars ? pa.setY(pa.y - 6) : pa.setY(5.25), q.identity(), sc.set(1, 1, 1));
         gcs.current!.setMatrixAt(i, m);
-        gcs.current!.setColorAt(i, f.nodeUtil[n] >= 0.5 ? utilColor(f.nodeUtil[n], col) : col.copy(C_OK));
+        gcs.current!.setColorAt(i, f.nodeUtil[n] >= 0.5 ? utilColor(f.nodeUtil[n], col) : col.copy(bars ? C_INK : C_OK));
       });
       gcs.current.instanceMatrix.needsUpdate = true;
       if (gcs.current.instanceColor) gcs.current.instanceColor.needsUpdate = true;
@@ -114,7 +150,7 @@ export function DeformedView({ geo }: { geo: FemGeometry }) {
           const k = b * (SAMPLES + 1) + s;
           pt(k, pa);
           pt(k + 1, pb);
-          cyl(segs.current, b * SAMPLES + s, pa, pb, geo.bars[b].stiff ? 4.5 : 2.6);
+          cyl(segs.current, b * SAMPLES + s, pa, pb, bars ? (geo.bars[b].stiff ? 1.8 : 1.1) : geo.bars[b].stiff ? 4.5 : 2.6);
           segs.current.setColorAt(b * SAMPLES + s, col);
         }
       }
@@ -128,11 +164,77 @@ export function DeformedView({ geo }: { geo: FemGeometry }) {
         pt(k0 + 2 * t, pa);
         pt(k0 + 2 * t + 1, pb);
         const slack = f.axial[nb + t] <= 0;
-        cyl(ties.current, t, pa, pb, slack ? 0.5 : 0.9);
+        cyl(ties.current, t, pa, pb, bars ? (slack ? 0.3 : 0.55) : slack ? 0.5 : 0.9);
         ties.current.setColorAt(t, slack ? col.copy(C_SLACK) : utilColor(Math.max(0.08, f.memberUtil[nb + t]), col));
       }
       ties.current.instanceMatrix.needsUpdate = true;
       if (ties.current.instanceColor) ties.current.instanceColor.needsUpdate = true;
+    }
+    if (conns.current && connTris) {
+      const pos = connGeo.getAttribute("position") as THREE.BufferAttribute;
+      const cols = connGeo.getAttribute("color") as THREE.BufferAttribute;
+      const [c, d1, d2, s1, v0, v1, v2, v3] = cv;
+      const R = geo.ballR;
+      let o = 0;
+      const put = (v: THREE.Vector3) => {
+        pos.setXYZ(o, v.x, v.y, v.z);
+        cols.setXYZ(o, col.r, col.g, col.b);
+        o++;
+      };
+      // direção da ponta da mola depois de deformar: do nó ao ponto seguinte (dentro do trecho rígido da ligação)
+      const endDir = (e: { bar: number; atA: boolean }, out: THREE.Vector3) => {
+        const k = e.bar * (SAMPLES + 1) + (e.atA ? 0 : SAMPLES);
+        pt(k, pa);
+        pt(e.atA ? k + 1 : k - 1, pb);
+        return out.subVectors(pb, pa).normalize();
+      };
+      connList.forEach((cn) => {
+        connColor(f.connUtil?.[cn.i] ?? 0, col);
+        P(cn.node, c);
+        endDir(cn.ends[0], d1);
+        if (cn.kind === "base") d2.set(...((cn.side ?? [1, 0, 0]) as [number, number, number])).normalize();
+        else endDir(cn.ends[1], d2);
+        if (bars) {
+          // nó rígido: o canto cheio entre as duas barras (ou a barra e a chapa), junto ao nó
+          const a = 9;
+          if (cn.kind === "cc") {
+            s1.set(...((cn.side ?? [0, 1, 0]) as [number, number, number]));
+            s1.addScaledVector(d1, -s1.dot(d1)).normalize();
+            v0.copy(c).addScaledVector(d1, a);
+            v1.copy(c).addScaledVector(d2, a);
+            v2.copy(c).addScaledVector(s1, 3).addScaledVector(d2, a);
+            v3.copy(c).addScaledVector(s1, 3).addScaledVector(d1, a);
+            put(v0); put(v1); put(v2);
+            put(v0); put(v2); put(v3);
+          } else {
+            v1.copy(c).addScaledVector(d1, a);
+            v2.copy(c).addScaledVector(d2, a);
+            put(c); put(v1); put(v2);
+          }
+        } else if (cn.kind === "cc") {
+          // trapézio do lado da peça: borda de dentro junto à esfera, de fora com o comprimento dela (≈ 44 mm)
+          s1.set(...((cn.side ?? [0, 1, 0]) as [number, number, number]));
+          s1.addScaledVector(d1, -s1.dot(d1)).normalize();
+          const a = R * 0.55, w = 9.6, h = R * 0.9, H = 22;
+          v0.copy(c).addScaledVector(s1, a).addScaledVector(d1, h);
+          v1.copy(c).addScaledVector(s1, a + w).addScaledVector(d1, H);
+          v2.copy(c).addScaledVector(s1, a + w).addScaledVector(d2, H);
+          v3.copy(c).addScaledVector(s1, a).addScaledVector(d2, h);
+          put(v0); put(v1); put(v2);
+          put(v0); put(v2); put(v3);
+        } else {
+          // RC: triângulo no canto entre as duas molas (ou a mola e a chapa), ao lado delas
+          const L = R + geo.rcLeg, off = 3;
+          v0.copy(d1).add(d2).normalize().multiplyScalar(R * 0.8).add(c);
+          v1.copy(c).addScaledVector(d1, L).addScaledVector(d2, off);
+          v2.copy(c).addScaledVector(d2, L).addScaledVector(d1, off);
+          put(v0); put(v1); put(v2);
+        }
+      });
+      pos.needsUpdate = true;
+      cols.needsUpdate = true;
+      connGeo.computeVertexNormals();
+      connGeo.computeBoundingSphere();
     }
     if (plates.current && triCount) {
       const pos = plateGeo.getAttribute("position") as THREE.BufferAttribute;
@@ -162,13 +264,13 @@ export function DeformedView({ geo }: { geo: FemGeometry }) {
       </lineSegments>
       {ballIdx.length > 0 && (
         <instancedMesh key={`b${ballIdx.length}`} ref={balls} args={[undefined, undefined, ballIdx.length]} raycast={() => null}>
-          <sphereGeometry args={[7.5, 20, 12]} />
+          <sphereGeometry args={[bars ? 2.6 : 7.5, 20, 12]} />
           <meshLambertMaterial />
         </instancedMesh>
       )}
       {supportIdx.length > 0 && (
-        <instancedMesh key={`g${supportIdx.length}`} ref={gcs} args={[undefined, undefined, supportIdx.length]} raycast={() => null}>
-          <cylinderGeometry args={[22, 22, 10.5, 28]} />
+        <instancedMesh key={`g${supportIdx.length}${bars}`} ref={gcs} args={[undefined, undefined, supportIdx.length]} raycast={() => null}>
+          {bars ? <coneGeometry args={[7, 12, 3]} /> : <cylinderGeometry args={[22, 22, 10.5, 28]} />}
           <meshLambertMaterial />
         </instancedMesh>
       )}
@@ -186,7 +288,12 @@ export function DeformedView({ geo }: { geo: FemGeometry }) {
       )}
       {triCount > 0 && (
         <mesh ref={plates} geometry={plateGeo} raycast={() => null}>
-          <meshLambertMaterial vertexColors transparent opacity={0.45} side={THREE.DoubleSide} depthWrite={false} />
+          <meshLambertMaterial vertexColors transparent opacity={bars ? 0.18 : 0.45} side={THREE.DoubleSide} depthWrite={false} />
+        </mesh>
+      )}
+      {connTris > 0 && (
+        <mesh ref={conns} geometry={connGeo} renderOrder={2} raycast={() => null}>
+          <meshLambertMaterial vertexColors side={THREE.DoubleSide} polygonOffset polygonOffsetFactor={-1} />
         </mesh>
       )}
       <FailureMark geo={geo} />

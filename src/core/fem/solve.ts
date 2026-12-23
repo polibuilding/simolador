@@ -231,6 +231,8 @@ export interface Report {
   /** maior razão em cada nó (GC e ligações) */
   nodeUtil: Float32Array;
   plateUtil: Float32Array;
+  /** razão de uso de cada ligação rígida (pela ordem de fem.conns) */
+  connUtil: Float32Array;
   /** força normal (N; + tração) em cada barra e tirante */
   axial: Float32Array;
   /** a conferência mais carregada e as que rompem (razão ≥ 1), da maior para a menor */
@@ -333,9 +335,13 @@ export function report(fem: Fem, u: Float64Array, loads: Loads, taut?: Uint8Arra
     const m = Math.sqrt(m2);
     if (!cur || m > cur.m) M.set(key, { m, cap: sp.cap, code: sp.code, node: sp.node });
   }
+  const connAt = new Map(fem.conns.map((c, i) => [c.id, i]));
+  const connUtil = new Float32Array(fem.conns.length);
   for (const [key, v] of M) {
     const r = v.m / v.cap;
     const conn = key.split(":")[0];
+    const ci = connAt.get(conn);
+    if (ci !== undefined) connUtil[ci] = Math.max(connUtil[ci], r);
     nodeUtil[v.node] = Math.max(nodeUtil[v.node], r);
     const isCc = v.code === "CC" || v.code === "CC90";
     push({ kind: isCc ? "cc" : "rc", where: { kind: "connector", id: conn }, node: fem.nodes[v.node], ratio: r, text: () => `a ${v.code} escorrega (momento ${f1(v.m, 1)} N·mm; solta com ${f1(v.cap, 0)} N·mm)` });
@@ -390,7 +396,7 @@ export function report(fem: Fem, u: Float64Array, loads: Loads, taut?: Uint8Arra
   checks.sort((a, b) => b.ratio - a.ratio);
   const done = (c: Draft): Check => ({ kind: c.kind, where: c.where, node: c.node, ratio: c.ratio, text: c.text() });
   return {
-    memberUtil, nodeUtil, plateUtil, axial,
+    memberUtil, nodeUtil, plateUtil, connUtil, axial,
     worst: checks[0] ? done(checks[0]) : null,
     failures: checks.filter((c) => c.ratio >= 1).map(done),
     maxDisp, maxNode, reaction,

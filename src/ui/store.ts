@@ -1,7 +1,5 @@
 // Estado da aplicação (zustand). O modelo vive dentro de um histórico para desfazer/refazer.
 import { create } from "zustand";
-import { IS_BETA } from "../channel";
-import { rememberBalls } from "./betaCopy";
 import { markTutorial } from "./prefs";
 import { catalog } from "../core/catalog";
 import { codeOf, moveGroup, removeMany, removeSelection, type Sel } from "../core/edit";
@@ -378,7 +376,6 @@ useApp.subscribe((s, prev) => {
   try {
     const text = s.serialize(false);
     localStorage.setItem(STORAGE_KEY, text);
-    if (IS_BETA) rememberBalls(text, s.history.present);
   } catch {
     /* armazenamento indisponível: ignora */
   }

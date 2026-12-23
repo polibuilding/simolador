@@ -1,7 +1,6 @@
-# Publica o siMOLAdor no GitHub Pages a cada push na main, em dois canais (equipe, 17/11/2026):
-# - oficial (https://polibuilding.github.io/simolador/): o commit escrito em .github/oficial.txt (a versão que a
-#   equipe diz que é a atual). Para a BETA virar a oficial, troque o commit nesse arquivo e faça o push.
-# - BETA (…/simolador/beta/): a main, com as entregas do dia a dia.
+# Publica o siMOLAdor no GitHub Pages a cada push na main (https://polibuilding.github.io/simolador/).
+# Desde a 2.0.0 (equipe, 23/12/2026) há uma versão só: a BETA acabou e a main é a versão principal. O endereço antigo
+# da BETA (…/simolador/beta/) leva para a principal e apaga o guardado dela no navegador (scripts/beta-saida/).
 # Os dados (catalog.json e kits.json) são sempre regerados a partir de data/parametros.xlsx.
 name: Publicar no GitHub Pages
 
@@ -28,39 +27,20 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      # ---- BETA: a main ----
       - run: npm ci
-      - name: Gerar dados a partir da planilha (BETA)
+      - name: Gerar dados a partir da planilha
         run: npm run dados
-      - name: Testes (BETA)
+      - name: Testes
         run: npm test
-      - name: Build da BETA
+      - name: Build
         run: npm run build
-        env:
-          SIMOLADOR_CANAL: beta
-          SIMOLADOR_BASE: /simolador/beta/
-      - name: Testes de interface (BETA)
+      - name: Testes de interface
         run: npx playwright install --with-deps chromium && npm run e2e
-        env:
-          SIMOLADOR_BASE: /simolador/beta/
-          E2E_CANAL: beta
-      # ---- oficial: o commit de .github/oficial.txt ----
-      - name: Qual é a oficial
-        id: oficial
-        run: echo "ref=$(tr -d '[:space:]' < .github/oficial.txt)" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ steps.oficial.outputs.ref }}
-          path: _oficial
-      - name: Build da oficial
-        working-directory: _oficial
-        run: npm ci && npm run dados && npm run build
-      # ---- site: a oficial na raiz, a BETA na pasta beta/ ----
-      - name: Montar o site
+      - name: Montar o site (com a saída do endereço antigo da BETA)
         run: |
           mkdir -p _site/beta
-          cp -r _oficial/dist/. _site/
-          cp -r dist/. _site/beta/
+          cp -r dist/. _site/
+          cp scripts/beta-saida/index.html scripts/beta-saida/sw.js _site/beta/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

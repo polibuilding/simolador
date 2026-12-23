@@ -6,8 +6,8 @@ A versão aparece bem de leve no canto inferior direito do programa e no `packag
 
 | Versão | Nome | O que traz |
 |---|---|---|
-| **1.x** | **Geométrica** | Montar a estrutura com as peças e as regras reais do kit e gerar as pranchas. É a que estamos fazendo. |
-| 2.x | Arquitetônica | Flexibilidade, ajustabilidade e peças próprias para fugir das limitações do kit: o Kit X, com barra, placa e ligação ajustáveis, catálogo próprio e arquivo `.kit` (em planejamento). |
+| 1.x | Geométrica | Montar a estrutura com as peças e as regras reais do kit e gerar as pranchas. |
+| **2.x** | **Arquitetônica** | Flexibilidade, ajustabilidade e peças próprias para fugir das limitações do kit: o Kit X, com barra, placa e ligação ajustáveis, catálogo próprio e arquivo `.kit`. É a atual (desde a 2.0.0). |
 | 3.x | De engenharia | Ferramentas para analisar deformação, estaticidade e estabilidade. |
 
 ## Como numerar
@@ -22,9 +22,27 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 ---
 
-## 2.0 — Arquitetônica (BETA)
+## 2.0 — Arquitetônica
 
-A linha 2.x é desenvolvida na **BETA** (https://polibuilding.github.io/simolador/beta/), aberta pelo botão **BETA** no canto de baixo à direita. A versão oficial continua a 1.10.9 até a equipe decidir que a BETA vira a oficial.
+De 17/11 a 23/12/2026, a linha 2.x foi desenvolvida na **BETA** (…/simolador/beta/), ao lado da oficial 1.10.9 (entregas 2.0.0-beta.1 a 2.0.0-beta.31). Na **2.0.0** ela virou a versão principal, e a BETA acabou.
+
+### 2.0.0 — Tudo na versão principal · 23/12/2026
+A BETA virou a versão principal (https://polibuilding.github.io/simolador/): **há uma versão só**, com tudo o que foi feito na 2.x. Para quem vem da 1.10.9, chega de uma vez:
+- **Chave Ajustável e Kit X**: barra e tirante de qualquer comprimento (das Barras de Comprimento Regulável ou para fabricar), placa de N lados, RC de qualquer ângulo (entre molas e na base), pontos verdes onde cabem, catálogo de peças criadas, arquivo `.kit`, cor das peças criadas e impressão 3D (STL) de placas e RC.
+- **Ligações super leves (LC)**, e **Reguláveis** e **Super leves** no Estoque, contadas em pacotes.
+- **Edição por pares** (ângulo entre duas molas, distância entre GCs, polígono regular de GCs), ângulo pela rigidez das ligações, Tab ao ligar duas esferas.
+- **Cúpulas e geodésicas** pelos pontos amarelos, laranja e roxos.
+- **Cabo do Kit 3**: anel e clip múltiplo automáticos, ponto no ar.
+- **Placas com a forma real** (ímã no chanfro; Espaço vira a placa).
+- **Pranchas** com o nome da estrutura, peças variáveis escuras, massa e kits mínimos na capa.
+- **Simolar**: estaticidade (o que falta travar), ambiente de ensaios (peso próprio, forças, sobrecarga, vento, mesa da competição e mesa vibratória) e o **cálculo da estrutura**: deformação, rompimento, até romper, mesa e vibração calculadas.
+
+Também nesta versão:
+- **Simolar: onde estão as rigidezes.** As RC (entre molas e na base) e as CC aparecem em azul na estrutura calculada, acompanhando a deformação, e ficam amarelas e vermelhas quando estão perto de soltar.
+- **Simolar: modelo de barras.** A chave **Peças | Barras** na barra de cima mostra a estrutura como num programa de análise estrutural: barras em linhas, nós, apoios e nós rígidos, sem a chapa.
+- **O botão BETA saiu.** O endereço antigo da BETA leva para a versão principal e apaga do navegador a versão guardada da BETA. A estrutura aberta, os recentes, as configurações e as peças criadas continuam onde estavam.
+- **Peças da 2.x perdidas na 1.10.9 voltam**: se a estrutura tinha sido editada na versão antiga, as ligações super leves e as RC criadas voltam uma última vez ao abrir, e o rodapé avisa.
+- Quem instalou a BETA como aplicativo ("siMOLAdor BETA") pode desinstalá-la e instalar o siMOLAdor de novo pela engrenagem › Sobre.
 
 ### 2.0.0-beta.31 — Esc não sai das pranchas · 21/12/2026
 - **O Esc não sai mais das pranchas**, como no Simolar: cancela a inserção de um desenho, o corte e a seleção e fecha o painel do desenho; para voltar à montagem, use o botão **Montagem**.

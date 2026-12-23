@@ -9,6 +9,24 @@ import { cleanSetup, defaultSetup, type AxisDir, type Load, type NewLoad, type S
 import { smallSide, tableRect } from "../core/sim/table";
 import { workingModel, useApp } from "./store";
 
+const LOOK_KEY = "simolador:simolar-vista";
+function readLook(): "pecas" | "barras" {
+  try {
+    return localStorage.getItem(LOOK_KEY) === "barras" ? "barras" : "pecas";
+  } catch {
+    return "pecas";
+  }
+}
+/** Peças ou barras (guardado neste navegador). */
+export function setLook(look: "pecas" | "barras"): void {
+  try {
+    localStorage.setItem(LOOK_KEY, look);
+  } catch {
+    /* armazenamento indisponível: ignora */
+  }
+  useSim.setState({ look });
+}
+
 export interface SimState {
   /** ensaio aberto na barra (null = só olhando) */
   tool: SimTool | null;
@@ -25,6 +43,9 @@ export interface SimState {
   speed: number;
   /** escala do movimento na tela (0 = automática; 1 = real) */
   exag: number;
+  /** como desenhar a estrutura calculada: as peças do kit ou só as barras (modelo de barras, como num programa de
+   * análise estrutural; equipe 23/12). Fica lembrado neste navegador. */
+  look: "pecas" | "barras";
   /** escala que está valendo (a automática muda com o resultado) */
   exagNow: number;
   /** geometria do cálculo (com ela, a cena mostra a estrutura deformada) */
@@ -70,6 +91,7 @@ export const useSim = create<SimState>((set, get) => ({
   t: 0,
   speed: 1,
   exag: 0,
+  look: readLook(),
   exagNow: 1,
   geom: null,
   res: null,

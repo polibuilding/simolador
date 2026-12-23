@@ -16,8 +16,8 @@ export function AdjustSwitch() {
         onClick={() => set(!on)}
         title={
           on
-            ? "Ajustável ligada: peças da 2.x (ligações super leves). Clique para desligar."
-            : "Ajustável: liga as peças da 2.x. Por enquanto, as ligações super leves (LC); o Kit X (barra, tirante, placa e RC ajustáveis) vem nas próximas entregas da BETA."
+            ? "Ajustável ligada: peças da 2.x (Kit X: barra, tirante, placa e RC ajustáveis; ligações super leves). Clique para desligar."
+            : "Ajustável: liga as peças da 2.x: o Kit X (barra, tirante, placa e RC ajustáveis) e as ligações super leves (LC)."
         }
       >
         <span className="adjust-track" aria-hidden><span className="adjust-knob" /></span>

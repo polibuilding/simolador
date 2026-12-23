@@ -24,6 +24,8 @@
   --panel-rgb: 251, 252, 251;
   --shadow-rgb: 20, 30, 28;
   --c-1f5fbf: #1f5fbf;
+  --sim-conn: #3f5bd9;
+  --sim-util: linear-gradient(90deg, #7d8a94, #f2b53c, #e03131);
   --c-2f7d4f: #2f7d4f;
   --c-333c3a: #333c3a;
   --c-3d4644: #3d4644;
@@ -720,11 +722,6 @@ dl { margin: 0 0 16px; }
 }
 .hint-line.bad { color: var(--c-b4373b); }
 /* botão provisório BETA / voltar à oficial (17/11/2026), no canto de baixo à direita, acima da versão */
-.channel-btn { position: fixed; right: 10px; bottom: 22px; z-index: 30; height: 24px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--graphite); font: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; cursor: pointer; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
-.channel-btn:hover { color: var(--ink); border-color: var(--graphite); }
-.channel-btn.beta { background: #f2b630; border-color: #d99a0f; color: #1f2523; }
-.channel-btn.beta:hover { background: #f6c552; color: #1f2523; }
-.channel-sub { font-weight: 500; letter-spacing: 0; }
 .version-tag { position: fixed; right: 10px; bottom: 6px; z-index: 3; font-size: 10px; font-weight: 500; letter-spacing: 0.04em; color: var(--c-c2c9c6); pointer-events: none; }
 
 /* painel: blocos da peça selecionada */
@@ -1259,10 +1256,15 @@ dl { margin: 0 0 16px; }
 .simv-spark { width: 100%; height: 76px; display: block; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); }
 .simv-broke { margin: 0 0 8px; padding: 7px 9px; border-radius: 8px; font-size: 12px; line-height: 1.4; color: var(--c-b4373b); background: rgba(224, 49, 49, 0.08); border: 1px solid rgba(224, 49, 49, 0.35); }
 .simv-warn { margin: 0 0 8px; padding: 6px 9px; border-radius: 8px; font-size: 11.5px; line-height: 1.4; color: var(--c-c0761a); background: rgba(242, 181, 60, 0.12); border: 1px solid rgba(242, 181, 60, 0.4); }
+.simv-seg { display: inline-flex; align-items: center; gap: 0; height: 26px; padding: 2px; border-radius: 8px; background: var(--paper); margin-right: 6px; }
+.sheets.sim-env .sheets-bar .simv-seg button { height: 22px; padding: 0 9px; border: 0; border-radius: 6px; background: transparent; font-size: 12px; color: var(--graphite); cursor: pointer; }
+.sheets.sim-env .sheets-bar .simv-seg button.on { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,0.12); }
 .simv-legend { display: flex; align-items: center; gap: 5px; margin: 4px 0 0; font-size: 11px; color: var(--muted); }
 .simv-legend .k { display: inline-block; width: 14px; height: 3px; border-radius: 2px; background: var(--ink); }
 .simv-legend .k.base { background: var(--muted); }
 .simv-legend .k.top { margin-left: 8px; }
+.simv-legend .k.util { width: 22px; height: 5px; background: var(--sim-util); }
+.simv-legend .k.conn { margin-left: 8px; width: 9px; height: 9px; border-radius: 1px; background: var(--sim-conn); clip-path: polygon(0 100%, 0 0, 100% 100%); }
 .simv-results dl > div dd { overflow-wrap: anywhere; }
 .simv-pending { margin: 10px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--graphite); }
 /* cargas aplicadas: discretas, no canto de baixo à esquerda, crescendo para cima (equipe 21/12) */
@@ -1284,6 +1286,8 @@ dl { margin: 0 0 16px; }
 @media (max-width: 980px) { .simv-body { grid-template-columns: minmax(0, 1fr) 260px; } .simv-canvas { height: 150px; } }
 
 :root[data-theme="dark"] {
+  --sim-conn: #7f95f5;
+  --sim-util: linear-gradient(90deg, #aab3b9, #f2b53c, #e03131);
   --paper: #15191a;
   --panel: #1c2123;
   --ink: #e6ebe9;

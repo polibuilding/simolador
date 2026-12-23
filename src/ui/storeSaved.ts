@@ -1,6 +1,5 @@
 // O que o estado guarda e recupera do navegador: a cópia automática da estrutura e as preferências (chaves).
-import { IS_BETA } from "../channel";
-import { restoreBalls } from "./betaCopy";
+import { forgetBalls, restoreBalls } from "./betaCopy";
 import { catalog } from "../core/catalog";
 import { createHistory } from "../core/history";
 import { membersAt, type Model } from "../core/model";
@@ -42,10 +41,12 @@ export function restore(): Partial<Pick<State, "history" | "inventory" | "name" 
     const f0 = fromFile(JSON.parse(raw));
     registerUserPieces(catalog, f0.pieces); // peças criadas (2.x) que vieram no arquivo
     let f = { ...f0, model: dropUnknownPieces(catalog, f0.model).model };
-    // BETA: editada na oficial, a estrutura perdeu as ligações super leves; elas voltam
-    const back = IS_BETA ? restoreBalls(raw, f.model) : { model: f.model, restored: 0 };
+    // passagem da BETA para a versão principal (2.0.0): se a estrutura foi editada na 1.10.9 e perdeu as ligações
+    // super leves ou as RC criadas, elas voltam uma última vez; depois a cópia à parte é apagada (não há mais duas versões)
+    const back = restoreBalls(raw, f.model);
+    forgetBalls();
     if (back.restored) f = { ...f, model: back.model };
-    const backHint = back.restored ? { hint: `${back.restored} ${back.restored === 1 ? "peça da 2.x voltou" : "peças da 2.x voltaram"} (ligações super leves, RC ajustáveis): a versão oficial ainda não as conhece.` } : {};
+    const backHint = back.restored ? { hint: `${back.restored} ${back.restored === 1 ? "peça da 2.x voltou" : "peças da 2.x voltaram"} (ligações super leves, RC ajustáveis): perdidas quando a estrutura foi aberta na versão 1.10.9.` } : {};
     const on2x = uses2x(f.model) && !readPref("simolador:ajustavel", false) ? (writePref("simolador:ajustavel", true), { adjustable: true }) : {};
     return { history: createHistory(f.model), inventory: withExtraKits(catalog, f.inventory, f.model), name: f.name, ...(f.sheet ? { sheet: f.sheet } : {}), ...overlapReport(f.model), ...on2x, ...backHint };
   } catch {

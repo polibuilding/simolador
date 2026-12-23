@@ -1,4 +1,4 @@
-// Cópia própria da BETA (revisão de 13/12/2026). A oficial e a BETA dividem a estrutura guardada no navegador
+// Cópia própria da BETA (revisão de 13/12/2026; desde a 2.0.0 só a recuperação, uma vez, ao abrir). A oficial e a BETA dividem a estrutura guardada no navegador
 // (simolador:autosave), e a oficial (1.10.9) não conhece as ligações super leves nem a RC de qualquer ângulo: ao editar
 // lá, as LC viram C e as RC criadas somem. A BETA guarda à parte onde estavam e um carimbo do texto que ela mesma
 // gravou; se, ao abrir, o texto guardado mudou (alguém editou na oficial), elas voltam onde ainda cabem.
@@ -69,4 +69,13 @@ export function restoreBalls(text: string, model: Model): { model: Model; restor
     }
   }
   return { model: restored ? { ...model, nodes, connectors } : model, restored };
+}
+
+/** Apaga a cópia à parte (2.0.0: a BETA acabou; a recuperação acontece uma vez só). */
+export function forgetBalls(): void {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    /* armazenamento indisponível: ignora */
+  }
 }

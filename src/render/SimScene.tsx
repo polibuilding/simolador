@@ -499,6 +499,8 @@ export function SimCanvas({ view }: { view: "iso" | "plan" | Side }) {
   const table = tool === "mesa" || tool === "vibracao";
   const analysis = useSim(analysisOn);
   const geom = useSim((s) => s.geom);
+  // modelo de barras: só na estrutura calculada (na estaticidade, as peças mostram o movimento)
+  const bars = useSim((s) => s.look === "barras") && analysis && !!geom;
   return (
     <Canvas
       frameloop="demand"
@@ -514,10 +516,10 @@ export function SimCanvas({ view }: { view: "iso" | "plan" | Side }) {
       {iso ? <IsoCamera /> : <LockedCamera view={view} />}
       {iso && <TestHook />}
       <MovingRoot>
-        <Boards model={model} passive />
+        {!bars && <Boards model={model} passive />}
         {table && <TableOutline />}
         {/* nos ensaios, a estrutura calculada (deformada, com as cores do esforço); na estaticidade, as peças */}
-        {analysis && geom ? <DeformedView geo={geom} /> : <SimModelView />}
+        {analysis && geom ? <DeformedView geo={geom} bars={bars} /> : <SimModelView />}
         {iso && <GhostView />}
         <SimShowView />
         <SelfWeight />

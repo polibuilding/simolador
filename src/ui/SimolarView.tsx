@@ -16,7 +16,7 @@ import { live, SimCanvas, useSimModel, useTableRun } from "../render/SimScene";
 import { femLive } from "../render/SimDeformed";
 import { femDynStop } from "./femClient";
 import { runUntil, useDynamicLoop, useStaticAnalysis } from "./simRun";
-import { analysisOn, openSim, useSim } from "./simStore";
+import { analysisOn, openSim, setLook, useSim } from "./simStore";
 import { SimolarPanel } from "./SimolarPanel";
 import { useApp } from "./store";
 import { Icon } from "./Toolbar";
@@ -299,6 +299,7 @@ function Results({ spark }: { spark: React.RefObject<HTMLCanvasElement> }) {
   const dynInfo = useSim((s) => s.dynInfo);
   const failure = useSim((s) => s.failure);
   const exagNow = useSim((s) => s.exagNow);
+  const nConn = useSim((s) => s.geom?.conns.length ?? 0);
   const on = useSim(analysisOn);
   const run = useTableRun();
   const mass = useMemo(() => lumpedMasses(catalog, model), [model]);
@@ -354,6 +355,16 @@ function Results({ spark }: { spark: React.RefObject<HTMLCanvasElement> }) {
           </div>
         ))}
       </dl>
+      {on && res && (
+        <p className="simv-legend">
+          <span className="k util" /> quanto falta para romper
+          {nConn > 0 && (
+            <>
+              <span className="k conn" /> ligações rígidas (RC, CC)
+            </>
+          )}
+        </p>
+      )}
       {dyn && (
         <>
           <p className="simv-sub">Deslocamento no tempo (mm)</p>
@@ -423,6 +434,7 @@ export function SimolarView() {
   const playing = useSim((s) => s.playing);
   const speed = useSim((s) => s.speed);
   const exag = useSim((s) => s.exag);
+  const look = useSim((s) => s.look);
   const exagNow = useSim((s) => s.exagNow);
   const t = useSim((s) => s.t);
   const selfWeight = useSim((s) => s.setup.selfWeight);
@@ -508,6 +520,14 @@ export function SimolarView() {
           ))}
         </div>
         <div className="sb-right">
+          <div className="simv-seg" role="group" aria-label="Como desenhar a estrutura" title={tool === "estaticidade" ? "Na estaticidade, as peças mostram o movimento" : undefined}>
+            <button className={look === "pecas" ? "on" : ""} aria-pressed={look === "pecas"} onClick={(e) => (setLook("pecas"), e.currentTarget.blur())} title="As peças do kit (esferas, molas, ligações e chapa)">
+              Peças
+            </button>
+            <button className={look === "barras" ? "on" : ""} aria-pressed={look === "barras"} onClick={(e) => (setLook("barras"), e.currentTarget.blur())} title="Só as barras, como num programa de análise estrutural: linhas, nós, apoios e nós rígidos">
+              Barras
+            </button>
+          </div>
           <div className="sb-field" title="Quanto a deformação e o movimento aparecem maiores na tela (1× = tamanho real; automática: o maior deslocamento com ~6 % do tamanho da estrutura)">
             <span>Escala</span>
             <select value={exag} onChange={(e) => (useSim.setState({ exag: Number(e.target.value) }), e.target.blur())} aria-label="Escala do movimento">

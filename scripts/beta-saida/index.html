@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>siMOLAdor</title>
+<meta name="robots" content="noindex">
+<!-- A BETA acabou na 2.0.0 (equipe, 23/12/2026): tudo está na versão principal. Este endereço leva para lá. -->
+<script>
+  (async () => {
+    try {
+      // tira o service worker e o guardado da antiga BETA, para o navegador não abrir a versão velha
+      const regs = await navigator.serviceWorker?.getRegistrations?.() ?? [];
+      await Promise.all(regs.filter((r) => r.scope.endsWith("/beta/")).map((r) => r.unregister()));
+      const keys = (await caches?.keys?.()) ?? [];
+      await Promise.all(keys.filter((k) => k.startsWith("simolador-beta-")).map((k) => caches.delete(k)));
+    } catch (e) { /* segue para a versão principal */ }
+    location.replace("../" + location.search + location.hash);
+  })();
+</script>
+</head>
+<body style="font-family: system-ui, sans-serif; color: #444; padding: 2em">
+  <p>A BETA do siMOLAdor virou a versão principal. <a href="../">Abrir o siMOLAdor</a></p>
+</body>
+</html>

@@ -18,6 +18,18 @@ const portico = mola(
   ],
 );
 
+// com RC90 nos dois cantos de cima e uma em cada base, no plano do pórtico
+const rigido = {
+  ...portico,
+  name: "Pórtico com RC90",
+  connectors: [
+    { id: "c1", code: "RC90", node: "n3", dirs: [[0, -1, 0], [1, 0, 0]] },
+    { id: "c2", code: "RC90", node: "n5", dirs: [[0, -1, 0], [-1, 0, 0]] },
+    { id: "b1", code: "RC90", node: "n1", dirs: [[0, 1, 0], [1, 0, 0]], base: true },
+    { id: "b2", code: "RC90", node: "n2", dirs: [[0, 1, 0], [-1, 0, 0]], base: true },
+  ],
+};
+
 export default async function () {
   const { browser, page, errors } = await openApp();
   try {
@@ -43,6 +55,30 @@ export default async function () {
     });
     assert(far < 0.15, `a viga deformada fica perto (${far})`);
     await page.screenshot({ path: `${OUT}/simolar-portico.png` });
+
+    // o mesmo pórtico com RC90 nos cantos de cima e na base (equipe 23/12): as ligações rígidas aparecem, em azul
+    await page.getByRole("button", { name: /Montagem/ }).click();
+    await page.waitForTimeout(300);
+    await page.evaluate((f) => window.__simolador.store.getState().load(f), rigido);
+    await page.waitForTimeout(400);
+    await page.getByRole("button", { name: /Simolar/ }).click();
+    await page.locator(".sim-env").waitFor({ timeout: 5000 });
+    await page.locator(".simv-results").getByText("Maior deslocamento").waitFor({ timeout: 8000 });
+    await page.waitForTimeout(500);
+    const g = await page.evaluate(() => window.__simolador.sim.store.getState().geom.conns.map((c) => `${c.code}:${c.kind}:${c.ends.length}`).sort());
+    assert(g.length === 4 && g.filter((x) => x === "RC90:rc:2").length === 2 && g.filter((x) => x === "RC90:base:1").length === 2, `duas RC90 nos cantos e duas na base (${g})`);
+    assert(/ligações rígidas/.test(await page.locator(".simv-results").innerText()), "a legenda diz onde estão as ligações rígidas");
+    await page.screenshot({ path: `${OUT}/simolar-rc.png` });
+
+    // modelo de barras (equipe 23/12): só as barras, sem a chapa; fica lembrado
+    await page.locator(".simv-seg").getByRole("button", { name: "Barras" }).click();
+    await page.waitForTimeout(500);
+    assert((await page.evaluate(() => window.__simolador.sim.store.getState().look)) === "barras", "vista de barras ligada");
+    assert((await page.evaluate(() => localStorage.getItem("simolador:simolar-vista"))) === "barras", "a vista fica lembrada");
+    await page.screenshot({ path: `${OUT}/simolar-barras.png` });
+    await page.locator(".simv-seg").getByRole("button", { name: "Peças" }).click();
+    await page.waitForTimeout(300);
+    assert((await page.evaluate(() => window.__simolador.sim.store.getState().look)) === "pecas", "volta às peças");
     assert(!errors.length, `erros na página: ${errors.join(" | ")}`);
   } finally {
     await browser.close();

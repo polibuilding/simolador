@@ -287,7 +287,7 @@ Objetivo: o siMOLAdor pode ser **baixado no site da equipe** e usado sem interne
 
 O número aparece no rodapé, depois das logos; o histórico fica em `CHANGELOG.md` e cada versão tem uma etiqueta no Git (`v1.0.0`, `v1.8.2`…).
 
-- **1.x — geométrica** (atual: oficial 1.10.9; BETA 2.0.0-beta.31; em andamento: §15, Fase R — R1 a R4 e R6 (em parte) feitos; R5 em estimativas, falta medir): montar com as peças e regras reais do kit e gerar as pranchas.
+- **1.x — geométrica** (atual: 2.0.0; em andamento: §15, Fase R — R1 a R4 e R6 (em parte) feitos; R5 em estimativas, falta medir): montar com as peças e regras reais do kit e gerar as pranchas.
 - **2.x — arquitetônica**: flexibilidade, ajustabilidade e criação de peças próprias para representar e simular estruturas que fogem das limitações das peças atuais do kit. O instrumento é o **Kit X** (barra, placa e RC de qualquer ângulo, catálogo próprio e arquivo `.kit`, §11).
 - **3.x — de engenharia**: deformação, estaticidade e estabilidade.
 
@@ -895,13 +895,15 @@ Kit 4 (amarelo, 2024, Kickstarter): **144 peças + chave Allen**, para **arcos e
 - **massas**, como as dos Kits 1 e 2;
 - **fotos**: a ligação de superfície, como ela prende o papel e a esfera, e o que a chave ajusta.
 
-## 14. Duas versões no ar: oficial e BETA (equipe, 17/11/2026)
+## 14. Oficial e BETA (17/11/2026 a 23/12/2026)
 
-- **Oficial** (https://polibuilding.github.io/simolador/): a versão que a equipe diz que é a atual. Hoje, **1.10.9** (com o botão BETA). Sai do commit escrito em `.github/oficial.txt` (branch `oficial`).
-- **BETA** (…/simolador/beta/): a `main`, com as entregas do dia a dia. Hoje, a linha **2.x** (2.0.0-beta.1, -beta.2…).
-- **Botão provisório "BETA"** no canto de baixo à direita: leva da oficial para a BETA; na BETA, "ir para a oficial". A estrutura aberta vai junto (o navegador é o mesmo). Cada versão guarda a sua cópia para funcionar sem internet, e uma não apaga a da outra.
-- **Quando a BETA vira a oficial** (a equipe avisa): a `main` ganha o número sem "-beta" (ex.: 2.0.0), o commit vai para `.github/oficial.txt` e o push publica. A BETA continua na `main` com a próxima linha.
-- **Cuidado**: as duas dividem o navegador (estrutura aberta, recentes, configurações). Um arquivo com peças da 2.x aberto na 1.10.9 perde o que ela não conhece: as LC viram C e as RC ajustáveis somem. Desde a 2.0.0-beta.7 (A12) a BETA guarda uma cópia própria delas e as devolve ao voltar.
+**A BETA acabou na 2.0.0** (equipe, 23/12/2026: "tire da beta, coloque todas as funcionalidades no principal"). Há uma versão só no ar (https://polibuilding.github.io/simolador/), saída da `main` a cada push.
+
+- **Publicação** (`pages.yml`): um só build, com os testes do núcleo e de interface antes. Saíram o build da oficial (`.github/oficial.txt` foi apagado; a branch `oficial` fica como histórico da 1.10.9), o canal (`src/channel.ts`, `SIMOLADOR_CANAL`) e o botão BETA (`ChannelButton.tsx`).
+- **O endereço antigo da BETA** (…/simolador/beta/) continua respondendo, com dois arquivos de `scripts/beta-saida/`: a página leva para a versão principal (com o mesmo `?` e `#`), e o `sw.js` substitui o service worker da BETA de quem a tinha guardada. Ele entra na hora, apaga o guardado `simolador-beta-…`, sai do navegador e leva as abas abertas para a principal. O service worker da principal também apaga o guardado antigo da BETA.
+- **O que fica no navegador**: a estrutura aberta, os recentes, as configurações e o catálogo de peças criadas já eram os mesmos das duas versões (mesma origem), então nada se perde. A cópia própria da BETA (A12) vira uma recuperação feita uma vez: se a estrutura tinha sido editada na 1.10.9 e perdeu as LC ou as RC criadas, elas voltam ao abrir a 2.0.0 e a cópia é apagada.
+- **App instalado pelo navegador**: quem instalou a BETA ("siMOLAdor BETA") passa a abrir a principal; pode desinstalar esse atalho e instalar o siMOLAdor de novo pela engrenagem › Sobre.
+- **Daqui em diante**: toda entrega é publicada direto (2.0.1, 2.0.2…; uma fase nova vira 2.1.0). Correção urgente é uma entrega como as outras.
 
 ## 15. Fase R: deixar redondo antes da física (revisão de 20/12/2026)
 

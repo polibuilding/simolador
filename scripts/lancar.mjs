@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Lança uma versão (roteiro do CLAUDE.md, passos 1 a 6), de uma vez:
-//   npm run lancar -- 2.0.0-beta.24 "o que mudou, para a mensagem do commit"
+//   npm run lancar -- 2.0.1 "o que mudou, para a mensagem do commit"
 // Opções: --seco (só mostra o que faria) · --sem-e2e (pula os testes de interface) · --sem-push (faz os commits, não envia)
 //
 // O que ele faz:
@@ -35,15 +35,15 @@ const edit = (file, fn, what) => {
   if (!dry) writeFileSync(file, after);
 };
 
-if (!version || !/^\d+\.\d+\.\d+(-beta\.\d+)?$/.test(version)) fail('Versão inválida. Uso: npm run lancar -- 2.0.0-beta.24 "o que mudou"');
+if (!version || !/^\d+\.\d+\.\d+(-beta\.\d+)?$/.test(version)) fail('Versão inválida. Uso: npm run lancar -- 2.0.1 "o que mudou"');
 if (!message || message.length < 10) fail("Falta a mensagem do commit dizendo o que mudou (nunca só \"Atualizações\" ou \"Correção\").");
 
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
 const old = pkg.version;
 if (old === version) fail(`O package.json já está na ${version}.`);
 const branch = sh("git rev-parse --abbrev-ref HEAD", { read: true }).trim();
-if (branch !== "main" && !version.includes("beta")) console.log(`  aviso: branch ${branch} (a oficial sai de .github/oficial.txt)`);
-if (branch !== "main" && version.includes("beta")) fail(`As BETA saem da main (você está em ${branch}).`);
+// desde a 2.0.0 há uma versão só (a BETA acabou): toda entrega sai da main
+if (branch !== "main") fail(`As versões saem da main (você está em ${branch}).`);
 
 step("CHANGELOG");
 const changelog = readFileSync("CHANGELOG.md", "utf8");
@@ -57,8 +57,8 @@ step(`Versão ${old} → ${version}`);
 edit("package.json", (t) => t.replace(`"version": "${old}"`, `"version": "${version}"`), "version");
 edit("package-lock.json", (t) => t.split(`"version": "${old}"`).join(`"version": "${version}"`), "version (2 lugares)");
 edit("README.md", (t) => t.split(`**${old}**`).join(`**${version}**`), "versão em negrito");
-edit("CLAUDE.md", (t) => t.split(`hoje **${old}**`).join(`hoje **${version}**`), "versão da BETA");
-if (version.includes("beta")) edit("docs/plano-simolador.md", (t) => t.replace(/(\(atual: oficial [^;]+; BETA )[^;)]+/, `$1${version}`), "linha (atual: …)");
+edit("CLAUDE.md", (t) => t.split(`hoje **${old}**`).join(`hoje **${version}**`), "versão atual");
+edit("docs/plano-simolador.md", (t) => t.replace(/\(atual: [^;)]+/, `(atual: ${version}`), "linha (atual: …)");
 const rules = readFileSync("docs/regras-de-encaixe.md", "utf8").split("\n").find((l) => l.startsWith("Versão ")) ?? "";
 if (!rules.includes(version)) console.log(`  aviso: o cabeçalho de docs/regras-de-encaixe.md não cita a ${version} (tudo bem se nenhuma regra mudou)`);
 
@@ -91,4 +91,4 @@ console.log(`
   Acompanhe a publicação:  gh run watch
   Etiqueta (no computador do líder, ou pelo laço sobre versoes.txt):
     git tag -a v${version} ${hash} -m "siMOLAdor ${version} — ${title}" && git push origin v${version}
-  Depois: copiar CHANGELOG e docs para o Drive da equipe e para o projeto "SiMOLAdor".${version.includes("beta") ? "" : "\n  Versão oficial: ponha o hash em .github/oficial.txt (plano §14)."}`);
+  Depois: copiar CHANGELOG e docs para o Drive da equipe e para o projeto "SiMOLAdor".`);

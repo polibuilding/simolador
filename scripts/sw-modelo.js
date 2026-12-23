@@ -2,9 +2,7 @@
 // Guarda todos os arquivos do programa para ele abrir sem internet. Quando há versão nova, ela fica esperando
 // até o usuário clicar em "Atualizar" (o programa manda a mensagem "atualizar").
 const CARIMBO = "__CARIMBO__";
-// canal: "oficial" (…/simolador/) ou "beta" (…/simolador/beta/). Cada um tem o seu guardado e não apaga o do outro.
-const CANAL = "__CANAL__";
-const PREFIXO = CANAL === "beta" ? "simolador-beta-" : "simolador-";
+const PREFIXO = "simolador-";
 const VERSAO = "__VERSAO__";
 const CACHE = `${PREFIXO}${CARIMBO}`;
 const ARQUIVOS = [/*__ARQUIVOS__*/];
@@ -22,7 +20,8 @@ self.addEventListener("activate", (e) => {
       .then((ks) =>
         Promise.all(
           ks
-            .filter((k) => k.startsWith(PREFIXO) && k !== CACHE && !(CANAL !== "beta" && k.startsWith("simolador-beta-")))
+            // as guardadas de versões anteriores saem, inclusive as da antiga BETA (simolador-beta-…, até a 2.0.0)
+            .filter((k) => k.startsWith(PREFIXO) && k !== CACHE)
             .map((k) => caches.delete(k)),
         ),
       )
@@ -40,8 +39,8 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  // a oficial não mexe na BETA (pasta beta/, que tem o seu próprio service worker)
-  if (CANAL !== "beta" && url.pathname.startsWith(new URL("beta/", self.registration.scope).pathname)) return;
+  // a pasta beta/ (endereço antigo da BETA, até a 2.0.0) tem o seu próprio service worker, que leva para cá
+  if (url.pathname.startsWith(new URL("beta/", self.registration.scope).pathname)) return;
   // a página: rede primeiro (pega a versão nova se houver), e a guardada se estiver sem internet
   if (req.mode === "navigate") {
     e.respondWith(fetch(req).catch(() => caches.open(CACHE).then((c) => c.match("./", { ignoreSearch: true }).then((r) => r || c.match("index.html")))));

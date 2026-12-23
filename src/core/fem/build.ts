@@ -140,6 +140,17 @@ export interface FemSpring {
   /** momento que solta (0 = não confere: a rigidez fora do plano) */
   cap: number;
 }
+/** Ligação rígida para o desenho (2.0.0): onde está e em que pontas de mola ela pega. */
+export interface FemConn {
+  id: string;
+  code: string;
+  kind: "rc" | "base" | "cc";
+  node: number;
+  /** molas que ela prende (pela ponta neste nó) */
+  members: string[];
+  /** RC na base: o lado (na chapa); CC/CC90: o lado da esfera em que fica */
+  side?: Vec3;
+}
 export interface FemLeg {
   plate: number;
   node: number;
@@ -176,6 +187,8 @@ export interface Fem {
   barOf: Map<string, number>;
   ties: FemTie[];
   springs: FemSpring[];
+  /** ligações rígidas (RC, RC na base, CC, CC90), para o desenho */
+  conns: FemConn[];
   legs: FemLeg[];
   plates: FemPlate[];
   /** grau da mesa (ensaio da mesa) e o eixo dela */
@@ -289,6 +302,7 @@ export function buildFem(cat: Catalog, model: Model, opts: BuildOptions = {}): F
   // ligações (molas de rotação)
   type SpringDraft = { conn: string; code: string; node: number; ga: number; gb: number; axes: Vec3[]; k: number; cap: number };
   const springDrafts: SpringDraft[] = [];
+  const conns: FemConn[] = [];
   const outDir = (member: string, node: string): Vec3 => {
     const m = model.members[member];
     const o = m.a === node ? m.b : m.a;
@@ -307,6 +321,7 @@ export function buildFem(cat: Catalog, model: Model, opts: BuildOptions = {}): F
       springDrafts.push({ conn: c.conn, code, node: index.get(c.node)!, ga: g1, gb: g2, axes: [n], k: P.kRc, cap: P.mRc });
       springDrafts.push({ conn: c.conn, code, node: index.get(c.node)!, ga: g1, gb: g2, axes: [d1, d2], k: P.kRcOut, cap: 0 });
       link([g1, g2]);
+      conns.push({ id: c.conn, code, kind: "rc", node: index.get(c.node)!, members: [m1, m2] });
     } else if (c.kind === "rcBase") {
       const g = endGroup(c.member, c.node);
       if (g < 0) continue;
@@ -319,6 +334,7 @@ export function buildFem(cat: Catalog, model: Model, opts: BuildOptions = {}): F
         springDrafts.push({ conn: c.conn, code, node: index.get(c.node)!, ga: g, gb: -1, axes: [norm(cross(d, sN))], k: P.kRc, cap: P.mRc });
         springDrafts.push({ conn: c.conn, code, node: index.get(c.node)!, ga: g, gb: -1, axes: [sN], k: P.kRcOut, cap: 0 });
       } else springDrafts.push({ conn: c.conn, code, node: index.get(c.node)!, ga: g, gb: -1, axes: perp2(d), k: P.kRc, cap: P.mRc });
+      conns.push({ id: c.conn, code, kind: "base", node: index.get(c.node)!, members: [c.member], side: side ? norm(side) : undefined });
     } else if (c.kind === "cc") {
       const [m1, m2] = c.members;
       const g1 = endGroup(m1, c.node);
@@ -328,6 +344,8 @@ export function buildFem(cat: Catalog, model: Model, opts: BuildOptions = {}): F
       const code = model.connectors[c.conn]?.code ?? "CC";
       springDrafts.push({ conn: c.conn, code, node: index.get(c.node)!, ga: g1, gb: g2, axes: perp2(d), k: P.kCc, cap: P.mCc });
       link([g1, g2]);
+      const sd = model.connectors[c.conn]?.side;
+      conns.push({ id: c.conn, code, kind: "cc", node: index.get(c.node)!, members: [m1, m2], side: sd ? norm(sd) : undefined });
       if (c.cross) {
         const [x1, x2] = c.cross.members;
         const h1 = endGroup(x1, c.node);
@@ -511,7 +529,7 @@ export function buildFem(cat: Catalog, model: Model, opts: BuildOptions = {}): F
 
   return {
     cat, model, P, n, nodes, index, pos, nd, support, massG,
-    bars, barOf: new Map(bars.map((b, i) => [b.member, i])), ties, springs, legs, plates,
+    bars, barOf: new Map(bars.map((b, i) => [b.member, i])), ties, springs, conns, legs, plates,
     tableDof, tableAxis, K, M, size,
   };
 }

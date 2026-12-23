@@ -1138,3 +1138,11 @@ Placa: rigidez do canto (direção do ímã)	Plate: corner stiffness (magnet dir
 Placa: rigidez do canto (de lado)	Plate: corner stiffness (sideways)	Placa: rigidez de la esquina (de lado)
 Bola: duração da batida	Ball: impact duration	Bola: duración del golpe
 a ponta da {1} escorrega na esfera (cortante {2} N, tração {3} N; escorrega com {4} N de lado)	the end of the {1} slides on the sphere (shear {2} N, tension {3} N; slides at {4} N sideways)	la punta del {1} resbala en la esfera (cortante {2} N, tracción {3} N; resbala con {4} N de lado)
+Ajustável ligada: peças da 2.x (Kit X: barra, tirante, placa e RC ajustáveis; ligações super leves). Clique para desligar.	Adjustable on: 2.x pieces (Kit X: adjustable bar, tie, plate and RC; super light connections). Click to turn off.	Ajustable activado: piezas de la 2.x (Kit X: barra, tirante, placa y RC ajustables; conexiones superligeras). Haz clic para desactivar.
+Ajustável: liga as peças da 2.x: o Kit X (barra, tirante, placa e RC ajustáveis) e as ligações super leves (LC).	Adjustable: turns on the 2.x pieces: Kit X (adjustable bar, tie, plate and RC) and the super light connections (LC).	Ajustable: activa las piezas de la 2.x: el Kit X (barra, tirante, placa y RC ajustables) y las conexiones superligeras (LC).
+quanto falta para romper	how close to breaking	cuánto falta para romper
+ligações rígidas (RC, CC)	rigid connections (RC, CC)	conexiones rígidas (RC, CC)
+Como desenhar a estrutura	How to draw the structure	Cómo dibujar la estructura
+Na estaticidade, as peças mostram o movimento	In statics, the pieces show the motion	En la estaticidad, las piezas muestran el movimiento
+As peças do kit (esferas, molas, ligações e chapa)	The kit pieces (spheres, springs, connections and base plate)	Las piezas del kit (esferas, resortes, conexiones y placa base)
+Só as barras, como num programa de análise estrutural: linhas, nós, apoios e nós rígidos	Bars only, as in a structural analysis program: lines, nodes, supports and rigid joints	Solo las barras, como en un programa de análisis estructural: líneas, nudos, apoyos y nudos rígidos
