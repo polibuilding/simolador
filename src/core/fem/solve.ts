@@ -1,4 +1,5 @@
 // Cargas, solução estática, esforços e conferências de rompimento (3.1, plano §10.8; regras M10–M12).
+import { buckling } from "./buckling";
 import type { Vec3 } from "../model";
 import { G, dirVector, gfToN, type Load, type SimSetup } from "../sim/setup";
 import { windForces } from "../sim/forces";
@@ -243,6 +244,8 @@ export interface Report {
   maxNode: string | null;
   /** reações nas GC (N, mundo): soma */
   reaction: Vec3;
+  /** flambagem do conjunto: quantas vezes as cargas de agora a estrutura aguenta (null = não conferida ou nada comprime) */
+  lambda: number | null;
 }
 
 /** número com d casas; o que arredonda a zero sai "0,00" (e não "-0,00") */
@@ -263,7 +266,7 @@ const nameOf = (fem: Fem, code: string) => {
  * - canto de placa: o ímã solta (tração e cortante, como na mola);
  * - deslocamento maior que um quarto da estrutura: mecanismo (a conta linear perdeu o sentido: a estrutura não segura).
  */
-export function report(fem: Fem, u: Float64Array, loads: Loads, taut?: Uint8Array): Report {
+export function report(fem: Fem, u: Float64Array, loads: Loads, taut?: Uint8Array, opts?: { buckling?: boolean }): Report {
   const P = fem.P;
   const nb = fem.bars.length;
   const memberUtil = new Float32Array(nb + fem.ties.length);
@@ -393,13 +396,27 @@ export function report(fem: Fem, u: Float64Array, loads: Loads, taut?: Uint8Arra
   });
   if (maxDisp > Math.max(40, 0.25 * fem.size) && maxNode)
     push({ kind: "mecanismo", where: { kind: "node", id: maxNode }, ratio: maxDisp / (0.25 * fem.size), text: () => "a estrutura não segura esta carga: vira mecanismo (falta travar; veja a Estaticidade)" });
+  // flambagem do conjunto (só na estática: na dinâmica seria caro a cada passo)
+  let lambda: number | null = null;
+  if (opts?.buckling) {
+    const bk = buckling(fem, axial, taut, u);
+    if (bk && Number.isFinite(bk.lambda)) {
+      lambda = bk.lambda;
+      const id = bk.node >= 0 ? fem.nodes[bk.node] : (maxNode ?? fem.nodes[0]);
+      const lam = bk.lambda;
+      push({
+        kind: "flambagem", where: { kind: "node", id }, ratio: lam > 1e-3 ? 1 / lam : 1000,
+        text: () => (lam < 0.05 ? "a estrutura não fica de pé: tomba de lado com estas cargas (falta travar; veja a Estaticidade)" : `o conjunto flamba com ${f1(lam)}× as cargas de agora (carga crítica da estrutura)`),
+      });
+    }
+  }
   checks.sort((a, b) => b.ratio - a.ratio);
   const done = (c: Draft): Check => ({ kind: c.kind, where: c.where, node: c.node, ratio: c.ratio, text: c.text() });
   return {
     memberUtil, nodeUtil, plateUtil, connUtil, axial,
     worst: checks[0] ? done(checks[0]) : null,
     failures: checks.filter((c) => c.ratio >= 1).map(done),
-    maxDisp, maxNode, reaction,
+    maxDisp, maxNode, reaction, lambda,
   };
 }
 

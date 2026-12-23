@@ -7,8 +7,8 @@ A versão aparece bem de leve no canto inferior direito do programa e no `packag
 | Versão | Nome | O que traz |
 |---|---|---|
 | 1.x | Geométrica | Montar a estrutura com as peças e as regras reais do kit e gerar as pranchas. |
-| **2.x** | **Arquitetônica** | Flexibilidade, ajustabilidade e peças próprias para fugir das limitações do kit: o Kit X, com barra, placa e ligação ajustáveis, catálogo próprio e arquivo `.kit`. É a atual (desde a 2.0.0). |
-| 3.x | De engenharia | Ferramentas para analisar deformação, estaticidade e estabilidade. |
+| 2.x | Arquitetônica | Flexibilidade, ajustabilidade e peças próprias para fugir das limitações do kit: o Kit X, com barra, placa e ligação ajustáveis, catálogo próprio e arquivo `.kit`. |
+| **3.x** | **De engenharia** | Ferramentas para analisar deformação, estaticidade e estabilidade: o Simolar. É a atual (desde a 3.0.0). |
 
 ## Como numerar
 
@@ -21,6 +21,15 @@ O número tem três partes, **X.Y.Z**:
 Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1.25) foram renumeradas nesse formato; o número antigo aparece entre parênteses em cada entrega e na tabela do fim.
 
 ---
+
+## 3.0 — De engenharia
+
+### 3.0.0 — Linha de engenharia: flambagem do conjunto · 23/12/2026
+O número passa para a linha 3, a de engenharia: o Simolar já faz estaticidade, deformação, rompimento, mesa, vibração e, agora, a flambagem do conjunto. Tudo da 2.x continua igual.
+- **Flambagem do conjunto.** Além de cada mola, o Simolar confere a carga crítica da estrutura inteira. Ela pega o pilar em balanço, o pórtico que desloca de lado e a treliça que perde a estabilidade lateral. Os resultados mostram "Flambagem do conjunto: com N× as cargas de agora", e "Até romper" para nela quando ela vem primeiro.
+  - Um pilar B12 em balanço (GC com duas RC90) flamba com ≈ 31 g; antes, a conta de cada mola dizia 207 g.
+  - Uma estrutura que tomba sem segurar nada (um pórtico só de esferas) aparece como "não fica de pé".
+- **RC e CC com a forma da peça.** Na estrutura calculada, as ligações rígidas são desenhadas como as peças da montagem, em azul, girando com a ponta da mola. No modo Barras, ficam como o canto cheio do nó rígido.
 
 ## 2.0 — Arquitetônica
 

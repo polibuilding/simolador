@@ -24,7 +24,7 @@
   --panel-rgb: 251, 252, 251;
   --shadow-rgb: 20, 30, 28;
   --c-1f5fbf: #1f5fbf;
-  --sim-conn: #3f5bd9;
+  --sim-conn: #5b74dc;
   --sim-util: linear-gradient(90deg, #7d8a94, #f2b53c, #e03131);
   --c-2f7d4f: #2f7d4f;
   --c-333c3a: #333c3a;
@@ -1286,7 +1286,7 @@ dl { margin: 0 0 16px; }
 @media (max-width: 980px) { .simv-body { grid-template-columns: minmax(0, 1fr) 260px; } .simv-canvas { height: 150px; } }
 
 :root[data-theme="dark"] {
-  --sim-conn: #7f95f5;
+  --sim-conn: #8fa2f2;
   --sim-util: linear-gradient(90deg, #aab3b9, #f2b53c, #e03131);
   --paper: #15191a;
   --panel: #1c2123;

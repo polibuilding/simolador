@@ -1,6 +1,6 @@
 # Casos de validação da simulação (linha 3.x)
 
-Versão 1.2 · 21/12/2026 (1.2: V1 conferido no cálculo da 2.0.0-beta.29; 1.1: V8, a mesa da competição). Lista dos casos que a simulação precisa reproduzir antes de ser publicada. Eles viram testes automáticos em `tests/core/sim/` e, quando der, modelos de exemplo em `examples/validacao/`. Física das peças: `fisica-das-pecas.md`. Plano: `plano-simolador.md` §10.
+Versão 1.3 · 23/12/2026 (1.3: V6 e V7 conferidos na 3.0.0; 1.2: V1 conferido no cálculo da 2.0.0-beta.29; 1.1: V8, a mesa da competição). Lista dos casos que a simulação precisa reproduzir antes de ser publicada. Eles viram testes automáticos em `tests/core/sim/` e, quando der, modelos de exemplo em `examples/validacao/`. Física das peças: `fisica-das-pecas.md`. Plano: `plano-simolador.md` §10.
 
 Há três famílias:
 
@@ -23,8 +23,8 @@ Etapa: em que versão da 3.x o caso passa a valer (3.0 estaticidade, 3.1 estáti
 | V3 | B6 em balanço como V1, **só com uma esfera na ponta** | peso próprio | estimativa 6–11 mm; vale o T3 da equipe | ensaio T3 | 3.1 |
 | V4 | pórtico B6–B12–B6, GC sem RC90, topo em esferas | empurrão lateral | **mecanismo** (tomba) | TFG Fig. 11 | já na 1.7 |
 | V5 | V4 + uma diagonal | empurrão lateral | **rígido** para o lado em que a diagonal traciona; mecanismo para o outro | TFG Fig. 12 | ✅ 2.0.0-beta.20 (E2i, geometria); força na 3.2 |
-| V6 | B12 vertical, GC embaixo e esfera em cima | peso no topo | flamba; estimativa 95–110 g; vale o T5 | §5.1 da física; T5 | 3.3 |
-| V7 | B12 vertical em GC + RC90, topo livre | peso no topo | flamba; estimativa 23–28 g; vale o T5 | idem | 3.3 |
+| V6 | B12 vertical, GC embaixo e esfera em cima | peso no topo | flamba; estimativa 95–110 g; vale o T5 | §5.1 da física; T5 | ✅ 3.0.0: conferência de cada mola (Euler, trecho flexível): 123 g travada de lado |
+| V7 | B12 vertical em GC + RC90, topo livre | peso no topo | flamba; estimativa 23–28 g; vale o T5 | idem | ✅ 3.0.0: flambagem do conjunto, 30,6 g (com a mola de rotação da RC90; `calculo.test.ts`). Antes, a conferência de cada mola dava 207 g |
 | V8 | mesa da competição: tampo com as duas chapas sobre molas, torre de ≈ 6 pavimentos do vídeo | bola na rampa, batida no meio da lateral menor | tampo a **≈ 3,5 Hz**, ζ ≈ 10 %, ≈ 5 mm de amplitude; o topo da torre continua oscilando depois que a mesa para. Com o T15 (massas e vídeo sem torre), vira caso com número para a mesa sozinha | vídeo da equipe (ABECE Mola 2026); `fisica-das-pecas.md` §5.4 | 3.4 |
 
 ## 2. Ensaios planos de 2008 (O-P)

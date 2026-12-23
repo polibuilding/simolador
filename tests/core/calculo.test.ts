@@ -179,6 +179,67 @@ describe("estática", () => {
   });
 });
 
+describe("flambagem do conjunto (3.3)", () => {
+  const top = (g: number): LoadCase => ({ selfWeight: false, loads: [{ id: "a", kind: "no", node: "t", dir: "-Z", g } as Load] });
+  /** B12 em pé na GC, topo livre; RC90 na base nas duas direções (balanço nos dois planos) */
+  const pillar = (stiff: boolean) => {
+    const m = emptyModel();
+    m.nodes = { g: { id: "g", kind: "support", pos: [3, 0, 3] }, t: { id: "t", kind: "sphere", pos: [3, 12, 3] } };
+    m.members = { p: { id: "p", code: "B12", a: "g", b: "t", ...(stiff ? { stiff: true } : {}) } };
+    m.connectors = {
+      r: { id: "r", code: "RC90", node: "g", dirs: [[0, 1, 0], [1, 0, 0]], base: true },
+      s: { id: "s", code: "RC90", node: "g", dirs: [[0, 1, 0], [0, 0, 1]], base: true },
+    };
+    return m;
+  };
+  it("barra quase rígida sobre as molas de rotação das RC: P = k/L", () => {
+    const fem = buildFem(catalog, pillar(true));
+    const p = femParams(catalog);
+    const lc = top(10);
+    const loads = assembleLoads(fem, lc);
+    const s = solveStatic(fem, loads.F);
+    const r = report(fem, s.u, loads, s.taut, { buckling: true });
+    const Pcr = gfToN(10) * (r.lambda ?? 0);
+    // as duas RC90 seguram no plano do modo: a mola de uma e a de "fora do plano" da outra; a mola enrijecida ainda
+    // flete um pouco: um pouco abaixo de k/L
+    const kL = (p.kRc + p.kRcOut) / (12 * M);
+    expect(Pcr).toBeLessThan(kL * 1.001);
+    expect(Pcr).toBeGreaterThan(kL * 0.9);
+  });
+  it("V7: pilar B12 em balanço flamba com ≈ 25–30 g (a conferência de cada mola dava 207 g)", () => {
+    const fem = buildFem(catalog, pillar(false));
+    const res = untilFailure(fem, top(10), "a");
+    expect(res.kind).toBe("rompe");
+    if (res.kind !== "rompe") return;
+    expect(res.check.kind).toBe("flambagem");
+    expect(res.g).toBeGreaterThan(20);
+    expect(res.g).toBeLessThan(35);
+  });
+  it("pórtico de esferas (GC sem RC90) não fica de pé com o peso próprio", () => {
+    const m = emptyModel();
+    m.nodes = {
+      g1: { id: "g1", kind: "support", pos: [3, 0, 3] }, g2: { id: "g2", kind: "support", pos: [9, 0, 3] },
+      a: { id: "a", kind: "sphere", pos: [3, 6, 3] }, b: { id: "b", kind: "sphere", pos: [9, 6, 3] },
+    };
+    m.members = { c1: { id: "c1", code: "B6", a: "g1", b: "a" }, c2: { id: "c2", code: "B6", a: "g2", b: "b" }, v: { id: "v", code: "B6", a: "a", b: "b" } };
+    const fem = buildFem(catalog, m);
+    const loads = assembleLoads(fem, { selfWeight: true, loads: [] });
+    const s = solveStatic(fem, loads.F);
+    const r = report(fem, s.u, loads, s.taut, { buckling: true });
+    expect(r.worst?.kind).toBe("flambagem");
+    expect(r.worst?.text).toMatch(/não fica de pé/);
+  });
+  it("tração não flamba: pendurado, sem flambagem do conjunto", () => {
+    const m = emptyModel();
+    m.nodes = { g: { id: "g", kind: "support", pos: [3, 12, 3] }, t: { id: "t", kind: "sphere", pos: [3, 0, 3] } };
+    m.members = { p: { id: "p", code: "B12", a: "g", b: "t" } };
+    const fem = buildFem(catalog, m);
+    const loads = assembleLoads(fem, top(20));
+    const s = solveStatic(fem, loads.F);
+    expect(report(fem, s.u, loads, s.taut, { buckling: true }).lambda).toBeNull();
+  });
+});
+
 describe("dinâmica", () => {
   it("mesa sozinha: vibração livre com a frequência e o amortecimento da aba Física", () => {
     const m = emptyModel();

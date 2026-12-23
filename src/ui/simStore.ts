@@ -51,7 +51,7 @@ export interface SimState {
   /** geometria do cálculo (com ela, a cena mostra a estrutura deformada) */
   geom: FemGeometry | null;
   /** resumo do último resultado */
-  res: { worst: Check | null; failures: Check[]; maxDisp: number; maxNode: string | null; reaction: Vec3 } | null;
+  res: { worst: Check | null; failures: Check[]; maxDisp: number; maxNode: string | null; reaction: Vec3; lambda: number | null } | null;
   /** mesa e vibração: frequências e a batida */
   dynInfo: { f1: number; f1Fixed: number; tImpact?: number; v0?: number } | null;
   /** o ensaio no tempo parou porque rompeu */

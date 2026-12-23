@@ -1,6 +1,6 @@
 # Física das peças e ligações do Kit Mola
 
-Versão 1.6 · 21/12/2026 (1.6: revisão das estimativas com o cálculo, §8c; 1.5: parâmetros da mesa, da bola, da rampa e do vento na aba Física, §5.4; 1.4: a mesa do ensaio da competição medida no vídeo da equipe, §5.4, e o ensaio T15; 1.3: estimativas para tudo o que faltava medir, na aba Física da planilha e nas Configurações › Física, §8b; 1.2: massas pesadas pela equipe, formato da CC e da CC90 pelas fotos, passo do cabo medido; 1.1: dissertação de Oliveira, 2008). Base de dados física para a linha **3.x** (simulação). Reúne o que se sabe sobre massa, rigidez, resistência e comportamento dinâmico de cada peça e de cada ligação, com a fonte e o grau de confiança de cada número. Dimensões geométricas: `kit-mola-pecas.md`. Plano da simulação: `plano-simolador.md` §10. Regras de montagem: `regras-de-encaixe.md`.
+Versão 1.7 · 23/12/2026 (1.7: flambagem do conjunto no programa, §5.1; 1.6: revisão das estimativas com o cálculo, §8c; 1.5: parâmetros da mesa, da bola, da rampa e do vento na aba Física, §5.4; 1.4: a mesa do ensaio da competição medida no vídeo da equipe, §5.4, e o ensaio T15; 1.3: estimativas para tudo o que faltava medir, na aba Física da planilha e nas Configurações › Física, §8b; 1.2: massas pesadas pela equipe, formato da CC e da CC90 pelas fotos, passo do cabo medido; 1.1: dissertação de Oliveira, 2008). Base de dados física para a linha **3.x** (simulação). Reúne o que se sabe sobre massa, rigidez, resistência e comportamento dinâmico de cada peça e de cada ligação, com a fonte e o grau de confiança de cada número. Dimensões geométricas: `kit-mola-pecas.md`. Plano da simulação: `plano-simolador.md` §10. Regras de montagem: `regras-de-encaixe.md`.
 
 **Status dos valores** (o mesmo da planilha `parametros.xlsx`):
 
@@ -366,6 +366,8 @@ Leitura prática:
 
 Conferir com o ensaio T5. Atenção: se a pré-tensão (§2.4) amolecer a mola em flexão, os valores reais ficam menores.
 
+
+**No programa (3.0.0):** a flambagem do conjunto sai do autovalor (K + λ·K_G)·φ = 0, com a força normal da estática em cada mola e nos trechos retos das pontas. Ela pega o balanço e o deslocamento lateral, que a conta de cada mola (pontas travadas de lado) não pega. O pilar B12 em balanço (GC + duas RC90) dá **30,6 g**: o trecho flexível, mais a mola de rotação da RC90 (175 N·mm/rad) em série. A faixa acima (23–28 g) supunha engaste perfeito e o comprimento inteiro. Quando o T5 medir, comparar com esse número.
 ### 5.2 Flechas
 
 | Situação | Conta | Estimativa |

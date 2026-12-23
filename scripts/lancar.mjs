@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Lança uma versão (roteiro do CLAUDE.md, passos 1 a 6), de uma vez:
-//   npm run lancar -- 2.0.1 "o que mudou, para a mensagem do commit"
+//   npm run lancar -- 3.0.1 "o que mudou, para a mensagem do commit"
 // Opções: --seco (só mostra o que faria) · --sem-e2e (pula os testes de interface) · --sem-push (faz os commits, não envia)
 //
 // O que ele faz:
@@ -35,7 +35,7 @@ const edit = (file, fn, what) => {
   if (!dry) writeFileSync(file, after);
 };
 
-if (!version || !/^\d+\.\d+\.\d+(-beta\.\d+)?$/.test(version)) fail('Versão inválida. Uso: npm run lancar -- 2.0.1 "o que mudou"');
+if (!version || !/^\d+\.\d+\.\d+(-beta\.\d+)?$/.test(version)) fail('Versão inválida. Uso: npm run lancar -- 3.0.1 "o que mudou"');
 if (!message || message.length < 10) fail("Falta a mensagem do commit dizendo o que mudou (nunca só \"Atualizações\" ou \"Correção\").");
 
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));

@@ -42,7 +42,7 @@ export function applyFrame(frame: FemFrame, geometry: FemGeometry, dynamic: bool
     useSim.setState({
       geom: st.geom === geometry || (st.geom && sameGeometry(st.geom, geometry)) ? st.geom : geometry,
       exagNow: exag,
-      res: { worst: frame.worst, failures: frame.failures, maxDisp: frame.maxDisp, maxNode: frame.maxNode, reaction: frame.reaction },
+      res: { worst: frame.worst, failures: frame.failures, maxDisp: frame.maxDisp, maxNode: frame.maxNode, reaction: frame.reaction, lambda: frame.lambda },
     });
   }
   redrawAll();

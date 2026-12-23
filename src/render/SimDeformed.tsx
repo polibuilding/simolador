@@ -9,6 +9,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import type { FemFrame, FemGeometry } from "../core/fem/engine";
 import { SAMPLES } from "../core/fem/solve";
 import { DARK } from "./SceneModel";
+import { connectorShape } from "./pieces/more";
 
 /** O que o cálculo mandou por último e a escala do movimento (escrito pela tela, lido aqui a cada quadro). */
 export const femLive = { frame: null as FemFrame | null, exag: 1, rev: 0 };
@@ -21,7 +22,7 @@ const C_BALL = new THREE.Color(DARK ? "#d5dade" : "#b9c0c6");
 /** modelo de barras: nós e apoios em tinta, como num desenho de análise estrutural */
 const C_INK = new THREE.Color(DARK ? "#d5dade" : "#333c3a");
 /** ligações rígidas (RC, CC): azul, para ver onde estão as rigidezes (equipe 23/12) */
-export const CONN_HEX = DARK ? "#7f95f5" : "#3f5bd9";
+export const CONN_HEX = DARK ? "#8fa2f2" : "#5b74dc";
 const C_CONN = new THREE.Color(CONN_HEX);
 
 /** Cor da ligação rígida: azul parada, amarela na metade, vermelha quando solta. */
@@ -66,7 +67,7 @@ export function DeformedView({ geo, bars = false }: { geo: FemGeometry; bars?: b
   const triCount = useMemo(() => geo.plates.reduce((s, p) => s + Math.max(0, p.corners.length - 2), 0), [geo]);
   // ligações rígidas: RC = 1 triângulo, CC = trapézio (2 triângulos); só as que pegam nas molas certas
   const connList = useMemo(() => geo.conns.map((c, i) => ({ ...c, i })).filter((c) => c.ends.length === (c.kind === "base" ? 1 : 2)), [geo]);
-  const connTris = useMemo(() => connList.reduce((s, c) => s + (c.kind === "cc" ? 2 : 1), 0), [connList]);
+  const connTris = useMemo(() => (bars ? connList.reduce((s, c) => s + (c.kind === "cc" ? 2 : 1), 0) : 0), [connList, bars]);
   const conns = useRef<THREE.Mesh>(null);
   const connGeo = useMemo(() => {
     const g = new THREE.BufferGeometry();
@@ -107,6 +108,25 @@ export function DeformedView({ geo, bars = false }: { geo: FemGeometry; bars?: b
   const sc = useMemo(() => new THREE.Vector3(), []);
   const col = useMemo(() => new THREE.Color(), []);
   const cv = useMemo(() => Array.from({ length: 8 }, () => new THREE.Vector3()), []);
+  // modo peças: a RC e a CC de verdade (a forma da montagem), giradas com a ponta da mola
+  const pieces = useMemo(() => {
+    if (bars) return [];
+    const rest = (e: { bar: number; atA: boolean }) => {
+      const k = e.bar * (SAMPLES + 1) + (e.atA ? 0 : SAMPLES);
+      const k2 = e.atA ? k + 1 : k - 1;
+      return new THREE.Vector3(geo.rest[3 * k2] - geo.rest[3 * k], geo.rest[3 * k2 + 1] - geo.rest[3 * k + 1], geo.rest[3 * k2 + 2] - geo.rest[3 * k + 2]).normalize();
+    };
+    return connList
+      .filter((c) => c.dirs.length)
+      .map((c) => {
+        const { matrix, geom } = connectorShape({ code: c.code, dirs: c.dirs, base: c.base, side: c.side });
+        const mat = new THREE.MeshStandardMaterial({ color: C_CONN, metalness: 0.05, roughness: 0.55 });
+        return { c, rot: matrix, geom, mat, restDir: rest(c.ends[0]) };
+      });
+  }, [connList, bars, geo]);
+  useEffect(() => () => pieces.forEach((p) => (p.geom.dispose(), p.mat.dispose())), [pieces]);
+  const pieceRefs = useRef<(THREE.Mesh | null)[]>([]);
+  const qd = useMemo(() => new THREE.Quaternion(), []);
 
   useFrame(() => {
     const f = femLive.frame;
@@ -169,6 +189,21 @@ export function DeformedView({ geo, bars = false }: { geo: FemGeometry; bars?: b
       }
       ties.current.instanceMatrix.needsUpdate = true;
       if (ties.current.instanceColor) ties.current.instanceColor.needsUpdate = true;
+    }
+    if (pieces.length) {
+      pieces.forEach((pc, i) => {
+        const mesh = pieceRefs.current[i];
+        if (!mesh) return;
+        const e = pc.c.ends[0];
+        const k = e.bar * (SAMPLES + 1) + (e.atA ? 0 : SAMPLES);
+        pt(k, pa);
+        pt(e.atA ? k + 1 : k - 1, pb);
+        dv.subVectors(pb, pa).normalize();
+        qd.setFromUnitVectors(pc.restDir, dv);
+        P(pc.c.node, pa);
+        mesh.matrix.compose(pa, qd, sc.set(1, 1, 1)).multiply(pc.rot);
+        connColor(f.connUtil?.[pc.c.i] ?? 0, pc.mat.color);
+      });
     }
     if (conns.current && connTris) {
       const pos = connGeo.getAttribute("position") as THREE.BufferAttribute;
@@ -291,6 +326,9 @@ export function DeformedView({ geo, bars = false }: { geo: FemGeometry; bars?: b
           <meshLambertMaterial vertexColors transparent opacity={bars ? 0.18 : 0.45} side={THREE.DoubleSide} depthWrite={false} />
         </mesh>
       )}
+      {pieces.map((pc, i) => (
+        <mesh key={pc.c.id} ref={(m) => (pieceRefs.current[i] = m)} geometry={pc.geom} material={pc.mat} matrixAutoUpdate={false} raycast={() => null} />
+      ))}
       {connTris > 0 && (
         <mesh ref={conns} geometry={connGeo} renderOrder={2} raycast={() => null}>
           <meshLambertMaterial vertexColors side={THREE.DoubleSide} polygonOffset polygonOffsetFactor={-1} />

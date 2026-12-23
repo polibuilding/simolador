@@ -21,7 +21,7 @@ export interface FemGeometry {
   ties: { member: string; code: string; rope: boolean }[];
   plates: { id: string; corners: number[] }[];
   /** ligações rígidas: em que nó e em que pontas de mola (barra e se é a ponta a); `side` = lado (RC na base, CC) */
-  conns: { id: string; code: string; kind: "rc" | "base" | "cc"; node: number; ends: { bar: number; atA: boolean }[]; side?: Vec3 }[];
+  conns: { id: string; code: string; kind: "rc" | "base" | "cc"; node: number; ends: { bar: number; atA: boolean }[]; side?: Vec3; dirs: Vec3[]; base?: boolean }[];
   /** cateto da RC (mm, além da esfera) e raio da esfera */
   rcLeg: number;
   ballR: number;
@@ -48,6 +48,8 @@ export interface FemFrame {
   maxDisp: number;
   maxNode: string | null;
   reaction: Vec3;
+  /** flambagem do conjunto (×cargas); null na dinâmica ou sem compressão */
+  lambda: number | null;
 }
 
 export interface StaticRequest { catalog: Catalog; model: Model; lc: LoadCase }
@@ -94,6 +96,7 @@ function geometryOf(fem: Fem): FemGeometry {
     plates: fem.plates.map((p) => ({ id: p.id, corners: p.corners })),
     conns: fem.conns.map((c) => ({
       id: c.id, code: c.code, kind: c.kind, node: c.node, side: c.side,
+      dirs: fem.model.connectors[c.id]?.dirs ?? [], base: fem.model.connectors[c.id]?.base,
       ends: c.members.flatMap((m) => {
         const bi = fem.barOf.get(m);
         return bi === undefined ? [] : [{ bar: bi, atA: fem.bars[bi].a === c.node }];
@@ -119,7 +122,7 @@ function frameOf(fem: Fem, u: Float64Array, r: Report, loads: ReturnType<typeof 
   return {
     t, base, node, points,
     memberUtil: r.memberUtil, nodeUtil: r.nodeUtil, plateUtil: r.plateUtil, connUtil: r.connUtil, axial: r.axial,
-    worst: r.worst, failures: r.failures, maxDisp, maxNode: r.maxNode, reaction: r.reaction,
+    worst: r.worst, failures: r.failures, maxDisp, maxNode: r.maxNode, reaction: r.reaction, lambda: r.lambda,
   };
 }
 
@@ -141,7 +144,7 @@ export class FemEngine {
     const fem = buildFem(req.catalog, req.model);
     const loads = assembleLoads(fem, req.lc);
     const s = solveStatic(fem, loads.F);
-    const r = report(fem, s.u, loads, s.taut);
+    const r = report(fem, s.u, loads, s.taut, { buckling: true });
     return { geometry: geometryOf(fem), frame: frameOf(fem, s.u, r, loads, 0, [0, 0, 0]), singular: s.singular, f1: 0 };
   }
 

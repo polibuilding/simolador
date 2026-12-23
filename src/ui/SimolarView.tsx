@@ -330,6 +330,7 @@ function Results({ spark }: { spark: React.RefObject<HTMLCanvasElement> }) {
   if (on && res) {
     lines.push(["Maior deslocamento", `${n1(res.maxDisp, res.maxDisp < 1 ? 2 : 1)} mm`]);
     if (res.worst) lines.push(["Mais carregada", `${pct(res.worst.ratio)}: ${res.worst.text}`]);
+    if (res.lambda !== null && res.lambda !== undefined && res.lambda >= 0.05) lines.push(["Flambagem do conjunto", res.lambda > 1000 ? "longe (mais de 1000× as cargas)" : `com ${n1(res.lambda, res.lambda < 10 ? 2 : 1)}× as cargas de agora`]);
     lines.push(["Escala da deformada", `×${exagNow}`]);
   }
   // ressonância: a frequência do ensaio perto da 1ª da estrutura

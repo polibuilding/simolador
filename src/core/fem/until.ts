@@ -15,7 +15,7 @@ export function untilFailure(fem: Fem, lc: LoadCase, loadId: string, gMax = 1000
   const at = (g: number) => {
     const loads = assembleLoads(fem, { ...lc, only: { id: loadId, g } });
     const s = solveStatic(fem, loads.F);
-    const r = report(fem, s.u, loads, s.taut);
+    const r = report(fem, s.u, loads, s.taut, { buckling: true });
     const bad = s.singular || (r.worst?.ratio ?? 0) >= 1;
     return { r, u: s.u, bad };
   };

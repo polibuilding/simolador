@@ -43,6 +43,27 @@ export function localStiffness(EA: number, EI: number, GJ: number, L: number): F
 }
 
 /**
+ * Rigidez geométrica local (12×12) de uma viga com força normal N (N > 0 tração): só os termos de flexão, com as
+ * mesmas funções de forma da rigidez (sem o termo de torção, que faria a mola girar em torno do próprio eixo à toa).
+ * Com ela, (K + λ·K_G(N))·φ = 0 dá a carga crítica do conjunto (flambagem global, plano §10.3, etapa 3.3).
+ */
+export function localGeometric(N: number, L: number): Float64Array {
+  const k = new Float64Array(144);
+  const c = N / L;
+  const s = (i: number, j: number, v: number) => ((k[i * 12 + j] += c * v), i !== j && (k[j * 12 + i] += c * v));
+  const a = 6 / 5, b = L / 10, d = (2 * L * L) / 15, e = -(L * L) / 30;
+  // v e θz (mesmo padrão de sinais da rigidez)
+  s(1, 1, a); s(7, 7, a); s(1, 7, -a);
+  s(1, 5, b); s(1, 11, b); s(7, 5, -b); s(7, 11, -b);
+  s(5, 5, d); s(11, 11, d); s(5, 11, e);
+  // w e θy
+  s(2, 2, a); s(8, 8, a); s(2, 8, -a);
+  s(2, 4, -b); s(2, 10, -b); s(8, 4, b); s(8, 10, b);
+  s(4, 4, d); s(10, 10, d); s(4, 10, e);
+  return k;
+}
+
+/**
  * Matriz A (12×12) que leva os graus "do nó" aos locais do trecho flexível: u_flex = u_nó + θ × r (r = braço rígido,
  * do centro da esfera até o começo do trecho flexível), girado para os eixos locais.
  */

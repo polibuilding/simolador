@@ -395,22 +395,38 @@ function extruded(points: [number, number][], depth: number) {
   return g;
 }
 
+/**
+ * Forma e posição de uma ligação rígida (RC entre molas, RC na base, CC/CC90), com a esfera em `at`: a mesma da
+ * montagem e do Simolar (lá, girada com a ponta da mola que deforma).
+ */
+export function connectorShape(
+  c: { code: string; dirs: Vec3[]; base?: boolean; side?: Vec3 },
+  at: THREE.Vector3 = new THREE.Vector3(),
+): { matrix: THREE.Matrix4; geom: THREE.BufferGeometry } {
+  if (c.code === "CC" || c.code === "CC90") {
+    const axis = c.dirs[0];
+    const u = v3(axis);
+    // lado da esfera onde a peça fica (escolhido ao colocar; arquivos antigos: para cima, ou +x em pilares)
+    const side = c.side ? v3(c.side) : Math.abs(axis[1]) > 0.5 ? new THREE.Vector3(1, 0, 0) : Y.clone();
+    return { matrix: basis(at, u, side), geom: extruded(continuousOutline(catalog, c.code), continuousSize(catalog, c.code).thickness) };
+  }
+  const leg = s.rc90_cateto_mm;
+  const t = s.rc90_espessura_mm;
+  // base: x = lado da GC, y = para cima; entre molas: x = dirs[0], y = perpendicular no plano das duas (qualquer ângulo)
+  const a = BAR_R;
+  if (c.base) {
+    const top = s.gc_altura_mm - s.gc_centro_esfera_mm; // topo da GC em relação ao centro da esfera
+    const f = rcBaseFrame(c.dirs); // mola em pé (RC90) ou inclinada (RC de qualquer ângulo, 2.x)
+    return { matrix: basis(at, v3(f.u), v3(f.v)), geom: extruded(rcBasePoints2(a, top, leg, f.c, f.s), t) };
+  }
+  const f = rcFrame(c.dirs[0], c.dirs[1]);
+  return { matrix: basis(at, v3(f.u), v3(f.w)), geom: extruded(rcPoints2(SPHERE_R, a, leg, f.cos, f.sin), t) };
+}
+
 export function RigidConnector({
   at, dirs, base, color, look = "normal", ...p
 }: { at: THREE.Vector3; dirs: Vec3[]; base?: boolean; color?: string; look?: Look } & Pickable) {
-  const leg = s.rc90_cateto_mm;
-  const t = s.rc90_espessura_mm;
-  const { matrix, geom } = useMemo(() => {
-    // base: x = lado da GC, y = para cima; entre molas: x = dirs[0], y = perpendicular no plano das duas (qualquer ângulo)
-    const a = BAR_R;
-    if (base) {
-      const top = s.gc_altura_mm - s.gc_centro_esfera_mm; // topo da GC em relação ao centro da esfera
-      const f = rcBaseFrame(dirs); // mola em pé (RC90) ou inclinada (RC de qualquer ângulo, 2.x)
-      return { matrix: basis(at, v3(f.u), v3(f.v)), geom: extruded(rcBasePoints2(a, top, leg, f.c, f.s), t) };
-    }
-    const f = rcFrame(dirs[0], dirs[1]);
-    return { matrix: basis(at, v3(f.u), v3(f.w)), geom: extruded(rcPoints2(SPHERE_R, a, leg, f.cos, f.sin), t) };
-  }, [at, dirs, base, leg, t]);
+  const { matrix, geom } = useMemo(() => connectorShape({ code: "RC90", dirs, base }, at), [at, dirs, base]);
   const mat = useMaterial(look, color ?? "#cfd3d6", 0.05, 0.5);
   return <mesh geometry={geom} material={mat} matrix={matrix} matrixAutoUpdate={false} castShadow {...pickProps(p)} />;
 }
@@ -420,12 +436,7 @@ export function ContinuousConnector({
   at, axis, side: sideIn, code, look = "normal", ...p
 }: { at: THREE.Vector3; axis: Vec3; side?: Vec3; code: string; look?: Look } & Pickable) {
   const tall = code === "CC90";
-  const { matrix, geom } = useMemo(() => {
-    const u = v3(axis);
-    // lado da esfera onde a peça fica (escolhido ao colocar; arquivos antigos: para cima, ou +x em pilares)
-    const side = sideIn ? v3(sideIn) : Math.abs(axis[1]) > 0.5 ? new THREE.Vector3(1, 0, 0) : Y.clone();
-    return { matrix: basis(at, u, side), geom: extruded(continuousOutline(catalog, code), continuousSize(catalog, code).thickness) };
-  }, [at, axis, tall, sideIn]);
+  const { matrix, geom } = useMemo(() => connectorShape({ code, dirs: [axis], side: sideIn }, at), [at, axis, code, sideIn]);
   const mat = useMaterial(look, tall ? "#c4c9cd" : "#d6dadd", 0.05, 0.5);
   return <mesh geometry={geom} material={mat} matrix={matrix} matrixAutoUpdate={false} castShadow {...pickProps(p)} />;
 }
