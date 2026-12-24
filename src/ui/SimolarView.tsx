@@ -304,8 +304,6 @@ function Results({ spark }: { spark: React.RefObject<HTMLCanvasElement> }) {
   const dynInfo = useSim((s) => s.dynInfo);
   const failure = useSim((s) => s.failure);
   const noStand = useSim((s) => s.noStand);
-  const exagNow = useSim((s) => s.exagNow);
-  const nConn = useSim((s) => s.geom?.conns.length ?? 0);
   const hasGeom = useSim((s) => !!s.geom);
   const on = useSim(analysisOn);
   const run = useTableRun();
@@ -341,7 +339,6 @@ function Results({ spark }: { spark: React.RefObject<HTMLCanvasElement> }) {
     if (res.lambda !== null && res.lambda !== undefined && res.lambda >= 0.05) lines.push(["Flambagem do conjunto", res.lambda > 1000 ? "longe (mais de 1000× as cargas)" : `com ${n1(res.lambda, res.lambda < 10 ? 2 : 1)}× as cargas de agora`]);
     if (res.buckled) lines.push(["Molas flambadas", `${res.buckled} (curvas; o resto da carga vai para as outras peças)`]);
     if (res.slipped) lines.push(["Pontas que giram na esfera", `${res.slipped} (o atrito não segurou)`]);
-    if (!res.showsMode && !mech) lines.push(["Escala da deformada", `×${exagNow}`]);
   }
   // ressonância: a frequência do ensaio perto da 1ª da estrutura
   const near = (a: number, b: number) => a > 0 && b > 0 && Math.abs(a - b) / b < 0.2;
@@ -380,16 +377,6 @@ function Results({ spark }: { spark: React.RefObject<HTMLCanvasElement> }) {
           </div>
         ))}
       </dl>
-      {on && res && (
-        <p className="simv-legend">
-          <span className="k util" /> quanto falta para romper
-          {nConn > 0 && (
-            <>
-              <span className="k conn" /> ligações rígidas (RC, CC)
-            </>
-          )}
-        </p>
-      )}
       {dyn && (
         <>
           <p className="simv-sub">Deslocamento no tempo (mm)</p>
@@ -446,6 +433,63 @@ function drawSpark(c: HTMLCanvasElement | null, trace: number[], span: number) {
   g.fillText(`±${n1(A, A < 1 ? 2 : 1)}`, 6, 22);
 }
 
+/* ---------- barra de baixo ---------- */
+
+/** Barra de baixo (3.1.2, equipe 23/12): cores da compressão e da tração, enquadrar, escala, peças ou barras e a versão. */
+function Foot() {
+  const exag = useSim((s) => s.exag);
+  const exagNow = useSim((s) => s.exagNow);
+  const look = useSim((s) => s.look);
+  const tool = useSim((s) => s.tool);
+  const axialMax = useSim((s) => s.res?.axialMax ?? 0);
+  const nConn = useSim((s) => s.geom?.conns.length ?? 0);
+  const on = useSim(analysisOn);
+  const top = nToGf(axialMax);
+  return (
+    <footer className="simv-foot" aria-label="Exibição">
+      <div className="simv-foot-colors">
+        {on && (
+          <>
+            <span className="simv-axial" title="Força ao longo de cada mola e tirante. A ponta da barra é a maior força da estrutura agora.">
+              <span>Compressão</span>
+              <b>{top > 0 ? gf(top) : "0"}</b>
+              <i aria-hidden="true" />
+              <b>{top > 0 ? gf(top) : "0"}</b>
+              <span>Tração</span>
+            </span>
+            {nConn > 0 && <span className="simv-legend"><span className="k conn" /> ligações rígidas (RC, CC)</span>}
+          </>
+        )}
+      </div>
+      <div className="simv-foot-view">
+        <button className="icon ghost" onClick={() => useSim.setState((s) => ({ fitRev: s.fitRev + 1 }))} title="Enquadrar a isométrica" aria-label="Enquadrar"><Icon d={Ico.fit} /></button>
+        <div className="sb-field" title="Quanto a deformação e o movimento aparecem maiores na tela (1× = tamanho real; automática: o maior deslocamento com ~6 % do tamanho da estrutura)">
+          <span>Escala</span>
+          <select value={exag} onChange={(e) => (useSim.setState({ exag: Number(e.target.value) }), e.target.blur())} aria-label="Escala do movimento">
+            <option value={0}>{`Auto ×${exagNow}`}</option>
+            <option value={1}>1× real</option>
+            <option value={5}>5×</option>
+            <option value={20}>20×</option>
+            <option value={100}>100×</option>
+          </select>
+        </div>
+        <div className="simv-seg" role="group" aria-label="Como desenhar a estrutura" title={tool === "estaticidade" ? "Na estaticidade, as peças mostram o movimento" : undefined}>
+          <button className={look === "pecas" ? "on" : ""} aria-pressed={look === "pecas"} onClick={(e) => (setLook("pecas"), e.currentTarget.blur())} title="As peças do kit (esferas, molas, ligações e chapa)">
+            Peças
+          </button>
+          <button className={look === "barras" ? "on" : ""} aria-pressed={look === "barras"} onClick={(e) => (setLook("barras"), e.currentTarget.blur())} title="Só as barras, como num programa de análise estrutural: linhas, nós, apoios e nós rígidos">
+            Barras
+          </button>
+        </div>
+      </div>
+      {/* aviso fixo, junto com a versão (equipe, 23/12): os números físicos ainda são estimativas */}
+      <span className="simv-version" title="Rigidez das ligações, ímãs e atrito são estimados pelos artigos (TFG 2026, Oliveira 2008): veja e troque em Configurações › Física quando a equipe medir.">
+        v{VERSION_SHORT} · resultados estimados
+      </span>
+    </footer>
+  );
+}
+
 /* ---------- a tela ---------- */
 
 export function SimolarView() {
@@ -453,9 +497,6 @@ export function SimolarView() {
   const side = useSim((s) => s.side);
   const playing = useSim((s) => s.playing);
   const speed = useSim((s) => s.speed);
-  const exag = useSim((s) => s.exag);
-  const look = useSim((s) => s.look);
-  const exagNow = useSim((s) => s.exagNow);
   const exporting = useSim((s) => s.exporting);
   const t = useSim((s) => s.t);
   const selfWeight = useSim((s) => s.setup.selfWeight);
@@ -540,27 +581,7 @@ export function SimolarView() {
             </button>
           ))}
         </div>
-        <div className="sb-right">
-          <div className="simv-seg" role="group" aria-label="Como desenhar a estrutura" title={tool === "estaticidade" ? "Na estaticidade, as peças mostram o movimento" : undefined}>
-            <button className={look === "pecas" ? "on" : ""} aria-pressed={look === "pecas"} onClick={(e) => (setLook("pecas"), e.currentTarget.blur())} title="As peças do kit (esferas, molas, ligações e chapa)">
-              Peças
-            </button>
-            <button className={look === "barras" ? "on" : ""} aria-pressed={look === "barras"} onClick={(e) => (setLook("barras"), e.currentTarget.blur())} title="Só as barras, como num programa de análise estrutural: linhas, nós, apoios e nós rígidos">
-              Barras
-            </button>
-          </div>
-          <div className="sb-field" title="Quanto a deformação e o movimento aparecem maiores na tela (1× = tamanho real; automática: o maior deslocamento com ~6 % do tamanho da estrutura)">
-            <span>Escala</span>
-            <select value={exag} onChange={(e) => (useSim.setState({ exag: Number(e.target.value) }), e.target.blur())} aria-label="Escala do movimento">
-              <option value={0}>{`Auto ×${exagNow}`}</option>
-              <option value={1}>1× real</option>
-              <option value={5}>5×</option>
-              <option value={20}>20×</option>
-              <option value={100}>100×</option>
-            </select>
-          </div>
-          <button className="icon ghost" onClick={() => useSim.setState((s) => ({ fitRev: s.fitRev + 1 }))} title="Enquadrar a isométrica" aria-label="Enquadrar"><Icon d={Ico.fit} /></button>
-        </div>
+        <div className="sb-right" />
       </header>
       <div className="simv-body">
         <section className="simv-main" aria-label="Isométrica">
@@ -620,10 +641,7 @@ export function SimolarView() {
           <SimExport onClose={() => useSim.setState({ exporting: false })} />
         </Suspense>
       )}
-      {/* aviso fixo, junto com a versão (equipe, 23/12): os números físicos ainda são estimativas */}
-      <span className="version-tag simv-version" title="Rigidez das ligações, ímãs e atrito são estimados pelos artigos (TFG 2026, Oliveira 2008): veja e troque em Configurações › Física quando a equipe medir.">
-        v{VERSION_SHORT} · resultados estimados
-      </span>
+      <Foot />
     </div>
   );
 }

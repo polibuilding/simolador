@@ -1140,7 +1140,6 @@ Bola: duração da batida	Ball: impact duration	Bola: duración del golpe
 a ponta da {1} escorrega na esfera (cortante {2} N, tração {3} N; escorrega com {4} N de lado)	the end of the {1} slides on the sphere (shear {2} N, tension {3} N; slides at {4} N sideways)	la punta del {1} resbala en la esfera (cortante {2} N, tracción {3} N; resbala con {4} N de lado)
 Ajustável ligada: peças da 2.x (Kit X: barra, tirante, placa e RC ajustáveis; ligações super leves). Clique para desligar.	Adjustable on: 2.x pieces (Kit X: adjustable bar, tie, plate and RC; super light connections). Click to turn off.	Ajustable activado: piezas de la 2.x (Kit X: barra, tirante, placa y RC ajustables; conexiones superligeras). Haz clic para desactivar.
 Ajustável: liga as peças da 2.x: o Kit X (barra, tirante, placa e RC ajustáveis) e as ligações super leves (LC).	Adjustable: turns on the 2.x pieces: Kit X (adjustable bar, tie, plate and RC) and the super light connections (LC).	Ajustable: activa las piezas de la 2.x: el Kit X (barra, tirante, placa y RC ajustables) y las conexiones superligeras (LC).
-quanto falta para romper	how close to breaking	cuánto falta para romper
 ligações rígidas (RC, CC)	rigid connections (RC, CC)	conexiones rígidas (RC, CC)
 Como desenhar a estrutura	How to draw the structure	Cómo dibujar la estructura
 Na estaticidade, as peças mostram o movimento	In statics, the pieces show the motion	En la estaticidad, las piezas muestran el movimiento
@@ -1268,3 +1267,8 @@ No maior deslocamento	At the largest displacement	En el mayor desplazamiento
 Nada soltou neste ensaio.	Nothing came loose in this test.	Nada se soltó en este ensayo.
 cinza: mesa · preto: topo, em relação à mesa	gray: table · black: top, relative to the table	gris: mesa · negro: tope, respecto a la mesa
 Parâmetros físicos usados	Physical parameters used	Parámetros físicos usados
+Compressão	Compression	Compresión
+Tração	Tension	Tracción
+Exibição	Display	Visualización
+vermelho: compressão · azul: tração	red: compression · blue: tension	rojo: compresión · azul: tracción
+Força ao longo de cada mola e tirante. A ponta da barra é a maior força da estrutura agora.	Force along each spring and tie. The end of the bar is the largest force in the structure now.	Fuerza a lo largo de cada resorte y tirante. El extremo de la barra es la mayor fuerza de la estructura ahora.

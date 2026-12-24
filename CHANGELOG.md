@@ -24,6 +24,12 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 ## 3.1 — Estaticidade na montagem e cálculo não linear
 
+### 3.1.2 — Compressão e tração em cores, e as GC andam com a mesa · 23/12/2026
+- **Fundações deslizando na mesa: corrigido.** Com a bola batendo pelos lados **A** ou **D**, a estrutura era empurrada ao contrário da mesa, e as GC pareciam deslizar. Agora elas andam juntas nos quatro lados. Ensaios feitos por A ou D na 3.1.1 ou antes devem ser refeitos, principalmente em estruturas que não são simétricas.
+- **Cores de compressão e tração.** No Simolar, molas e tirantes ficam vermelhos quando comprimidos e azuis quando tracionados, mais fortes quanto maior a força. O anel vermelho continua marcando onde rompe. As cores também valem no vídeo e no PDF.
+- **Barra de baixo.** A barra de cores, enquadrar, a escala e Peças | Barras foram para a parte de baixo da tela. Saiu da lateral o "quanto falta para romper".
+- As ligações rígidas (RC, CC) passaram de azul para âmbar, para não confundir com a tração.
+
 ### 3.1.1 — Exportar ensaio e vibração em qualquer ângulo · 23/12/2026
 - **Exportar ensaio.** Ao lado de "Resultados", o botão gera um **vídeo MP4** e um **resumo em PDF** de uma página. Vale para força, sobrecarga, vento, mesa e vibração. O vídeo mostra duas vistas à escolha, os valores, o gráfico e o que rompeu. Dá para escolher a resolução, os quadros por segundo, a câmera lenta e a escala. Funciona sem internet.
 - **Vibração em ângulo.** Além de X e Y, a mesa vibratória aceita qualquer ângulo de 0° (X) a 90° (Y). Duas setas azuis na borda da mesa mostram a direção.

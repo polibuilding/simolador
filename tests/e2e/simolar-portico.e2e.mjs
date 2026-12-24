@@ -78,7 +78,7 @@ export default async function () {
     assert(st.far < 0.15, `a viga deformada fica perto (${st.far})`);
     const g = await page.evaluate(() => window.__simolador.sim.store.getState().geom.conns.map((c) => `${c.code}:${c.kind}:${c.ends.length}`).sort());
     assert(g.length === 6 && g.filter((x) => x === "RC90:rc:2").length === 2 && g.filter((x) => x === "RC90:base:1").length === 4, `duas RC90 nos cantos e quatro na base (${g})`);
-    assert(/ligações rígidas/.test(await page.locator(".simv-results").innerText()), "a legenda diz onde estão as ligações rígidas");
+    assert(/ligações rígidas/.test(await page.locator(".simv-foot").innerText()), "a legenda diz onde estão as ligações rígidas");
     await page.screenshot({ path: `${OUT}/simolar-rc.png` });
 
     // modelo de barras (equipe 23/12): só as barras, sem a chapa; fica lembrado

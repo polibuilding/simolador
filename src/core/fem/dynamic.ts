@@ -96,6 +96,9 @@ export class DynSession {
   a: Float64Array;
   /** deslocamento, velocidade e aceleração impostos à base (vibração) */
   ug = 0;
+  /** o grau do tampo anda no sentido +X (ou +Z) do mundo; o empurrão pode ser no sentido contrário (lados A e D):
+   * +1 ou −1 passa de um para o outro (3.1.2: sem isso, as GC andavam ao contrário da mesa) */
+  private tableSign = 1;
   failed: Report["failures"][number] | null = null;
 
   constructor(fem: Fem, lc: LoadCase, opts: DynOptions = {}) {
@@ -105,6 +108,7 @@ export class DynSession {
     this.shake = !!opts.shakeAxis;
     this.pulse = opts.tableImpulse ?? null;
     this.axis = fem.tableAxis ?? opts.shakeAxis ?? [1, 0, 0];
+    if (fem.tableAxis) this.tableSign = fem.tableAxis.reduce((m, v) => (Math.abs(v) > Math.abs(m) ? v : m), 0) < 0 ? -1 : 1;
     this.loads = assembleLoads(fem, lc);
     // equilíbrio estático de partida
     const st = solveStatic(fem, this.loads.F);
@@ -137,7 +141,7 @@ export class DynSession {
           const d = fem.nd[3 * i + k];
           if (d >= 0) this.iota[d] = this.axis[k];
         }
-    if (fem.tableDof >= 0 && opts.tableV0) this.v[fem.tableDof] = opts.tableV0;
+    if (fem.tableDof >= 0 && opts.tableV0) this.v[fem.tableDof] = this.tableSign * opts.tableV0;
     // aceleração inicial: M·a = −C·v (o resto está em equilíbrio); rotações sem massa: 0
     const Cv = this.dampingTimes(this.v);
     for (let i = 0; i < n; i++) this.a[i] = fem.M[i] > 0 ? -Cv[i] / fem.M[i] : 0;
@@ -218,7 +222,7 @@ export class DynSession {
     const rhs = Float64Array.from(this.Fc);
     // batida da bola: F(t) = π·J/(2τ)·sen(π·t/τ) no tampo, durante o contato (a integral é o impulso J)
     const tn = this.t + dt;
-    if (this.pulse && fem.tableDof >= 0 && tn < this.pulse.tau) rhs[fem.tableDof] += ((Math.PI * this.pulse.J) / (2 * this.pulse.tau)) * Math.sin((Math.PI * tn) / this.pulse.tau);
+    if (this.pulse && fem.tableDof >= 0 && tn < this.pulse.tau) rhs[fem.tableDof] += this.tableSign * ((Math.PI * this.pulse.J) / (2 * this.pulse.tau)) * Math.sin((Math.PI * tn) / this.pulse.tau);
     const tmp = new Float64Array(n);
     for (let i = 0; i < n; i++) {
       const m = fem.M[i];
@@ -260,7 +264,7 @@ export class DynSession {
 
   /** Deslocamento da base no eixo (mm). */
   base(): number {
-    return this.fem.tableDof >= 0 ? this.u[this.fem.tableDof] : this.ug;
+    return this.fem.tableDof >= 0 ? this.tableSign * this.u[this.fem.tableDof] : this.ug;
   }
 
   /** Esforços e conferências agora. */

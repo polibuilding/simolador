@@ -10,7 +10,7 @@ import type { SimSetup, SimTool } from "../core/sim/setup";
 import { shakeFreq } from "../core/sim/shake";
 import type { TableRun } from "../core/sim/table";
 import type { Fem } from "./femClient";
-import { modeFrame } from "./simRun";
+import { axialTop, modeFrame } from "./simRun";
 import { autoScale } from "./simScale";
 
 export interface TakeOptions {
@@ -46,6 +46,8 @@ export interface Take {
   info: DynInfo | null;
   run: TableRun;
   maxDisp: number;
+  /** maior força normal do ensaio (N): a ponta da barra de cores */
+  axialMax: number;
 }
 
 export class Cancelled extends Error {}
@@ -166,7 +168,7 @@ export async function computeTake(
   }
   const last = shots[shots.length - 1];
   for (let i = Math.round((broke ? HOLD_BROKE : HOLD_END) * o.fps); i > 0; i--) shots.push(last);
-  return { tool, dyn: test !== null, setup, geometry, shots, exag: o.exag || autoScale(geometry.size, Math.max(scaleBy, 1e-4)), critical, broke, curve, x0, info, run, maxDisp };
+  return { tool, dyn: test !== null, setup, geometry, shots, exag: o.exag || autoScale(geometry.size, Math.max(scaleBy, 1e-4)), critical, broke, curve, x0, info, run, maxDisp, axialMax: shots.reduce((m, s) => Math.max(m, axialTop(s.frame)), 0) };
 }
 
 /** Frequência da mesa vibratória no quadro (Hz). */

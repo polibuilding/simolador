@@ -63,6 +63,10 @@ export default async function () {
     // o cálculo: deformada e o mais carregado
     await page.locator(".simv-results").getByText("Maior deslocamento").waitFor({ timeout: 10000 });
     assert(await sim(() => !!window.__simolador.sim.store.getState().geom), "a cena mostra a estrutura calculada");
+    // barra de baixo (3.1.2): cores da compressão e da tração, escala, enquadrar e peças/barras; nada disso ao lado
+    const foot = await page.locator(".simv-foot").innerText();
+    assert(/Compressão/.test(foot) && /Tração/.test(foot) && /Barras/.test(foot), `barra de baixo (${foot})`);
+    assert(!/quanto falta/.test(await page.locator(".simv-results").innerText()), "sem 'quanto falta para romper' ao lado");
     await page.screenshot({ path: `${OUT}/simolar-forca.png` });
     // até romper: acha a carga que rompe, põe o valor e diz o que solta
     await page.getByRole("button", { name: "Até romper" }).click();
@@ -119,7 +123,7 @@ export default async function () {
     await page.evaluate(() => window.__simolador.sim.store.setState((s) => ({ setup: { ...s.setup, loads: [] }, picked: null })));
     await tool(/^Mesa/);
     await page.locator(".simv-speed select").selectOption("1");
-    await page.locator(".sb-field select").selectOption("20");
+    await page.locator(".simv-foot select").selectOption("20");
     const before = await page.evaluate(() => window.__simolador.sim.project([3, 6, 3]));
     // a escolha numa lista não pode ficar com o foco (o Espaço é do ensaio)
     assert(await page.evaluate(() => document.activeElement?.tagName !== "SELECT"), "a lista solta o foco depois da escolha");

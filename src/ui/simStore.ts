@@ -52,7 +52,9 @@ export interface SimState {
   geom: FemGeometry | null;
   /** resumo do último resultado */
   res: {
-    worst: Check | null; failures: Check[]; maxDisp: number; maxNode: string | null; reaction: Vec3; lambda: number | null;
+    worst: Check | null; failures: Check[]; maxDisp: number; maxNode: string | null; reaction: Vec3;
+    /** maior força normal (N): a ponta da barra de cores */
+    axialMax: number; lambda: number | null;
     /** molas flambadas (curvas) e pontas que giram na esfera (3.1.0) */
     buckled: number; slipped: number;
     /** a tela mostra a forma de como ela tomba (modo da flambagem), e não a deformada */

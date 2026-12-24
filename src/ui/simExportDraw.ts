@@ -84,6 +84,11 @@ export function themeColors(): Colors {
   return { panel: v("--panel", "#fff"), ink: v("--ink", "#1d2022"), soft: v("--graphite", "#5c6663"), muted: v("--muted", "#8a928f"), rule: v("--rule", "#dfe3e1"), bad: v("--c-b4373b", "#b4373b") };
 }
 export const PAPER: Colors = { panel: "#ffffff", ink: "#1d2022", soft: "#5c6663", muted: "#8a928f", rule: "#d5dad8", bad: "#b4373b" };
+/** As três cores da barra (compressão, nada, tração), as mesmas da tela. */
+function axialStops(): string[] {
+  const c = getComputedStyle(document.documentElement).getPropertyValue("--sim-axial").match(/#[0-9a-f]{6}/gi);
+  return c?.length === 3 ? c : ["#d6352b", "#7d8a94", "#1f63cf"];
+}
 const FONT = '"Archivo Variable", system-ui, sans-serif';
 
 /** Gráfico até `upTo` (o eixo já tem o ensaio inteiro). `u` = tamanho de 1 px na tela de 1080 linhas. */
@@ -193,6 +198,20 @@ export function drawVideoFrame(g: CanvasRenderingContext2D, W: number, H: number
     g.fillStyle = C.bad;
     wrap(g, b, 860 * u, 2).forEach((l, i) => g.fillText(l, x0, viewH + (270 + i * 25) * u));
   }
+  // barra de cores: a força ao longo das molas e tirantes
+  const top = `${n1(nToGf(t.axialMax), 0)} g`;
+  g.font = `${15 * u}px ${FONT}`;
+  g.fillStyle = C.soft;
+  const comp = `${tr("Compressão")} ${top}`;
+  const yc = viewH + 311 * u;
+  g.fillText(comp, x0, yc);
+  const bx = x0 + g.measureText(comp).width + 10 * u;
+  const bar = g.createLinearGradient(bx, 0, bx + 160 * u, 0);
+  axialStops().forEach((k, i) => bar.addColorStop(i / 2, k));
+  g.fillStyle = bar;
+  g.fillRect(bx, yc - 10 * u, 160 * u, 9 * u);
+  g.fillStyle = C.soft;
+  g.fillText(`${top} ${tr("Tração")}`, bx + 170 * u, yc);
   const gx = 984 * u;
   const gw = W - gx - 36 * u;
   g.font = `${18 * u}px ${FONT}`;
@@ -249,7 +268,8 @@ export async function summaryPdf(t: Take, model: Model, title: string, views: { 
   });
   const when = t.dyn ? `${n1(shot.x - t.x0, 2)} s` : `${n1(shot.x * 100, 0)} %`;
   text(`${tr(t.broke ? "No rompimento" : "No maior deslocamento")}: ${when}`, L + W, y + vh + 4, 8, PAPER.soft, false, "right");
-  y += vh + 11;
+  text(tr("vermelho: compressão · azul: tração"), L, y + vh + 7.5, 7, PAPER.muted);
+  y += vh + 13;
   doc.setFont("helvetica", "bold");
   doc.setFontSize(10);
   const result = doc.splitTextToSize(plain(brokeText(t) ?? tr("Nada soltou neste ensaio.")), W) as string[];

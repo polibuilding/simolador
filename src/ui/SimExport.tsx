@@ -96,6 +96,7 @@ export function SimExport({ onClose }: { onClose: () => void }) {
     const b = shot.frame.base;
     femLive.frame = shot.frame;
     femLive.exag = e;
+    femLive.axialMax = take.axialMax;
     femLive.rev++;
     live.base.set(b[0] * e, b[1] * e, b[2] * e);
     if (take.tool === "mesa") live.ball = new THREE.Vector3(...ballAt(take.run, shot.x, (b[0] * take.run.push[0] + b[2] * take.run.push[2]) * e));
@@ -107,7 +108,7 @@ export function SimExport({ onClose }: { onClose: () => void }) {
     stop.current = false;
     setNote(null);
     // o que a tela mostrava volta no fim
-    const before = { frame: femLive.frame, exag: femLive.exag, base: live.base.clone(), ball: live.ball?.clone() ?? null };
+    const before = { frame: femLive.frame, exag: femLive.exag, axialMax: femLive.axialMax, base: live.base.clone(), ball: live.ball?.clone() ?? null };
     const fem = (engine.current = createFem());
     let out: VideoOut | null = null;
     const check = () => {
@@ -164,6 +165,7 @@ export function SimExport({ onClose }: { onClose: () => void }) {
       engine.current = null;
       femLive.frame = before.frame;
       femLive.exag = before.exag;
+      femLive.axialMax = before.axialMax;
       femLive.rev++;
       live.base.copy(before.base);
       live.ball = before.ball;

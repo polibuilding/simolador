@@ -1,6 +1,6 @@
 // Estrutura deformada do cálculo (2.0.0-beta.29, regras M10–M12): a vista de engenharia do Simolar. Esferas, molas
-// (curvadas: 8 trechos por mola, pela forma do cálculo), tirantes, placas e GC, com a cor de cada peça pela razão de
-// uso (cinza → amarelo na metade → vermelho no rompimento) e, por baixo, a estrutura sem carga em linhas finas.
+// (curvadas: 8 trechos por mola, pela forma do cálculo), tirantes, placas e GC. Desde a 3.1.2, molas e tirantes têm a cor
+// da força normal (vermelho = compressão, cinza = nada, azul = tração); o que solta fica vermelho com o anel. E, por baixo, a estrutura sem carga em linhas finas.
 // Tudo em malhas instanciadas atualizadas a cada quadro a partir de `live` (sem passar pelo React): serve para a
 // estática e para a mesa e a vibração rodando.
 import { useEffect, useMemo, useRef } from "react";
@@ -11,34 +11,26 @@ import { SAMPLES } from "../core/fem/solve";
 import { DARK } from "./SceneModel";
 import { connectorShape } from "./pieces/more";
 
-/** O que o cálculo mandou por último e a escala do movimento (escrito pela tela, lido aqui a cada quadro). */
-export const femLive = { frame: null as FemFrame | null, exag: 1, rev: 0 };
+/** O que o cálculo mandou por último, a escala do movimento e a maior força normal, que é a ponta da barra de cores (escrito pela tela, lido aqui a cada quadro). */
+export const femLive = { frame: null as FemFrame | null, exag: 1, rev: 0, axialMax: 0 };
 
 const C_OK = new THREE.Color(DARK ? "#aab3b9" : "#7d8a94");
-const C_MID = new THREE.Color("#f2b53c");
 const C_BAD = new THREE.Color("#e03131");
 const C_SLACK = new THREE.Color(DARK ? "#5b6167" : "#c3c9ce");
 const C_BALL = new THREE.Color(DARK ? "#d5dade" : "#b9c0c6");
 /** modelo de barras: nós e apoios em tinta, como num desenho de análise estrutural */
 const C_INK = new THREE.Color(DARK ? "#d5dade" : "#333c3a");
-/** ligações rígidas (RC, CC): azul, para ver onde estão as rigidezes (equipe 23/12) */
-export const CONN_HEX = DARK ? "#8fa2f2" : "#5b74dc";
+/** força normal: vermelho = compressão, azul = tração (3.1.2). As mesmas da barra de cores (`--sim-axial`) */
+const C_COMP = new THREE.Color("#d6352b");
+const C_TENS = new THREE.Color(DARK ? "#4a90f0" : "#1f63cf");
+/** ligações rígidas (RC, CC): âmbar, para ver onde estão as rigidezes sem confundir com a tração (3.1.2) */
+export const CONN_HEX = DARK ? "#f0bd45" : "#dfa017";
 const C_CONN = new THREE.Color(CONN_HEX);
 
-/** Cor da ligação rígida: azul parada, amarela na metade, vermelha quando solta. */
-function connColor(r: number, out: THREE.Color): THREE.Color {
-  if (!(r > 0)) return out.copy(C_CONN);
-  if (r < 0.5) return out.copy(C_CONN).lerp(C_MID, r / 0.5);
-  if (r < 1) return out.copy(C_MID).lerp(C_BAD, (r - 0.5) / 0.5);
-  return out.copy(C_BAD);
-}
-
-/** Cor pela razão de uso: 0 cinza, 0,5 amarelo, 1 vermelho. */
-export function utilColor(r: number, out = new THREE.Color()): THREE.Color {
-  if (!(r > 0)) return out.copy(C_OK);
-  if (r < 0.5) return out.copy(C_OK).lerp(C_MID, r / 0.5);
-  if (r < 1) return out.copy(C_MID).lerp(C_BAD, (r - 0.5) / 0.5);
-  return out.copy(C_BAD);
+/** Cor pela força normal `n` (N; + tração), com `max` na ponta da barra de cores. */
+function axialColor(n: number, max: number, out: THREE.Color): THREE.Color {
+  const r = max > 0 ? Math.max(-1, Math.min(1, n / max)) : 0;
+  return out.copy(C_OK).lerp(r < 0 ? C_COMP : C_TENS, Math.abs(r));
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -147,7 +139,7 @@ export function DeformedView({ geo, bars = false }: { geo: FemGeometry; bars?: b
         P(n, pa);
         m.compose(pa, q.identity(), sc.set(1, 1, 1));
         balls.current!.setMatrixAt(i, m);
-        balls.current!.setColorAt(i, f.nodeUtil[n] >= 0.5 ? utilColor(f.nodeUtil[n], col) : col.copy(bars ? C_INK : C_BALL));
+        balls.current!.setColorAt(i, f.nodeUtil[n] >= 1 ? col.copy(C_BAD) : col.copy(bars ? C_INK : C_BALL));
       });
       balls.current.instanceMatrix.needsUpdate = true;
       if (balls.current.instanceColor) balls.current.instanceColor.needsUpdate = true;
@@ -158,14 +150,14 @@ export function DeformedView({ geo, bars = false }: { geo: FemGeometry; bars?: b
         // barras: o triângulo de apoio com a ponta no centro da esfera; peças: a GC na chapa
         m.compose(bars ? pa.setY(pa.y - 6) : pa.setY(5.25), q.identity(), sc.set(1, 1, 1));
         gcs.current!.setMatrixAt(i, m);
-        gcs.current!.setColorAt(i, f.nodeUtil[n] >= 0.5 ? utilColor(f.nodeUtil[n], col) : col.copy(bars ? C_INK : C_OK));
+        gcs.current!.setColorAt(i, f.nodeUtil[n] >= 1 ? col.copy(C_BAD) : col.copy(bars ? C_INK : C_OK));
       });
       gcs.current.instanceMatrix.needsUpdate = true;
       if (gcs.current.instanceColor) gcs.current.instanceColor.needsUpdate = true;
     }
     if (segs.current) {
       for (let b = 0; b < geo.bars.length; b++) {
-        utilColor(f.memberUtil[b], col);
+        axialColor(f.axial[b], femLive.axialMax, col);
         for (let s = 0; s < SAMPLES; s++) {
           const k = b * (SAMPLES + 1) + s;
           pt(k, pa);
@@ -185,7 +177,7 @@ export function DeformedView({ geo, bars = false }: { geo: FemGeometry; bars?: b
         pt(k0 + 2 * t + 1, pb);
         const slack = f.axial[nb + t] <= 0;
         cyl(ties.current, t, pa, pb, bars ? (slack ? 0.3 : 0.55) : slack ? 0.5 : 0.9);
-        ties.current.setColorAt(t, slack ? col.copy(C_SLACK) : utilColor(Math.max(0.08, f.memberUtil[nb + t]), col));
+        ties.current.setColorAt(t, slack ? col.copy(C_SLACK) : axialColor(f.axial[nb + t], femLive.axialMax, col));
       }
       ties.current.instanceMatrix.needsUpdate = true;
       if (ties.current.instanceColor) ties.current.instanceColor.needsUpdate = true;
@@ -202,7 +194,7 @@ export function DeformedView({ geo, bars = false }: { geo: FemGeometry; bars?: b
         qd.setFromUnitVectors(pc.restDir, dv);
         P(pc.c.node, pa);
         mesh.matrix.compose(pa, qd, sc.set(1, 1, 1)).multiply(pc.rot);
-        connColor(f.connUtil?.[pc.c.i] ?? 0, pc.mat.color);
+        pc.mat.color.copy((f.connUtil?.[pc.c.i] ?? 0) >= 1 ? C_BAD : C_CONN);
       });
     }
     if (conns.current && connTris) {
@@ -224,7 +216,7 @@ export function DeformedView({ geo, bars = false }: { geo: FemGeometry; bars?: b
         return out.subVectors(pb, pa).normalize();
       };
       connList.forEach((cn) => {
-        connColor(f.connUtil?.[cn.i] ?? 0, col);
+        col.copy((f.connUtil?.[cn.i] ?? 0) >= 1 ? C_BAD : C_CONN);
         P(cn.node, c);
         endDir(cn.ends[0], d1);
         if (cn.kind === "base") d2.set(...((cn.side ?? [1, 0, 0]) as [number, number, number])).normalize();
@@ -276,7 +268,7 @@ export function DeformedView({ geo, bars = false }: { geo: FemGeometry; bars?: b
       const cols = plateGeo.getAttribute("color") as THREE.BufferAttribute;
       let o = 0;
       geo.plates.forEach((p, pi) => {
-        utilColor(f.plateUtil[pi], col);
+        col.copy(f.plateUtil[pi] >= 1 ? C_BAD : C_OK);
         for (let i = 1; i + 1 < p.corners.length; i++)
           for (const c of [p.corners[0], p.corners[i], p.corners[i + 1]]) {
             P(c, pa);

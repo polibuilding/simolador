@@ -8,6 +8,7 @@ import { assembleLoads, dispPoints, fricCap, report, SAMPLES, solveStatic, stati
 import { DynSession } from "../../src/core/fem/dynamic";
 import { Skyline, rcm } from "../../src/core/fem/skyline";
 import { untilFailure } from "../../src/core/fem/until";
+import { FemEngine } from "../../src/core/fem/engine";
 import { gfToN, type Load } from "../../src/core/sim/setup";
 
 const M = catalog.settings.modulo_mm as number;
@@ -387,5 +388,19 @@ describe("ponta da mola na esfera e mola flambada (3.1.0, M14 e M15)", () => {
     const amp = full.u[t] / lin.u[t];
     expect(amp).toBeGreaterThan(1);
     expect(amp).toBeCloseTo(1 / (1 - 1 / lam), 0);
+  });
+});
+
+describe("mesa da competição", () => {
+  // 3.1.2: nos lados A e D (empurrão em −Z e −X) as GC andavam ao contrário da mesa e pareciam deslizar nela
+  it("as GC andam junto com a mesa, batendo de qualquer lado, e a mesa vai para longe da bola", () => {
+    for (const [side, axis, sign] of [["A", 2, -1], ["B", 0, 1], ["C", 2, 1], ["D", 0, -1]] as const) {
+      const e = new FemEngine();
+      const i = e.dynStart({ catalog, model: cantilever(true), lc: { selfWeight: true, loads: [] }, mode: "mesa", table: { side, ballG: 50, heightMm: 100 } });
+      const r = e.dynAdvance({ t: 0.04 });
+      expect(r.frame.base[axis] * sign).toBeGreaterThan(0.1);
+      const g = i.geometry.support.findIndex((v) => v === 1);
+      for (let k = 0; k < 3; k++) expect(Math.abs(r.frame.node[3 * g + k])).toBeLessThan(1e-6);
+    }
   });
 });
