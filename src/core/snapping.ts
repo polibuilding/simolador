@@ -270,11 +270,12 @@ export interface SupportGuide {
  *   são vãos de barra, apoiado em duas GC que já estão a um vão de barra uma da outra.
  * `ignore`: GC que estão sendo movidas (não servem de referência).
  */
-export function supportGuides(cat: Catalog, inv: InventoryConfig, model: Model, ignore: Set<string> = new Set()): SupportGuide[] {
+/** `userBars` = false: chave Ajustável desligada; os vãos das barras criadas não viram pontos de encaixe (X11). */
+export function supportGuides(cat: Catalog, inv: InventoryConfig, model: Model, ignore: Set<string> = new Set(), userBars = true): SupportGuide[] {
   const s = cat.settings;
   const tol = s.tolerancia_encaixe_mm / s.modulo_mm;
   const bars = Object.values(cat.pieces)
-    .filter((p) => p.type === "bar" && p.spanM)
+    .filter((p) => p.type === "bar" && p.spanM && (userBars || p.origin !== "user"))
     .map((p) => ({ code: p.code, span: p.spanM![0] }));
   const gcs = Object.values(model.nodes).filter((n) => n.kind === "support" && !ignore.has(n.id));
   const out: SupportGuide[] = [];
@@ -419,7 +420,7 @@ const MAX_NEIGHBORS = 8;
  * O vértice de um triângulo gira num círculo em volta de AB; dele valem os pontos nos planos que contêm AB e um eixo
  * (X, Y ou Z), e os pontos que também estão a um vão de barra de uma terceira esfera (pirâmides, treliças espaciais).
  */
-export function barTriangleGuides(cat: Catalog, inv: InventoryConfig, model: Model, code: string, fromId: string): BarGuide[] {
+export function barTriangleGuides(cat: Catalog, inv: InventoryConfig, model: Model, code: string, fromId: string, userBars = true): BarGuide[] {
   const piece = cat.pieces[code];
   const A = model.nodes[fromId];
   if (!piece || piece.type !== "bar" || !piece.spanM || !A) return [];
@@ -428,7 +429,7 @@ export function barTriangleGuides(cat: Catalog, inv: InventoryConfig, model: Mod
   const tol = s.tolerancia_encaixe_mm / s.modulo_mm;
   const minAng = (s.angulo_minimo_membros_graus * Math.PI) / 180 - 1e-6;
   const bars = Object.values(cat.pieces)
-    .filter((p) => p.type === "bar" && p.spanM)
+    .filter((p) => p.type === "bar" && p.spanM && (userBars || p.origin !== "user"))
     .map((p) => ({ code: p.code, span: p.spanM![0] }))
     .sort((a, b) => a.span - b.span);
   const maxSpan = Math.max(...bars.map((b) => b.span));

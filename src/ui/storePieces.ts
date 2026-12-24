@@ -3,6 +3,7 @@
 import { pushRecentColor } from "./prefs";
 import { catalog } from "../core/catalog";
 import { isFlat, toFlat, toSpace } from "../core/flat";
+import { isKitXTool } from "../core/adjustable";
 import { push } from "../core/history";
 import { LIGHT_BALL, lightBallBlock, toggleBall } from "../core/lightBalls";
 import { removeUserPiece } from "../core/userPieces";
@@ -13,6 +14,9 @@ import type { StoreApi } from "zustand";
 
 type Set = StoreApi<State>["setState"];
 type Get = StoreApi<State>["getState"];
+
+/** Peça da 2.x: ligação super leve, ferramenta do Kit X ou peça criada. Só se coloca com a chave Ajustável ligada. */
+export const is2x = (code: string) => code === LIGHT_BALL || isKitXTool(code) || catalog.pieces[code]?.origin === "user";
 
 /** Por que a estrutura não passa para o 2D (T1); nada muda nela. */
 const FLAT_NO = {
@@ -27,7 +31,8 @@ export const piecesSlice = (set: Set, get: Get): Pick<State, "adjustable" | "set
     writePref("simolador:ajustavel", adjustable),
     set((s) => ({
       adjustable,
-      ...(!adjustable && s.tool.kind === "place" && s.tool.code === LIGHT_BALL ? { tool: { kind: "select" as const }, ghost: null } : {}),
+      // desligar solta da mão a peça da 2.x (mover uma peça que já está montada continua)
+      ...(!adjustable && s.tool.kind === "place" && !s.tool.moving && is2x(s.tool.code) ? { tool: { kind: "select" as const }, ghost: null } : {}),
       hint: adjustable
         ? "Ajustável ligada: as ligações super leves (LC) aparecem na paleta e no Estoque."
         : "Ajustável desligada: o que já está na montagem continua; só some das opções.",

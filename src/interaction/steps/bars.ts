@@ -67,7 +67,9 @@ export function freeBar(ctx: Ctx, ev: PointerEvent, rect: DOMRect, model: Model,
     if (d < 9) snaps.push({ pos: p, d: d + 1, label: dir.filter((x) => Math.abs(x) > 1e-6).length === 1 ? "no eixo" : "passo de 15°" });
   }
   // 3) triângulo: ponta a um vão de barra de outra esfera (a próxima barra fecha nela)
-  const spans = [...new Set(Object.values(catalog.pieces).filter((p) => p.type === "bar" && p.spanM).map((p) => p.spanM![0]))];
+  // com a Ajustável desligada, as barras criadas não entram
+  const barsOn = Object.values(catalog.pieces).filter((p) => p.type === "bar" && p.spanM && (st.adjustable || p.origin !== "user"));
+  const spans = [...new Set(barsOn.map((p) => p.spanM![0]))];
   for (const B of nodes) {
     if (B.id === anchor.id) continue;
     const v = sub(B.pos, A);
@@ -84,7 +86,7 @@ export function freeBar(ctx: Ctx, ev: PointerEvent, rect: DOMRect, model: Model,
       if (len(inPlane) < 1e-6) continue;
       const q = add(pc, scale(norm(inPlane), Math.sqrt(h2)));
       const d = dpx(q);
-      const name = Object.values(catalog.pieces).find((p) => p.type === "bar" && p.spanM?.[0] === sB)?.code ?? "";
+      const name = barsOn.find((p) => p.spanM?.[0] === sB)?.code ?? "";
       if (d < 12) snaps.push({ pos: q, d: d + 2, label: `fecha triângulo com a esfera (${toDisp(B.pos).map((t) => +t.toFixed(2)).join("; ")}) usando ${name}` });
     }
   }

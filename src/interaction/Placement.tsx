@@ -17,7 +17,7 @@ import { simolarWhere } from "../ui/simolarClient";
 import { M, toWorld } from "../render/units";
 import { PROPS_W } from "../render/Scene";
 import { freshCmd, makeCtx, view } from "./ctx";
-import { AXES_PX, CLICK_PX, DRAG_PX, GIZMO_PX, guidesFor } from "./queries";
+import { AXES_PX, CLICK_PX, DRAG_PX, GIZMO_PX, guidesFor, reachFor } from "./queries";
 import { pickSupport, reachStep } from "./steps/support";
 import { freeBar, linkMoved, linkStep, sphereUnder, triangleStep } from "./steps/bars";
 import { ringStep, ropeStep, stiffStep } from "./steps/rope";
@@ -300,6 +300,8 @@ export function Placement() {
       cameraY: () => camera.position.y,
       catalog,
       simolarWhere: () => simolarWhere,
+      /** textos dos pontos azuis e amarelos da GC e dos círculos de alcance de agora */
+      snaps: () => { const st = useApp.getState(); const m = st.history.present; return [...guidesFor(m, st.inventory).map((g) => g.text), ...reachFor(m, st.inventory).filter((g) => g.kind === "bar").map((g) => g.text)]; },
     };
 
     // R também atualiza o fantasma sem mexer o mouse
@@ -365,7 +367,7 @@ export function Placement() {
         cmd.freeHold = s.history !== p.history && lastEv ? { x: lastEv.clientX, y: lastEv.clientY } : null;
       }
       if (Object.keys(patch).length) useApp.setState(patch);
-      if (lastEv && (s.linkFrom !== p.linkFrom || s.plateFrom !== p.plateFrom || s.rcFrom !== p.rcFrom || s.rcGc !== p.rcGc || s.linkMode !== p.linkMode || s.ropeBall !== p.ropeBall || s.ropeAir !== p.ropeAir || s.rotIndex !== p.rotIndex || s.barMode !== p.barMode || (toolChanged && s.tool.kind === "paste") || s.snapCycle !== p.snapCycle || s.guides !== p.guides || inclineOn(s) !== inclineOn(p) || (s.tool.kind === "moveGroup" && p.tool.kind === "moveGroup" && s.tool.turns !== p.tool.turns) || s.history !== p.history || s.snap !== p.snap || s.ringY !== p.ringY)) {
+      if (lastEv && (s.linkFrom !== p.linkFrom || s.plateFrom !== p.plateFrom || s.rcFrom !== p.rcFrom || s.rcGc !== p.rcGc || s.linkMode !== p.linkMode || s.ropeBall !== p.ropeBall || s.ropeAir !== p.ropeAir || s.rotIndex !== p.rotIndex || s.barMode !== p.barMode || s.adjustable !== p.adjustable || (toolChanged && s.tool.kind === "paste") || s.snapCycle !== p.snapCycle || s.guides !== p.guides || inclineOn(s) !== inclineOn(p) || (s.tool.kind === "moveGroup" && p.tool.kind === "moveGroup" && s.tool.turns !== p.tool.turns) || s.history !== p.history || s.snap !== p.snap || s.ringY !== p.ringY)) {
         safeUpdate(lastEv);
       }
     });

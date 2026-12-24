@@ -9,6 +9,7 @@ import { nodeMoveOptions } from "../../src/core/nodeMove";
 import { globalMoveOptions, moveScopes } from "../../src/core/globalMove";
 import { validateMember, validateMovedModel, validateSupport } from "../../src/core/rules";
 import { fromFile, toFile } from "../../src/core/serialization";
+import { reachAction, supportReach } from "../../src/core/reach";
 import { lockPlan, staticsReport } from "../../src/core/struct/statics";
 import { buildFem } from "../../src/core/fem/build";
 import { assembleLoads, solveStatic, staticFull, type LoadCase } from "../../src/core/fem/solve";
@@ -100,6 +101,19 @@ describe("montagem no plano (T2, T3)", () => {
     expect(pasteClip(cat, inv, m, clip, [12, 0, Z]).model.flat).toBe(Z);
     expect(pasteClip(cat, inv, m, clip, [15, 0, Z]).check.ok).toBe(true); // divide a GC do meio
     expect(pasteClip(cat, inv, m, clip, [15, 0, Z + 3]).check.ok).toBe(false);
+  });
+});
+
+describe("GC perto da estrutura", () => {
+  it("o círculo de alcance vira os dois pontos na linha do plano", () => {
+    let m: Model = { ...emptyModel(), flat: Z };
+    m = addSupport(m, [3, 0, Z]).model;
+    m = addMember(m, "B6", id(m, [3, 0, Z]), [3 + 6 * Math.cos(1.2), 6 * Math.sin(1.2), Z]).model;
+    const g = supportReach(cat, inv, m);
+    expect(g.length).toBeGreaterThan(0);
+    expect(g.every((x) => x.r === 0 && x.center[2] === Z)).toBe(true);
+    const ok = g.map((x) => reachAction(cat, inv, m, x, x.center)).filter((x) => x.check.ok);
+    expect(ok.length).toBeGreaterThan(0);
   });
 });
 

@@ -22,6 +22,19 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 ---
 
+## 3.2 — Modo 2D
+
+### 3.2.0 — Modo 2D e símbolos da resistência dos materiais · 23/12/2026
+- **Modo 2D.** Uma chave **3D / 2D**, ao lado da Ajustável. Em 2D o cubo some e a montagem fica de frente, num plano só: fundações, molas, diagonais, cabos, placas e ligações, com os mesmos pontos de encaixe, R, Tab, 15°, Livre e duplo clique. O programa continua abrindo em 3D, e uma estrutura com profundidade não passa para o 2D (nada muda nela).
+- **Estaticidade em 2D.** O grau é o do pórtico plano, como nos livros: biarticulado com nós rígidos, 1; biengastado, 3.
+- **Simolar em 2D.** Uma elevação só, com forças, vento, mesa da competição, vibração e exportação no plano. O que só tombaria de lado não conta: para isso, volte ao 3D.
+- **Pranchas em 2D.** A capa com a elevação e a lista de peças, e uma prancha com a elevação cotada.
+- **Símbolos na vista Barras do Simolar.** Apoio fixo (triângulo), engaste (linha de chão com hachura, na GC com RC), rótula (círculo) e nó rígido, com a legenda ao lado dos resultados. Com uma RC só, o engaste vale no plano dela; na outra direção continua o triângulo. O apoio móvel aparece na GC que escorrega. A legenda "ligações rígidas" saiu do fim dos resultados.
+- **Chave Ajustável desligada: as peças criadas não dão mais pontos de encaixe.** Os pontos azuis, amarelos, laranja e roxos usavam o vão das barras criadas mesmo com a chave desligada. Agora só valem as molas do kit. As peças criadas que a montagem usa continuam na lista, apagadas, e só vão para a mão com a chave ligada.
+- **Grau de hiperestaticidade com CC: corrigido, também no 3D.** Cada CC contava um vínculo a mais. Estruturas com CC mostram agora um grau menor; um balanço com CC no meio volta a ser isostático.
+
+---
+
 ## 3.1 — Estaticidade na montagem e cálculo não linear
 
 ### 3.1.3 — CC nas treliças, escala de cores ajustável e tela do Simolar · 23/12/2026

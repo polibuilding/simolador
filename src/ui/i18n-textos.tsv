@@ -1137,7 +1137,6 @@ Bola: duração da batida	Ball: impact duration	Bola: duración del golpe
 a ponta da {1} escorrega na esfera (cortante {2} N, tração {3} N; escorrega com {4} N de lado)	the end of the {1} slides on the sphere (shear {2} N, tension {3} N; slides at {4} N sideways)	la punta del {1} resbala en la esfera (cortante {2} N, tracción {3} N; resbala con {4} N de lado)
 Ajustável ligada: peças da 2.x (Kit X: barra, tirante, placa e RC ajustáveis; ligações super leves). Clique para desligar.	Adjustable on: 2.x pieces (Kit X: adjustable bar, tie, plate and RC; super light connections). Click to turn off.	Ajustable activado: piezas de la 2.x (Kit X: barra, tirante, placa y RC ajustables; conexiones superligeras). Haz clic para desactivar.
 Ajustável: liga as peças da 2.x: o Kit X (barra, tirante, placa e RC ajustáveis) e as ligações super leves (LC).	Adjustable: turns on the 2.x pieces: Kit X (adjustable bar, tie, plate and RC) and the super light connections (LC).	Ajustable: activa las piezas de la 2.x: el Kit X (barra, tirante, placa y RC ajustables) y las conexiones superligeras (LC).
-ligações rígidas (RC, CC)	rigid connections (RC, CC)	conexiones rígidas (RC, CC)
 Como desenhar a estrutura	How to draw the structure	Cómo dibujar la estructura
 Na estaticidade, as peças mostram o movimento	In statics, the pieces show the motion	En la estaticidad, las piezas muestran el movimiento
 As peças do kit (esferas, molas, ligações e chapa)	The kit pieces (spheres, springs, connections and base plate)	Las piezas del kit (esferas, resortes, conexiones y placa base)
@@ -1290,3 +1289,42 @@ Um cabo passa por esse lado: a {1} não cabe.	A cable passes on this side: the {
 A barra passaria por dentro de uma {1}.	The bar would pass through a {1}.	La barra pasaría por dentro de una {1}.
 A diagonal passaria por dentro de uma {1}.	The diagonal would pass through a {1}.	La diagonal pasaría por dentro de una {1}.
 Uma peça passaria por dentro de uma {1}.	A piece would pass through a {1}.	Una pieza pasaría por dentro de una {1}.
+Modo 2D	2D mode	Modo 2D
+Modo 2D ligado: a estrutura fica no plano da frente. Clique para voltar ao 3D.	2D mode on: the structure stays in the front plane. Click to go back to 3D.	Modo 2D activado: la estructura queda en el plano del frente. Clic para volver al 3D.
+Modo 2D: montar, calcular e desenhar a estrutura num plano só, de frente.	2D mode: build, analyse and draw the structure in a single front plane.	Modo 2D: montar, calcular y dibujar la estructura en un solo plano, de frente.
+Modo 2D: tudo fica no plano da frente. A chave volta ao 3D.	2D mode: everything stays in the front plane. The switch goes back to 3D.	Modo 2D: todo queda en el plano del frente. La llave vuelve al 3D.
+Modo 3D: a estrutura continua onde estava.	3D mode: the structure stays where it was.	Modo 3D: la estructura sigue donde estaba.
+Esta estrutura tem profundidade e não cabe num plano. Para usar o 2D, comece uma estrutura nova.	This structure has depth and does not fit in one plane. To use 2D, start a new structure.	Esta estructura tiene profundidad y no cabe en un plano. Para usar el 2D, empieza una estructura nueva.
+A estrutura é plana, mas está de lado: selecione uma GC, gire 90° (R) e ligue o 2D de novo.	The structure is flat but sideways: select a GC, turn it 90° (R) and switch 2D on again.	La estructura es plana, pero está de lado: selecciona una GC, gira 90° (R) y activa el 2D de nuevo.
+A chapa está girada: volte o giro dela para 0° e ligue o 2D de novo.	The plate is rotated: set its rotation back to 0° and switch 2D on again.	La chapa está girada: vuelve su giro a 0° y activa el 2D de nuevo.
+A estrutura saiu do plano: voltou para o modo 3D.	The structure left the plane: back to 3D mode.	La estructura salió del plano: volvió al modo 3D.
+No modo 2D, tudo fica no plano da frente.	In 2D mode, everything stays in the front plane.	En el modo 2D, todo queda en el plano del frente.
+No modo 2D, a RC na base fica no plano da estrutura.	In 2D mode, the base RC stays in the plane of the structure.	En el modo 2D, la RC en la base queda en el plano de la estructura.
+No modo 2D, a {1} vai no plano da estrutura ou na frente dela.	In 2D mode, the {1} goes in the plane of the structure or in front of it.	En el modo 2D, la {1} va en el plano de la estructura o delante de ella.
+No modo 2D a vista é sempre paralela, de frente.	In 2D mode the view is always parallel, from the front.	En el modo 2D la vista es siempre paralela, de frente.
+No modo 2D a chapa não gira.	In 2D mode the plate does not rotate.	En el modo 2D la chapa no gira.
+No modo 2D a chapa só anda para os lados (← / →).	In 2D mode the plate only moves sideways (← / →).	En el modo 2D la chapa solo se mueve hacia los lados (← / →).
+No modo 2D só há chapas ao lado (← / →), sem giro.	In 2D mode plates only go side by side (← / →), without rotation.	En el modo 2D solo hay chapas al lado (← / →), sin giro.
+Os pontos de cúpula são do modo 3D.	Dome points belong to 3D mode.	Los puntos de cúpula son del modo 3D.
+O arquivo tem profundidade: no modo 2D só entram estruturas planas.	The file has depth: in 2D mode only flat structures fit.	El archivo tiene profundidad: en el modo 2D solo entran estructuras planas.
+Duplo clique numa peça para movê-la · direito arrasta a vista · ? atalhos	Double-click a piece to move it · right button drags the view · ? shortcuts	Doble clic en una pieza para moverla · botón derecho arrastra la vista · ? atajos
+Qualquer direção no plano, com encaixes em esferas, triângulos e alturas (7) · I alterna	Any direction in the plane, snapping to spheres, triangles and heights (7) · I switches	Cualquier dirección en el plano, con encajes en esferas, triángulos y alturas (7) · I alterna
+Largura (entre centros)	Width (between centres)	Ancho (entre centros)
+Cada cópia anda X e Z módulos da anterior.	Each copy moves X and Z modules from the previous one.	Cada copia avanza X y Z módulos desde la anterior.
+Clique numa esfera.	Click a sphere.	Haz clic en una esfera.
+Clique numa mola, no ponto da força.	Click a spring, at the point of the force.	Haz clic en un resorte, en el punto de la fuerza.
+Clique numa placa.	Click a plate.	Haz clic en una placa.
+Clique numa esfera para pôr uma força. Direito arrasta a vista, roda aproxima.	Click a sphere to add a force. Right button drags the view, wheel zooms.	Haz clic en una esfera para poner una fuerza. El botón derecho arrastra la vista, la rueda acerca.
+Escolha um ensaio na barra de cima. Direito arrasta a vista, roda aproxima.	Choose a test in the top bar. Right button drags the view, wheel zooms.	Elige un ensayo en la barra de arriba. El botón derecho arrastra la vista, la rueda acerca.
+A vista mostra como ela tomba (a forma, sem escala).	The view shows how it tips over (the shape, not to scale).	La vista muestra cómo se vuelca (la forma, sin escala).
+Vem da	Comes from the	Viene de la
+Esquerda	Left	Izquierda
+Direita	Right	Derecha
+apoio fixo (GC)	pinned support (GC)	apoyo fijo (GC)
+engaste (GC com RC, no plano dela)	fixed support (GC with RC, in its plane)	empotramiento (GC con RC, en su plano)
+apoio móvel (GC que escorrega)	roller support (GC that slides)	apoyo móvil (GC que se desliza)
+rótula	hinge	rótula
+Inserir a elevação	Insert the elevation	Insertar el alzado
+ELEVAÇÃO	ELEVATION	ALZADO
+Escala dos desenhos	Drawing scale	Escala de los dibujos
+Peça da 2.x: ligue a chave Ajustável para colocar.	2.x piece: turn the Adjustable switch on to place it.	Pieza de la 2.x: activa la llave Ajustable para colocarla.

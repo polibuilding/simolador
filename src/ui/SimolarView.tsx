@@ -344,7 +344,6 @@ function Results() {
   const dynInfo = useSim((s) => s.dynInfo);
   const failure = useSim((s) => s.failure);
   const noStand = useSim((s) => s.noStand);
-  const nConn = useSim((s) => s.geom?.conns.length ?? 0);
   const hasGeom = useSim((s) => !!s.geom);
   const look = useSim((s) => s.look);
   const on = useSim(analysisOn);
@@ -420,7 +419,6 @@ function Results() {
         ))}
       </dl>
       {on && look === "barras" && hasGeom && <SymbolLegend />}
-      {on && nConn > 0 && <p className="simv-legend simv-legend-conn"><span className="k conn" /> ligações rígidas (RC, CC)</p>}
     </div>
   );
 }

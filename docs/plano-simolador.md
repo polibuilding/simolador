@@ -656,6 +656,10 @@ Na Estrutura 01, com a bola padrão (100 g a 25 cm), o pico de esforço vem da r
 
 **Quando:** depois da 3.4 (ensaio da mesa com a estrutura deformando e os ímãs conferidos). Antes disso o vídeo mostraria só a mesa andando com um bloco. O menu e o vídeo podem ser feitos antes, com o rompimento entrando quando a conta existir, se a equipe quiser ver o formato cedo.
 
+### 10.10 Modo 2D (3.2.0, equipe 23/12/2026)
+
+Regras T1–T8. A decisão que protege o que já existe: o 2D é **uma marca no próprio modelo** (`flat` = o z do plano, em módulos; `src/core/flat.ts`). Sem a marca, nenhum caminho novo roda e o 3D fica igual; com ela, os caches (por identidade do modelo), o desfazer, o arquivo e os Web Workers já levam o modo junto. Quem consulta a marca: as validações (`rules.ts`), as candidatas (`snapping.ts`), o mover só o nó (`planeNode` em `nodeMove.ts`), o mecanismo (um vínculo de plano por esfera), a contagem de estaticidade (`matrices.ts`), o cálculo (os graus para fora do plano presos por uma rigidez enorme em `build.ts`), a câmera, o Simolar e as pranchas. Possíveis próximos passos: diagramas de esforços (N, V, M) sobre as barras, que no 2D ficam legíveis; passar uma estrutura de lado para o plano da frente com um clique; escolher outro plano de uma estrutura 3D para ver em 2D.
+
 ## 11. Linha 2.x — Kit X, o kit ajustável (ideias da equipe, 07/11/2026; decisões e esclarecimentos de 08/11/2026)
 
 A 2.x continua a **arquitetônica**: o conceito junta flexibilidade, ajustabilidade e criação de peças específicas, para representar e simular estruturas que fogem das limitações das peças atuais do kit (equipe, 08/11). O **Kit X** é um kit variável: ao escolhê-lo no estoque, o usuário tem **peças sem limite** de quatro famílias ajustáveis e pode guardar as peças que criar num catálogo próprio. As peças do Kit X são **pretas**; as criadas e guardadas no catálogo, **cinza-escuro** (mais escuro que as peças de hoje). O preto identifica o Kit X em toda a interface.

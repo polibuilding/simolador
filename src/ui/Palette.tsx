@@ -11,6 +11,7 @@ import { ADJ_BAR, ADJ_PLATE, ADJ_RC, ADJ_TIE, adjustableNeeds, isKitXTool } from
 const TWO_CLICKS = new Set(["CABLE", STIFF_TOOL, LIGHT_BALL, ADJ_BAR, ADJ_TIE, ADJ_PLATE, ADJ_RC]);
 import { useApp, useModel } from "./store";
 import { KIT_X_COLOR } from "../core/userPieces";
+import { is2x } from "./storePieces";
 
 export const GROUPS: { title: string; codes: string[] }[] = [
   { title: "Apoio", codes: ["GC"] },
@@ -380,15 +381,19 @@ function AdjustCount({ code }: { code: string }) {
 }
 
 /** Clicar arma a peça (de novo, desarma); arrastar leva a peça para a cena. */
+/** Peça da 2.x com a chave Ajustável desligada: continua na lista se a montagem a usa, mas não se coloca (X11). */
+const offBy2x = (code: string) => !useApp.getState().adjustable && is2x(code);
+
 function pieceHandlers(code: string, armed: boolean, empty: boolean, viaDrag: boolean) {
   const { arm, disarm } = useApp.getState();
   return {
     onPointerDown: (e: React.PointerEvent) => {
       if (e.button !== 0 || empty) return;
-      if (armed || TWO_CLICKS.has(code)) return; // segundo clique desarma (no pointerup); cabo e enrijecedor não se arrastam
+      if (armed || TWO_CLICKS.has(code) || offBy2x(code)) return; // segundo clique desarma (no pointerup); cabo e enrijecedor não se arrastam
       arm(code, true);
     },
     onPointerUp: () => {
+      if (offBy2x(code)) return arm(code); // Ajustável desligada: só o aviso no rodapé
       // LC com esferas selecionadas (área ou Ctrl+clique): troca todas de uma vez
       if (code === LIGHT_BALL && !armed && useApp.getState().toggleSelectedBalls()) return;
       if (TWO_CLICKS.has(code)) return armed ? disarm() : empty ? undefined : arm(code, false);
@@ -425,10 +430,10 @@ export function Palette({ hidden = false }: { hidden?: boolean }) {
               <button
                 key={code}
                 data-code={code}
-                className={`piece${armed ? " armed" : ""}${empty ? " empty" : ""}`}
+                className={`piece${armed ? " armed" : ""}${empty ? " empty" : ""}${offBy2x(code) ? " off-2x" : ""}`}
                 aria-pressed={armed}
                 disabled={empty}
-                title={empty ? `Acabou: ${paletteName(code)}` : `${paletteName(code)} · ${code === ADJ_PLATE ? "clique nas esferas do contorno, em ordem, e feche na primeira" : code === ADJ_RC ? "clique numa mola e depois em outra da mesma esfera" : code === "CABLE" || isKitXTool(code) ? "clique numa esfera e depois em outra" : code === STIFF_TOOL ? "clique numa mola B6 ou B12" : "clique ou arraste para a cena"}`}
+                title={offBy2x(code) ? "Peça da 2.x: ligue a chave Ajustável para colocar." : empty ? `Acabou: ${paletteName(code)}` : `${paletteName(code)} · ${code === ADJ_PLATE ? "clique nas esferas do contorno, em ordem, e feche na primeira" : code === ADJ_RC ? "clique numa mola e depois em outra da mesma esfera" : code === "CABLE" || isKitXTool(code) ? "clique numa esfera e depois em outra" : code === STIFF_TOOL ? "clique numa mola B6 ou B12" : "clique ou arraste para a cena"}`}
                 {...pieceHandlers(code, armed, empty, tool.kind === "place" && tool.viaDrag)}
               >
                 <Icon code={code} />

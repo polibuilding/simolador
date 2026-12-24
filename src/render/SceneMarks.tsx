@@ -172,6 +172,7 @@ export function Markers() {
   // GC: pontos azuis (a um vão de barra de outra GC) e amarelos (vértice de triângulo), nos dois modos de encaixe
   const present = useApp((s) => s.history.present);
   const show = useApp((s) => s.guides);
+  const adjustable = useApp((s) => s.adjustable); // desligada: os pontos das barras criadas somem
   const triAnchor = useApp((s) => s.triAnchor);
   const { blue, yellow, orange = [], dome = [], guideKeys } = useMemo((): { blue: THREE.Vector3[]; yellow: THREE.Vector3[]; orange?: THREE.Vector3[]; dome?: THREE.Vector3[]; guideKeys: Set<string> } => {
     const empty = { blue: [] as THREE.Vector3[], yellow: [] as THREE.Vector3[], orange: [] as THREE.Vector3[], dome: [] as THREE.Vector3[], guideKeys: new Set<string>() };
@@ -209,7 +210,8 @@ export function Markers() {
       yellow: on.filter((g) => g.kind === "yellow").map((g) => lift(g.pos)),
       guideKeys: new Set(on.map((g) => g.pos.join(","))),
     };
-  }, [code, model, present, inventory, tool, show, triAnchor]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code, model, present, inventory, tool, show, triAnchor, adjustable]);
   const { dots, rings } = useMemo(() => {
     if (tool.kind === "moveNode") {
       // mover só o nó: o caminho azul já mostra onde ela pode ir; com caminho contínuo, as posições "redondas"
@@ -304,6 +306,7 @@ export function ReachView() {
   const blue = useApp((s) => s.guides.blue);
   const present = useApp((s) => s.history.present);
   const inventory = useApp((s) => s.inventory);
+  const adjustable = useApp((s) => s.adjustable);
   const on = tool.kind === "place" && !tool.moving && catalog.pieces[tool.code]?.type === "support" && blue;
   const shapes = useMemo(() => {
     if (!on) return null;
@@ -327,7 +330,8 @@ export function ReachView() {
       runs(pts.map(lift), ok).forEach((r) => rings.push({ ...r, swing: g.kind === "swing" }));
     }
     return { rings, dots };
-  }, [on, present, inventory]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [on, present, inventory, adjustable]);
   if (!shapes) return null;
   return (
     <group raycast={() => null}>

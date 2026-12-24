@@ -26,11 +26,12 @@ export interface ReachGuide {
 
 const fmtP = (p: Vec3) => `(${[p[0], p[2], p[1]].map((v) => +v.toFixed(2)).join("; ")})`;
 
-export function supportReach(cat: Catalog, inv: InventoryConfig, model: Model): ReachGuide[] {
+/** `userBars` = false: sem as barras criadas (chave Ajustável desligada). A mola pendurada, já montada, continua valendo. */
+export function supportReach(cat: Catalog, inv: InventoryConfig, model: Model, userBars = true): ReachGuide[] {
   const s = cat.settings;
   const tol = s.tolerancia_encaixe_mm / s.modulo_mm;
   const sinMin = Math.sin((s.gc_angulo_minimo_base_graus * Math.PI) / 180) - 1e-6;
-  const bars = Object.values(cat.pieces).filter((p) => p.type === "bar" && p.spanM).map((p) => ({ code: p.code, L: p.spanM![0] }));
+  const bars = Object.values(cat.pieces).filter((p) => p.type === "bar" && p.spanM && (userBars || p.origin !== "user")).map((p) => ({ code: p.code, L: p.spanM![0] }));
   const out: ReachGuide[] = [];
   const inPlate = (id: string) => Object.values(model.plates).some((p) => p.corners.includes(id));
   for (const S of Object.values(model.nodes)) {

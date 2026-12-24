@@ -20,7 +20,7 @@ import type { State, Tool } from "./storeTypes";
 import { loadSavedCatalog, overlapReport, readPref, restore, STORAGE_KEY, uses2x, writePref } from "./storeSaved";
 import { boardsSlice } from "./storeBoards";
 import { moveSlice } from "./storeMove";
-import { piecesSlice } from "./storePieces";
+import { is2x, piecesSlice } from "./storePieces";
 export type { BarMode, CameraView, Ghost, Tool } from "./storeTypes";
 
 
@@ -118,12 +118,15 @@ export const useApp = create<State>((set, get) => ({
   savedPieces: loadSavedCatalog(),
 
   arm: (code, viaDrag = false) =>
+    // Ajustável desligada: as peças da 2.x que a montagem usa continuam na paleta, mas não vão para a mão (X11)
+    !get().adjustable && is2x(code) ? set({ hint: "Peça da 2.x: ligue a chave Ajustável para colocar." }) :
     set({ tool: { kind: "place", code, viaDrag }, lastCode: code, selection: null, multi: [], ghost: null, rotIndex: 0, hint: null, toolHover: null, ballHover: null, pieceDots: null }),
   repeatLast: () => {
     const s = get();
     if (s.tool.kind !== "select") return;
     if (!s.lastCode) return set({ hint: "Espaço repete a última peça colocada: escolha uma na paleta primeiro." });
     s.arm(s.lastCode);
+    if (get().tool.kind === "select") return; // peça da 2.x com a Ajustável desligada: fica o aviso
     set({ hint: `${catalog.pieces[s.lastCode]?.name ?? s.lastCode} de novo. Esc para parar.` });
   },
   flipPlates: () => {

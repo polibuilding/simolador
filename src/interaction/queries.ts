@@ -87,26 +87,29 @@ export function candidatesFor(model: Model, code: string, inv: ReturnType<typeof
 // guias da GC (pontos azuis e amarelos): recalcula quando muda o modelo, o estoque ou o que está sendo movido
 let guideCache: { model: Model; inv: unknown; key: string; guides: SupportGuide[] } | null = null;
 export function guidesFor(model: Model, inv: ReturnType<typeof useApp.getState>["inventory"], ignore: Set<string> = new Set()) {
-  const key = [...ignore].sort().join(",");
+  const on = useApp.getState().adjustable; // Ajustável desligada: as barras criadas não dão pontos
+  const key = `${on}|${[...ignore].sort().join(",")}`;
   if (guideCache && guideCache.model === model && guideCache.inv === inv && guideCache.key === key) return guideCache.guides;
-  guideCache = { model, inv, key, guides: supportGuides(catalog, inv, model, ignore) };
+  guideCache = { model, inv, key, guides: supportGuides(catalog, inv, model, ignore, on) };
   return guideCache.guides;
 }
 
 // fundação perto da estrutura: círculos na chapa onde uma mola (nova ou pendurada) chega até a GC
-let reachCache: { model: Model; inv: unknown; r: ReachGuide[] } | null = null;
+let reachCache: { model: Model; inv: unknown; on: boolean; r: ReachGuide[] } | null = null;
 export function reachFor(model: Model, inv: ReturnType<typeof useApp.getState>["inventory"]) {
-  if (reachCache && reachCache.model === model && reachCache.inv === inv) return reachCache.r;
-  reachCache = { model, inv, r: supportReach(catalog, inv, model) };
+  const on = useApp.getState().adjustable;
+  if (reachCache && reachCache.model === model && reachCache.inv === inv && reachCache.on === on) return reachCache.r;
+  reachCache = { model, inv, on, r: supportReach(catalog, inv, model, on) };
   return reachCache.r;
 }
 
 // pontos amarelos de barras (triângulos a partir de uma esfera)
-let barGuideCache: { model: Model; code: string; inv: unknown; anchor: string; guides: BarGuide[] } | null = null;
+let barGuideCache: { model: Model; code: string; inv: unknown; on: boolean; anchor: string; guides: BarGuide[] } | null = null;
 export function barGuidesFor(model: Model, code: string, inv: ReturnType<typeof useApp.getState>["inventory"], anchor: string) {
   const c = barGuideCache;
-  if (c && c.model === model && c.code === code && c.inv === inv && c.anchor === anchor) return c.guides;
-  barGuideCache = { model, code, inv, anchor, guides: barTriangleGuides(catalog, inv, model, code, anchor) };
+  const on = useApp.getState().adjustable;
+  if (c && c.on === on && c.model === model && c.code === code && c.inv === inv && c.anchor === anchor) return c.guides;
+  barGuideCache = { model, code, inv, on, anchor, guides: barTriangleGuides(catalog, inv, model, code, anchor, on) };
   return barGuideCache.guides;
 }
 
