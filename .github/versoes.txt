@@ -80,3 +80,4 @@ v3.1.0 89562bb Estaticidade na montagem, giro na esfera e mola flambada
 v3.1.1 67002f8 Exportar ensaio e vibração em qualquer ângulo
 v3.1.2 a1fd28e Compressão e tração em cores, e as GC andam com a mesa
 v3.1.3 f5f9397 CC nas treliças, escala de cores ajustável e tela do Simolar
+v3.2.0 6850d23 Modo 2D e símbolos da resistência dos materiais
