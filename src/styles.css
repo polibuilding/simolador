@@ -25,6 +25,8 @@
   --shadow-rgb: 20, 30, 28;
   --c-1f5fbf: #1f5fbf;
   --sim-axial: linear-gradient(90deg, #d6352b, #7d8a94, #1f63cf);
+  --sim-comp: #d6352b;
+  --sim-tens: #1f63cf;
   --c-2f7d4f: #2f7d4f;
   --c-333c3a: #333c3a;
   --c-3d4644: #3d4644;
@@ -1299,13 +1301,22 @@ dl { margin: 0 0 16px; }
 .simv-corner { position: absolute; left: 14px; bottom: 14px; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; max-height: 50%; pointer-events: none; }
 .simv-corner > * { pointer-events: auto; }
 .simv-axial { flex: none; width: 196px; display: grid; gap: 3px; font-size: 11px; color: var(--graphite); }
-.simv-axial-row { display: flex; justify-content: space-between; align-items: center; line-height: 16px; font-variant-numeric: tabular-nums; }
+.simv-axial-row > :last-child { text-align: right; }
+.simv-axial-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; line-height: 16px; font-variant-numeric: tabular-nums; }
 .simv-axial-bar { position: relative; height: 6px; border-radius: 3px; background: var(--sim-axial); }
 .simv-axial-bar i { position: absolute; top: -2px; width: 1.5px; height: 10px; margin-left: -0.75px; background: var(--ink); }
 .simv-axial input, .simx-lim input { box-sizing: content-box; width: auto; padding: 0 1px; font: inherit; color: inherit; background: transparent; border: 0; border-bottom: 1px dotted var(--muted); border-radius: 0; text-align: right; field-sizing: content; }
 .simv-axial input.on { color: var(--ink); font-weight: 600; }
 .simv-axial input:hover, .simv-axial input:focus { color: var(--ink); border-bottom: 1px solid var(--ink); outline: none; }
 .sim-env .simv-axial button { font: inherit; padding: 0 6px; color: var(--ink); background: rgba(var(--float-rgb), 0.7); border: 1px solid var(--rule); border-radius: 6px; cursor: pointer; }
+.simv-axial.sign .simv-axial-bar { background: linear-gradient(90deg, var(--sim-comp) 50%, var(--sim-tens) 50%); }
+/* nas duas cores as pontas somem, mas o lugar delas fica: o botão não foge do cursor */
+.simv-axial.sign .ends { visibility: hidden; }
+/* botão das duas cores, no meio, sobre o 0: uma pastilha metade vermelha, metade azul */
+.sim-env .simv-axial .simv-axial-sign { display: inline-flex; align-items: center; gap: 1px; height: 16px; padding: 0 4px; opacity: 0.75; }
+.sim-env .simv-axial .simv-axial-sign:hover, .sim-env .simv-axial .simv-axial-sign:focus-visible, .sim-env .simv-axial .simv-axial-sign[aria-pressed="true"] { opacity: 1; border-color: var(--ink); }
+.simv-axial-sign i { width: 8px; height: 8px; background: var(--sim-comp); border-radius: 4px 0 0 4px; }
+.simv-axial-sign i + i { background: var(--sim-tens); border-radius: 0 4px 4px 0; }
 .sim-env .simv-fit { position: absolute; right: 12px; bottom: 12px; z-index: 2; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--graphite); opacity: 0.65; cursor: pointer; }
 .sim-env .simv-fit:hover, .sim-env .simv-fit:focus-visible { opacity: 1; background: rgba(var(--float-rgb), 0.9); }
 /* elevação: quadradinhos A B C D */
@@ -1333,6 +1344,8 @@ dl { margin: 0 0 16px; }
 
 :root[data-theme="dark"] {
   --sim-axial: linear-gradient(90deg, #d6352b, #aab3b9, #4a90f0);
+  --sim-comp: #d6352b;
+  --sim-tens: #4a90f0;
   --paper: #15191a;
   --panel: #1c2123;
   --ink: #e6ebe9;

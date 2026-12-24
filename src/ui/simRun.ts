@@ -10,7 +10,7 @@ import { shakeFreq } from "../core/sim/shake";
 import { live, redrawAll } from "../render/SimScene";
 import { femLive } from "../render/SimDeformed";
 import { femDynAdvance, femDynStart, femDynStop, femStatic, femUntil } from "./femClient";
-import { analysisOn, useSim } from "./simStore";
+import { analysisOn, keepSign, useSim } from "./simStore";
 import { autoScale, axialLimits, type AxialLim } from "./simScale";
 
 export { autoScale };
@@ -53,7 +53,8 @@ const peak = { key: [] as unknown[], top: 0 };
  * Ponta automática da barra de cores: a maior força do ensaio. No tempo, a maior até agora (a cor não fica piscando).
  */
 function levelAxial(top: number, running: boolean) {
-  const { tool, setup, axialLim } = useSim.getState();
+  const { tool, setup, axialLim, axialSign } = useSim.getState();
+  femLive.sign = axialSign;
   const key = [workingModel(useApp.getState()), tool, setup.table, setup.shake, setup.loads, setup.selfWeight];
   if (running) {
     femLive.axialMax = Math.max(femLive.axialMax, top);
@@ -70,6 +71,15 @@ function levelAxial(top: number, running: boolean) {
 export function setAxialLim(axialLim: AxialLim) {
   useSim.setState({ axialLim });
   femLive.lim = axialLimits(axialLim, femLive.axialMax);
+  femLive.rev++;
+  redrawAll();
+}
+
+/** Liga ou desliga as duas cores (só compressão ou tração, sem o valor) e pinta de novo o que está na tela. */
+export function setAxialSign(axialSign: boolean) {
+  keepSign(axialSign);
+  useSim.setState({ axialSign });
+  femLive.sign = axialSign;
   femLive.rev++;
   redrawAll();
 }

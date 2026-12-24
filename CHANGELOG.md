@@ -24,6 +24,9 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 ## 3.2 — Modo 2D
 
+### 3.2.1 — Duas cores para compressão e tração · 23/12/2026
+- **Só compressão ou tração.** Um botão no meio da barra de cores do Simolar, acima do "0", troca o degradê por duas cores: toda peça comprimida fica vermelha e toda tracionada fica azul, para ver quais são, sem o valor. A peça sem força continua cinza. Clicar de novo volta aos valores. O modo fica lembrado e também existe na exportação do ensaio, em **Cores**.
+
 ### 3.2.0 — Modo 2D e símbolos da resistência dos materiais · 23/12/2026
 - **Modo 2D.** Uma chave **3D / 2D**, ao lado da Ajustável. Em 2D o cubo some e a montagem fica de frente, num plano só: fundações, molas, diagonais, cabos, placas e ligações, com os mesmos pontos de encaixe, R, Tab, 15°, Livre e duplo clique. O programa continua abrindo em 3D, e uma estrutura com profundidade não passa para o 2D (nada muda nela).
 - **Estaticidade em 2D.** O grau é o do pórtico plano, como nos livros: biarticulado com nós rígidos, 1; biengastado, 3.

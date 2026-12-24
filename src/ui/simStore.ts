@@ -28,6 +28,23 @@ export function setLook(look: "pecas" | "barras"): void {
   useSim.setState({ look });
 }
 
+const SIGN_KEY = "simolador:simolar-duas-cores";
+const readSign = () => {
+  try {
+    return localStorage.getItem(SIGN_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+/** Guarda neste navegador o modo de duas cores (trocar por `setAxialSign`, simRun). */
+export const keepSign = (on: boolean) => {
+  try {
+    localStorage.setItem(SIGN_KEY, on ? "1" : "0");
+  } catch {
+    /* armazenamento indisponível: ignora */
+  }
+};
+
 export interface SimState {
   /** ensaio aberto na barra (null = só olhando) */
   tool: SimTool | null;
@@ -49,6 +66,8 @@ export interface SimState {
   look: "pecas" | "barras";
   /** pontas da barra de cores escolhidas (N); null = automática. Trocar por `setAxialLim` (simRun) */
   axialLim: AxialLim;
+  /** duas cores: compressão toda vermelha e tração toda azul, sem o valor (M18). Trocar por `setAxialSign` (simRun) */
+  axialSign: boolean;
   /** escala que está valendo (a automática muda com o resultado) */
   exagNow: number;
   /** geometria do cálculo (com ela, a cena mostra a estrutura deformada) */
@@ -110,6 +129,7 @@ export const useSim = create<SimState>((set, get) => ({
   exag: 0,
   look: readLook(),
   axialLim: [null, null],
+  axialSign: readSign(),
   exagNow: 1,
   geom: null,
   res: null,

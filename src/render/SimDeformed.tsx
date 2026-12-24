@@ -9,12 +9,13 @@ import { useFrame, useThree } from "@react-three/fiber";
 import type { FemFrame, FemGeometry } from "../core/fem/engine";
 import { SAMPLES } from "../core/fem/solve";
 import { DARK } from "./SceneModel";
+import { axialTone } from "../ui/simScale";
 import { BarSymbols } from "./BarSymbols";
 import { connectorShape } from "./pieces/more";
 
-/** O que o cálculo mandou por último, a escala do movimento, a maior força normal do ensaio e as
- * pontas da barra de cores: compressão e tração (escrito pela tela, lido aqui a cada quadro). */
-export const femLive = { frame: null as FemFrame | null, exag: 1, rev: 0, axialMax: 0, lim: [0, 0] as [number, number] };
+/** O que o cálculo mandou por último, a escala do movimento, a maior força normal do ensaio, as
+ * pontas da barra de cores (compressão e tração) e se valem só duas cores, pelo sinal (escrito pela tela, lido aqui a cada quadro). */
+export const femLive = { frame: null as FemFrame | null, exag: 1, rev: 0, axialMax: 0, lim: [0, 0] as [number, number], sign: false };
 
 const C_OK = new THREE.Color(DARK ? "#aab3b9" : "#7d8a94");
 const C_BAD = new THREE.Color("#e03131");
@@ -29,8 +30,7 @@ const C_CONN = new THREE.Color(CONN_HEX);
 
 /** Cor pela força normal `n` (N; + tração), entre as pontas da barra de cores (compressão, tração). */
 function axialColor(n: number, lim: [number, number], out: THREE.Color): THREE.Color {
-  const max = lim[n < 0 ? 0 : 1];
-  const r = max > 0 ? Math.max(-1, Math.min(1, n / max)) : 0;
+  const r = axialTone(n, lim, femLive.sign);
   return out.copy(C_OK).lerp(r < 0 ? C_COMP : C_TENS, Math.abs(r));
 }
 

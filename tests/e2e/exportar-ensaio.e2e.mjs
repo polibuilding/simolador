@@ -77,6 +77,7 @@ export default async function () {
     await page.locator(".simv-broke").waitFor({ timeout: 8000 });
     await page.getByRole("button", { name: "Exportar ensaio" }).click();
     await box.getByLabel("Resolução").selectOption("720");
+    await box.getByLabel("Escala de cores").selectOption("sinal"); // duas cores (3.2.1)
     await exportAll("forca");
     assert(!errors.length, `erros na página: ${errors.join(" | ")}`);
   } finally {

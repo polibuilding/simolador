@@ -9,6 +9,7 @@ import { DynSession } from "../../src/core/fem/dynamic";
 import { Skyline, rcm } from "../../src/core/fem/skyline";
 import { untilFailure } from "../../src/core/fem/until";
 import { FemEngine } from "../../src/core/fem/engine";
+import { axialTone } from "../../src/ui/simScale";
 import { gfToN, type Load } from "../../src/core/sim/setup";
 
 const M = catalog.settings.modulo_mm as number;
@@ -16,6 +17,16 @@ const M = catalog.settings.modulo_mm as number;
 const ideal = { ...catalog, settings: { ...catalog.settings, esfera_giro_fator: 0 } } as typeof catalog;
 const none: LoadCase = { selfWeight: false, loads: [] };
 const at = (lc: LoadCase, loads: Load[]): LoadCase => ({ ...lc, loads });
+
+describe("cor da força normal (M18)", () => {
+  it("pelo valor, entre as pontas; nas duas cores, só o sinal (e cinza sem força)", () => {
+    expect(axialTone(-0.5, [1, 2], false)).toBe(-0.5);
+    expect(axialTone(0.5, [1, 2], false)).toBe(0.25);
+    expect(axialTone(-9, [1, 2], false)).toBe(-1);
+    expect([-0.5, -0.002, 0.002, 9].map((n) => axialTone(n, [1, 2], true))).toEqual([-1, -1, 1, 1]);
+    expect(axialTone(1e-6, [1, 2], true)).toBe(0);
+  });
+});
 
 describe("resolvedor em perfil", () => {
   it("resolve um sistema simétrico positivo e bate com a multiplicação", () => {

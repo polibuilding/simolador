@@ -83,6 +83,18 @@ export default async function () {
     await page.screenshot({ path: `${OUT}/simolar-escala-cores.png` });
     await axial.getByRole("button", { name: "Auto" }).click();
     assert((await lim()).every((v) => v === null) && Number(await tens.inputValue()) === auto, "Auto volta à maior força");
+    // duas cores (3.2.1): toda compressão vermelha, toda tração azul; as pontas somem e o botão fica no lugar
+    const two = axial.getByRole("button", { name: "Só compressão ou tração" });
+    const at0 = await two.boundingBox();
+    const tb = await page.locator(".simv-axial-bar").boundingBox();
+    assert(Math.abs(at0.x + at0.width / 2 - (tb.x + tb.width / 2)) < 12 && at0.y < tb.y, "o botão fica no meio, acima da barra");
+    await two.click();
+    await page.waitForTimeout(300);
+    assert((await two.getAttribute("aria-pressed")) === "true" && !(await tens.isVisible()) && Math.abs((await two.boundingBox()).x - at0.x) < 1, "duas cores: sem as pontas, com o botão no lugar");
+    assert((await sim(() => localStorage.getItem("simolador:simolar-duas-cores"))) === "1", "o modo fica lembrado");
+    await page.screenshot({ path: `${OUT}/simolar-duas-cores.png` });
+    await two.click();
+    assert(await tens.isVisible() && Number(await tens.inputValue()) === auto, "de volta às cores pelo valor");
     // elevação: quadradinhos A B C D
     await page.locator(".simv-sides button", { hasText: "D" }).click();
     assert((await sim(() => window.__simolador.sim.store.getState().side)) === "D", "a elevação passa para o lado D");

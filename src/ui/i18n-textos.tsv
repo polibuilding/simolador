@@ -1328,3 +1328,7 @@ Inserir a elevação	Insert the elevation	Insertar el alzado
 ELEVAÇÃO	ELEVATION	ALZADO
 Escala dos desenhos	Drawing scale	Escala de los dibujos
 Peça da 2.x: ligue a chave Ajustável para colocar.	2.x piece: turn the Adjustable switch on to place it.	Pieza de la 2.x: activa la llave Ajustable para colocarla.
+Só compressão ou tração	Compression or tension only	Solo compresión o tracción
+Voltar às cores pelo valor da força	Back to colours by force value	Volver a los colores por el valor de la fuerza
+Só duas cores: toda compressão vermelha e toda tração azul	Two colours only: all compression red and all tension blue	Solo dos colores: toda compresión roja y toda tracción azul
+Vermelho: comprimida. Azul: tracionada. Cinza: sem força ao longo dela.	Red: in compression. Blue: in tension. Grey: no force along it.	Rojo: comprimida. Azul: traccionada. Gris: sin fuerza a lo largo.

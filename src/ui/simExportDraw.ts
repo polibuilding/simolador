@@ -102,12 +102,16 @@ function drawAxial(g: CanvasRenderingContext2D, t: Take, x: number, y: number, u
     g.textAlign = "right";
     g.fillText(b, x + w, yy);
   };
-  row(tr("Compressão"), "", tr("Tração"), y - 34 * u);
-  row(num(0), "0", num(1), y);
+  // duas cores: sem as pontas, então a barra desce para a borda
+  const y1 = t.axial.sign ? y + 20 * u : y;
+  row(tr("Compressão"), "", tr("Tração"), y1 - 34 * u);
+  if (!t.axial.sign) row(num(0), "0", num(1), y);
   const bar = g.createLinearGradient(x, 0, x + w, 0);
-  axialStops().forEach((k, i) => bar.addColorStop(i / 2, k));
+  const [comp, none, tens] = axialStops();
+  if (t.axial.sign) ([[0, comp], [0.5, comp], [0.5, tens], [1, tens]] as const).forEach(([at, k]) => bar.addColorStop(at, k));
+  else [comp, none, tens].forEach((k, i) => bar.addColorStop(i / 2, k));
   g.fillStyle = bar;
-  g.fillRect(x, y - 27 * u, w, 9 * u);
+  g.fillRect(x, y1 - 27 * u, w, 9 * u);
   g.restore();
 }
 /** As três cores da barra (compressão, nada, tração), as mesmas da tela. */

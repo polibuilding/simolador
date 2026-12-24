@@ -1,10 +1,11 @@
 // Barra de cores da força nas molas e nos tirantes (3.1.3, regra M18): discreta, no canto de baixo à esquerda da
 // isométrica. As pontas nivelam pela maior força do ensaio; cada uma pode ser trocada (número, setas ou roda do mouse)
-// para destacar as forças pequenas. O que passa da ponta fica na cor cheia.
+// para destacar as forças pequenas. O que passa da ponta fica na cor cheia. O botão do meio troca para duas cores: toda
+// compressão vermelha e toda tração azul, sem o valor.
 import { useEffect, useRef, useState } from "react";
 import { gfToN, nToGf } from "../core/sim/setup";
 import { axialLimits, type AxialLim } from "./simScale";
-import { setAxialLim } from "./simRun";
+import { setAxialLim, setAxialSign } from "./simRun";
 import { analysisOn, useSim } from "./simStore";
 
 const show = (g: number) => g.toLocaleString("pt-BR", { maximumFractionDigits: g < 10 ? 1 : 0, useGrouping: false });
@@ -52,6 +53,7 @@ export function AxialScale() {
   const on = useSim(analysisOn);
   const res = useSim((s) => s.res);
   const lim = useSim((s) => s.axialLim);
+  const sign = useSim((s) => s.axialSign);
   const bar = useRef<HTMLDivElement>(null);
   const top = res?.axialMax ?? 0;
   const [c, t] = axialLimits(lim, top);
@@ -63,10 +65,11 @@ export function AxialScale() {
   const latest = useRef({ c, t, set });
   latest.current = { c, t, set };
   const shown = on && !!res && top > 0;
+  const scaled = shown && !sign; // nas duas cores não há pontas para mudar
   // a roda do mouse na metade da compressão ou da tração muda aquela ponta
   useEffect(() => {
     const el = bar.current;
-    if (!el) return;
+    if (!el || !scaled) return;
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
       const r = el.getBoundingClientRect();
@@ -76,19 +79,26 @@ export function AxialScale() {
     };
     el.addEventListener("wheel", wheel, { passive: false });
     return () => el.removeEventListener("wheel", wheel);
-  }, [shown]);
+  }, [scaled]);
   if (!shown) return null;
   const [nowC, nowT] = res.axialNow;
   const mark = (n: number, max: number) => Math.min(1, n / max) * 50;
   const manual = lim[0] !== null || lim[1] !== null;
   return (
-    <div className="simv-axial" ref={bar} role="group" aria-label="Escala de cores">
-      <div className="simv-axial-row"><span>Compressão</span><span>Tração</span></div>
-      <div className="simv-axial-bar" title="Força ao longo de cada mola e tirante. Os riscos são a maior compressão e a maior tração de agora.">
-        {nowC > 0 && <i style={{ left: `${50 - mark(nowC, c)}%` }} />}
-        {nowT > 0 && <i style={{ left: `${50 + mark(nowT, t)}%` }} />}
-      </div>
+    <div className={`simv-axial${sign ? " sign" : ""}`} ref={bar} role="group" aria-label="Escala de cores">
       <div className="simv-axial-row">
+        <span>Compressão</span>
+        <button className="simv-axial-sign" aria-pressed={sign} aria-label="Só compressão ou tração" onClick={(e) => (setAxialSign(!sign), e.currentTarget.blur())}
+          title={sign ? "Voltar às cores pelo valor da força" : "Só duas cores: toda compressão vermelha e toda tração azul"}>
+          <i /><i />
+        </button>
+        <span>Tração</span>
+      </div>
+      <div className="simv-axial-bar" title={sign ? "Vermelho: comprimida. Azul: tracionada. Cinza: sem força ao longo dela." : "Força ao longo de cada mola e tirante. Os riscos são a maior compressão e a maior tração de agora."}>
+        {!sign && nowC > 0 && <i style={{ left: `${50 - mark(nowC, c)}%` }} />}
+        {!sign && nowT > 0 && <i style={{ left: `${50 + mark(nowT, t)}%` }} />}
+      </div>
+      <div className="simv-axial-row ends">
         <span>{nowC > c * 1.001 && "≥ "}<AxialInput g={nToGf(c)} manual={lim[0] !== null} label="Ponta da compressão (g)" onChange={(g) => set(0, g)} /> g</span>
         {manual ? <button onClick={() => setAxialLim([null, null])} title="Nivelar as duas pontas pela maior força do ensaio">Auto</button> : <span>0</span>}
         <span>{nowT > t * 1.001 && "≥ "}<AxialInput g={nToGf(t)} manual={lim[1] !== null} label="Ponta da tração (g)" onChange={(g) => set(1, g)} /> g</span>

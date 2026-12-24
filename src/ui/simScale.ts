@@ -17,3 +17,16 @@ export type AxialLim = [number | null, number | null];
 
 /** Pontas que valem: as escolhidas ou, no automático, a maior força do ensaio (a mesma dos dois lados). */
 export const axialLimits = (lim: AxialLim, top: number): [number, number] => [lim[0] ?? top, lim[1] ?? top];
+
+/** Abaixo disto (N; ≈ 0,05 g) a peça não trabalha no eixo: fica cinza também no modo de duas cores. */
+export const AXIAL_ZERO = 5e-4;
+
+/**
+ * Tom da força normal `n` (N; + tração): −1 = compressão cheia, 0 = cinza, 1 = tração cheia. Pelo valor, entre as pontas
+ * `lim`; no modo de duas cores (`sign`, M18), só o sinal conta.
+ */
+export function axialTone(n: number, lim: [number, number], sign: boolean): number {
+  if (sign) return Math.abs(n) < AXIAL_ZERO ? 0 : Math.sign(n);
+  const max = lim[n < 0 ? 0 : 1];
+  return max > 0 ? Math.max(-1, Math.min(1, n / max)) : 0;
+}

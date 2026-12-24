@@ -63,7 +63,7 @@ export function SimExport({ onClose }: { onClose: () => void }) {
   const [seconds, setSeconds] = useState(6);
   // cores: se a pessoa mudou as pontas na tela, o vídeo começa com elas
   const screen = useSim.getState();
-  const [colors, setColors] = useState<"auto" | "fixa" | "sem">(screen.axialLim.some((v) => v !== null) ? "fixa" : "auto");
+  const [colors, setColors] = useState<"auto" | "fixa" | "sinal" | "sem">(screen.axialSign ? "sinal" : screen.axialLim.some((v) => v !== null) ? "fixa" : "auto");
   const [lim, setLim] = useState<[number, number]>(() => axialLimits(screen.axialLim, screen.res?.axialMax || gfToN(100)));
   const [left, setLeft] = useState<View>("plan");
   const [right, setRight] = useState<View>(useSim.getState().side);
@@ -78,7 +78,7 @@ export function SimExport({ onClose }: { onClose: () => void }) {
   // modo 2D: uma vista só, a elevação, na largura toda (T7)
   const flat = model.flat !== undefined;
   const shown: View[] = flat ? ["iso"] : [left, right];
-  const opts = { fps, speed: dyn ? speed : 1, exag, seconds, axialLim: (colors === "fixa" ? lim : [null, null]) as [number | null, number | null], axialHidden: colors === "sem" };
+  const opts = { fps, speed: dyn ? speed : 1, exag, seconds, axialLim: (colors === "fixa" ? lim : [null, null]) as [number | null, number | null], axialHidden: colors === "sem", axialSign: colors === "sinal" || (colors === "sem" && screen.axialSign) };
   const length = videoSeconds(tool, setup, run, opts);
   const tooLong = length > MAX_VIDEO_S;
 
@@ -106,6 +106,7 @@ export function SimExport({ onClose }: { onClose: () => void }) {
     femLive.frame = shot.frame;
     femLive.exag = e;
     femLive.lim = take.axial.lim;
+    femLive.sign = take.axial.sign;
     femLive.rev++;
     live.base.set(b[0] * e, b[1] * e, b[2] * e);
     if (take.tool === "mesa") live.ball = new THREE.Vector3(...ballAt(take.run, shot.x, (b[0] * take.run.push[0] + b[2] * take.run.push[2]) * e));
@@ -117,7 +118,7 @@ export function SimExport({ onClose }: { onClose: () => void }) {
     stop.current = false;
     setNote(null);
     // o que a tela mostrava volta no fim
-    const before = { frame: femLive.frame, exag: femLive.exag, lim: femLive.lim, base: live.base.clone(), ball: live.ball?.clone() ?? null };
+    const before = { frame: femLive.frame, exag: femLive.exag, lim: femLive.lim, sign: femLive.sign, base: live.base.clone(), ball: live.ball?.clone() ?? null };
     const fem = (engine.current = createFem());
     let out: VideoOut | null = null;
     const check = () => {
@@ -175,6 +176,7 @@ export function SimExport({ onClose }: { onClose: () => void }) {
       femLive.frame = before.frame;
       femLive.exag = before.exag;
       femLive.lim = before.lim;
+      femLive.sign = before.sign;
       femLive.rev++;
       live.base.copy(before.base);
       live.ball = before.ball;
@@ -225,7 +227,7 @@ export function SimExport({ onClose }: { onClose: () => void }) {
           </Field>
           <Field label="Cores">
             <span className="simx-row">
-              <Pick label="Escala de cores" value={colors} options={[["auto", "Pela maior força"], ["fixa", "Definir valores"], ["sem", "Sem a barra"]]} onChange={setColors} />
+              <Pick label="Escala de cores" value={colors} options={[["auto", "Pela maior força"], ["fixa", "Definir valores"], ["sinal", "Só compressão ou tração"], ["sem", "Sem a barra"]]} onChange={setColors} />
             </span>
           </Field>
           {colors === "fixa" && (
