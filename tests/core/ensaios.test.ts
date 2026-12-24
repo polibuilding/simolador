@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 import { catalog } from "../../src/core/catalog";
 import { structureMass } from "../../src/core/inventory";
 import { emptyModel, type Model } from "../../src/core/model";
-import { cleanSetup, defaultSetup, dirVector, gfToN, nToGf, type SimSetup } from "../../src/core/sim/setup";
+import { cleanSetup, defaultSetup, dirVector, gfToN, nToGf, type SimSetup, shakeDir } from "../../src/core/sim/setup";
 import { loadForces, lumpedMasses, plateArea, selfWeightForces, staticForces, windForces } from "../../src/core/sim/forces";
+import { FemEngine } from "../../src/core/fem/engine";
 import { ballAt, ballRadiusMm, exitSpeed, isSmallSide, smallSide, tableAt, tableRect, tableRun } from "../../src/core/sim/table";
 import { maxAmp, peakAccelG, shakeStart, shakeStep } from "../../src/core/sim/shake";
 
@@ -192,5 +193,47 @@ describe("mesa vibratória", () => {
     let st = shakeStart();
     for (let i = 0; i < 600; i++) st = shakeStep(st, sw, 1 / 60).state;
     expect(st.freq).toBeCloseTo(5, 6);
+  });
+});
+
+describe("direção da vibração e câmera lenta (3.1.1, M8)", () => {
+  it("o ângulo vai de X (0°) a Y (90°, z do mundo)", () => {
+    expect(shakeDir(0)).toEqual([1, 0, 0]);
+    expect(shakeDir(90)).toEqual([0, 0, 1]);
+    expect(shakeDir(30)[0]).toBeCloseTo(Math.cos(Math.PI / 6), 9);
+    expect(shakeDir(30)[2]).toBeCloseTo(0.5, 9);
+  });
+  const post = () => {
+    const m = emptyModel();
+    m.nodes = { g: { id: "g", kind: "support", pos: [3, 0, 3] }, t: { id: "t", kind: "sphere", pos: [3, 6, 3] } };
+    m.members = { p: { id: "p", code: "B6", a: "g", b: "t" } };
+    m.connectors = {
+      r: { id: "r", code: "RC90", node: "g", dirs: [[0, 1, 0], [1, 0, 0]], base: true },
+      s: { id: "s", code: "RC90", node: "g", dirs: [[0, 1, 0], [0, 0, 1]], base: true },
+    };
+    return m;
+  };
+  const run = (angle: number, dt: number) => {
+    const e = new FemEngine();
+    const lc = { selfWeight: true, loads: [] };
+    const shake = { ...defaultSetup(catalog).shake, angle, freq: 2, ampMm: 1 };
+    e.dynStart({ catalog, model: post(), lc, mode: "vibracao", angle });
+    const trace: number[] = [];
+    let frame = null;
+    for (let t = dt; t < 0.5; t += dt) {
+      const r = e.dynAdvance({ t, shake });
+      trace.push(...r.trace);
+      frame = r.frame;
+    }
+    return { trace, frame: frame! };
+  };
+  it("a 45° o pilar responde igual em X e em Y; a base anda na direção", () => {
+    const { frame } = run(45, 0.02);
+    const i = 3; // o topo é o segundo nó
+    expect(frame.node[i]).toBeCloseTo(frame.node[i + 2], 4);
+    expect(frame.base[0]).toBeCloseTo(frame.base[2], 9);
+  });
+  it("em câmera lenta (pedidos de 1 passo), o gráfico não fica vazio", () => {
+    expect(run(0, 0.002).trace.length).toBeGreaterThan(150);
   });
 });

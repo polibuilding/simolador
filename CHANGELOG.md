@@ -24,6 +24,12 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 ## 3.1 — Estaticidade na montagem e cálculo não linear
 
+### 3.1.1 — Exportar ensaio e vibração em qualquer ângulo · 23/12/2026
+- **Exportar ensaio.** Ao lado de "Resultados", o botão gera um **vídeo MP4** e um **resumo em PDF** de uma página. Vale para força, sobrecarga, vento, mesa e vibração. O vídeo mostra duas vistas à escolha, os valores, o gráfico e o que rompeu. Dá para escolher a resolução, os quadros por segundo, a câmera lenta e a escala. Funciona sem internet.
+- **Vibração em ângulo.** Além de X e Y, a mesa vibratória aceita qualquer ângulo de 0° (X) a 90° (Y). Duas setas azuis na borda da mesa mostram a direção.
+- **Mesa da competição.** O lado da batida fica só com os botões A, B, C e D, sem descrição nem marca nos lados menores.
+- **Gráfico em câmera lenta.** Em ⅛×, o gráfico do deslocamento podia ficar vazio. Corrigido.
+
 ### 3.1.0 — Estaticidade na montagem, giro na esfera e mola flambada · 23/12/2026
 Revisão do Simolar com a torre "abece-risole" da equipe. Antes, ela saía "não fica de pé, 100000 %" em qualquer ensaio, o vento dava 102 m de deslocamento e a mesa parava em 0 s.
 - **Botão Estaticidade** entre Pranchas e Simolar. Ele abre o painel sem sair da montagem, para acertar a geometria antes dos ensaios. As peças sugeridas entram na montagem, com Desfazer, e **Ensaiar no Simolar →** leva aos ensaios.

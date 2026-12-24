@@ -1225,3 +1225,46 @@ não segura (vira mecanismo)	does not hold (becomes a mechanism)	no sostiene (se
 Não fica de pé parada: tomba com {1}× o próprio peso. Trave antes do ensaio (Estaticidade).	Does not stand at rest: it tips over at {1}× its own weight. Brace it before the test (Statics).	No se sostiene en reposo: se vuelca con {1}× su propio peso. Trábela antes del ensayo (Estaticidad).
 Não fica de pé parada: trave antes do ensaio (Estaticidade).	Does not stand at rest: brace it before the test (Statics).	No se sostiene en reposo: trábela antes del ensayo (Estaticidad).
 A isométrica mostra como ela tomba (a forma, sem escala).	The isometric shows how it tips over (the shape, not to scale).	La isométrica muestra cómo se vuelca (la forma, sin escala).
+Ângulo da vibração (graus, de X para Y)	Vibration angle (degrees, from X to Y)	Ángulo de la vibración (grados, de X a Y)
+Exportar ensaio	Export test	Exportar ensayo
+Vídeo e resumo em PDF deste ensaio	Video and PDF summary of this test	Video y resumen en PDF de este ensayo
+Exportar	Export	Exportar
+Arquivos	Files	Archivos
+Vídeo	Video	Video
+Resumo em PDF	PDF summary	Resumen en PDF
+Qualidade	Quality	Calidad
+Duração	Duration	Duración
+Automática	Automatic	Automática
+Lateral {1}	Side {1}	Lateral {1}
+{1} qps	{1} fps	{1} fps
+Vídeo de até {1} s	Video of up to {1} s	Video de hasta {1} s
+Vídeo de {1} s: o máximo é {2} s. Aumente a velocidade.	{1} s video: the maximum is {2} s. Increase the speed.	Video de {1} s: el máximo es {2} s. Aumente la velocidad.
+Calculando o ensaio	Computing the test	Calculando el ensayo
+Gravando o vídeo	Recording the video	Grabando el video
+Fazendo o PDF	Making the PDF	Haciendo el PDF
+Pronto: os arquivos foram para os downloads.	Done: the files are in your downloads.	Listo: los archivos están en las descargas.
+Pronto. Este navegador não grava H.264: se o vídeo não abrir, exporte pelo Chrome ou Edge.	Done. This browser cannot record H.264: if the video does not open, export from Chrome or Edge.	Listo. Este navegador no graba H.264: si el video no abre, exporte desde Chrome o Edge.
+Este navegador não grava vídeo: use o Chrome ou o Edge	This browser cannot record video: use Chrome or Edge	Este navegador no graba video: use Chrome o Edge
+Este navegador não grava vídeo: use o Chrome ou o Edge, ou exporte só o PDF.	This browser cannot record video: use Chrome or Edge, or export only the PDF.	Este navegador no graba video: use Chrome o Edge, o exporte solo el PDF.
+Lado	Side	Lado
+bola	ball	bola
+altura	height	altura
+direção	direction	dirección
+vem do lado	comes from side	viene del lado
+cargas	loads	cargas
+Tempo	Time	Tiempo
+Depois da batida	After the impact	Después del golpe
+1ª frequência	1st frequency	1ª frecuencia
+Carga	Load	Carga
+Resultante	Resultant	Resultante
+Deslocamento	Displacement	Desplazamiento
+Peso da estrutura	Structure weight	Peso de la estructura
+Rompeu com	Broke at	Se rompió con
+Maior deslocamento com a carga (mm)	Largest displacement with the load (mm)	Mayor desplazamiento con la carga (mm)
+câmera lenta	slow motion	cámara lenta
+deformada	deformed shape	deformada
+No rompimento	At failure	En la rotura
+No maior deslocamento	At the largest displacement	En el mayor desplazamiento
+Nada soltou neste ensaio.	Nothing came loose in this test.	Nada se soltó en este ensayo.
+cinza: mesa · preto: topo, em relação à mesa	gray: table · black: top, relative to the table	gris: mesa · negro: tope, respecto a la mesa
+Parâmetros físicos usados	Physical parameters used	Parámetros físicos usados

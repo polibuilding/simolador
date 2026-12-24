@@ -67,6 +67,8 @@ export interface SimState {
   /** "até romper": a carga que rompe */
   until: { loadId: string; g: number; text: string } | null;
   busy: boolean;
+  /** janela de exportar o ensaio aberta */
+  exporting: boolean;
   /** pedido de recomeçar o ensaio (o laço zera o tempo) */
   resetRev: number;
   /** dica do rodapé do ambiente */
@@ -108,6 +110,7 @@ export const useSim = create<SimState>((set, get) => ({
   failure: null,
   until: null,
   busy: false,
+  exporting: false,
   resetRev: 0,
   hint: "",
   hover: null,

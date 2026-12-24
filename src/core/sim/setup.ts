@@ -67,9 +67,10 @@ export interface TableSetup {
   heightMm: number;
 }
 
-/** Mesa vibratória: movimento imposto à base, num eixo da tela. */
+/** Mesa vibratória: movimento imposto à base, numa direção horizontal da tela. */
 export interface ShakeSetup {
-  axis: "X" | "Y";
+  /** direção (graus, vista de cima): 0 = X, 90 = Y */
+  angle: number;
   /** seno: frequência fixa (muda ao vivo); varredura: de f0 a f1 em `sweepS` segundos */
   mode: "seno" | "varredura";
   freq: number;
@@ -89,6 +90,13 @@ export interface SimSetup {
   shake: ShakeSetup;
 }
 
+/** Direção da mesa vibratória no mundo (X da tela = x, Y da tela = z). */
+export function shakeDir(angle: number): Vec3 {
+  const a = (angle * Math.PI) / 180;
+  const clean = (v: number) => (Math.abs(v) < 1e-12 ? 0 : v);
+  return [clean(Math.cos(a)), 0, clean(Math.sin(a))];
+}
+
 /** Limites da mesa vibratória (como uma mesa de ensaio pequena de laboratório). */
 export const SHAKE_LIMITS = { fMin: 0.2, fMax: 20, ampMax: 25, accMaxG: 2 };
 
@@ -100,7 +108,7 @@ export function defaultSetup(cat: Catalog, side: Side = "D"): SimSetup {
     loads: [],
     wind: { azimuth: 0, speed: 5 },
     table: { side, ballG: (s.bola_massa_g as number) ?? 100, heightMm: (s.bola_altura_mm as number) ?? 250 },
-    shake: { axis: side === "A" || side === "C" ? "Y" : "X", mode: "seno", freq: 2, ampMm: 3, f0: 0.5, f1: 8, sweepS: 30 },
+    shake: { angle: side === "A" || side === "C" ? 90 : 0, mode: "seno", freq: 2, ampMm: 3, f0: 0.5, f1: 8, sweepS: 30 },
   };
 }
 

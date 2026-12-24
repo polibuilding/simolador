@@ -6,12 +6,12 @@
 // (frameloop "demand": só desenha quando pedido). Assim a montagem por baixo não é redesenhada a cada quadro.
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import { Canvas, useFrame, useThree, type RootState, type ThreeEvent } from "@react-three/fiber";
 import { Html, Line, OrbitControls, OrthographicCamera } from "@react-three/drei";
 import { catalog } from "../core/catalog";
 import type { Model, Vec3 } from "../core/model";
 import { lumpedMasses, memberPoint, plateArea, windForces } from "../core/sim/forces";
-import { dirVector, nToGf, SIDE_OUT, worldOf, type Load, type Side } from "../core/sim/setup";
+import { dirVector, nToGf, shakeDir, SIDE_OUT, worldOf, type Load, type Side } from "../core/sim/setup";
 import { TABLE_THICK_MM, tableRect, tableRun, type TableRun } from "../core/sim/table";
 import { structureMass } from "../core/inventory";
 import { sceneBackground } from "../ui/prefs";
@@ -240,6 +240,25 @@ function TableOutline() {
       {[[r.x0, r.z0], [r.x1, r.z0], [r.x1, r.z1], [r.x0, r.z1]].map(([x, z], i) => (
         <Line key={i} points={[[x, y0, z], [x, y1, z]]} color={color} lineWidth={1} transparent opacity={0.5} />
       ))}
+    </>
+  );
+}
+
+/** Mesa vibratória: duas setas nas bordas da mesa, na direção em que ela vai e volta. */
+function ShakeArrows() {
+  const model = useSimModel();
+  const angle = useSim((s) => s.setup.shake.angle);
+  const r = useMemo(() => tableRect(catalog, model), [model]);
+  const d = V(shakeDir(angle));
+  const c = new THREE.Vector3((r.x0 + r.x1) / 2, -4, (r.z0 + r.z1) / 2);
+  // até a borda do tampo, na direção
+  const reach = Math.min(Math.abs(d.x) > 1e-6 ? (r.x1 - r.x0) / 2 / Math.abs(d.x) : Infinity, Math.abs(d.z) > 1e-6 ? (r.z1 - r.z0) / 2 / Math.abs(d.z) : Infinity);
+  return (
+    <>
+      {[1, -1].map((k) => {
+        const dir = d.clone().multiplyScalar(k);
+        return <Arrow key={k} at={c.clone().addScaledVector(dir, reach - 4)} dir={dir} len={32} color={WIND_COLOR} width={2} front />;
+      })}
     </>
   );
 }
@@ -492,7 +511,8 @@ function TestHook() {
 
 /* ---------- a cena ---------- */
 
-export function SimCanvas({ view }: { view: "iso" | "plan" | Side }) {
+/** `capture`: a cena para exportar o ensaio (fora da tela, sem mouse): só desenha quando mandam (`advance`). */
+export function SimCanvas({ view, capture }: { view: "iso" | "plan" | Side; capture?: (s: RootState) => void }) {
   const tool = useSim((s) => s.tool);
   const model = useSimModel();
   const iso = view === "iso";
@@ -503,29 +523,31 @@ export function SimCanvas({ view }: { view: "iso" | "plan" | Side }) {
   const bars = useSim((s) => s.look === "barras") && analysis && !!geom;
   return (
     <Canvas
-      frameloop="demand"
-      dpr={[1, 2]}
+      frameloop={capture ? "never" : "demand"}
+      dpr={capture ? 1 : [1, 2]}
+      onCreated={capture}
       camera={iso ? { position: [400, 300, 500], fov: 35, near: 1, far: 60000 } : undefined}
-      onPointerMissed={() => iso && useSim.setState({ picked: null })}
+      onPointerMissed={() => iso && !capture && useSim.setState({ picked: null })}
     >
       <color attach="background" args={[sceneBackground(APPEARANCE)]} />
       <ambientLight intensity={0.55} />
       <hemisphereLight args={["#ffffff", "#9aa3a0", 0.9]} />
       <directionalLight position={[300, 600, 400]} intensity={1.1} />
-      <Redraw />
+      {!capture && <Redraw />}
       {iso ? <IsoCamera /> : <LockedCamera view={view} />}
-      {iso && <TestHook />}
+      {iso && !capture && <TestHook />}
       <MovingRoot>
         {!bars && <Boards model={model} passive />}
         {table && <TableOutline />}
+        {tool === "vibracao" && <ShakeArrows />}
         {/* nos ensaios, a estrutura calculada (deformada, com as cores do esforço); na estaticidade, as peças */}
         {analysis && geom ? <DeformedView geo={geom} bars={bars} /> : <SimModelView />}
-        {iso && <GhostView />}
+        {iso && !capture && <GhostView />}
         <SimShowView />
         <SelfWeight />
-        <LoadArrows labels={iso} />
-        {iso && <PickLayer />}
-        {iso && analysis && <TargetMarks />}
+        <LoadArrows labels={iso && !capture} />
+        {iso && !capture && <PickLayer />}
+        {iso && !capture && analysis && <TargetMarks />}
       </MovingRoot>
       {tool === "mesa" && <RampAndBall />}
       {tool === "vento" && <Wind />}

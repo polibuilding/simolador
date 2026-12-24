@@ -287,7 +287,7 @@ Objetivo: o siMOLAdor pode ser **baixado no site da equipe** e usado sem interne
 
 O número aparece no rodapé, depois das logos; o histórico fica em `CHANGELOG.md` e cada versão tem uma etiqueta no Git (`v1.0.0`, `v1.8.2`…).
 
-- **1.x — geométrica** (atual: 3.1.0; em andamento: §15, Fase R — R1 a R4 e R6 (em parte) feitos; R5 em estimativas, falta medir): montar com as peças e regras reais do kit e gerar as pranchas.
+- **1.x — geométrica** (atual: 3.1.1; em andamento: §15, Fase R — R1 a R4 e R6 (em parte) feitos; R5 em estimativas, falta medir): montar com as peças e regras reais do kit e gerar as pranchas.
 - **2.x — arquitetônica**: flexibilidade, ajustabilidade e criação de peças próprias para representar e simular estruturas que fogem das limitações das peças atuais do kit. O instrumento é o **Kit X** (barra, placa e RC de qualquer ângulo, catálogo próprio e arquivo `.kit`, §11).
 - **3.x — de engenharia**: deformação, estaticidade e estabilidade.
 
@@ -617,7 +617,9 @@ Os testes ficam em `tests/core/calculo.test.ts`. Eles conferem contra contas fec
 
 Na Estrutura 01, com a bola padrão (100 g a 25 cm), o pico de esforço vem da resposta da torre perto da ressonância (≈ 0,09 s). As diagonais e as GC são as primeiras a chegar no limite. É o resultado que a medição dos ímãs (T2) e o vídeo sem torre (T15) vão confirmar ou corrigir.
 
-### 10.9 Exportar ensaio (pedido da equipe, 21/12/2026; para depois do cálculo)
+### 10.9 Exportar ensaio (pedido da equipe, 21/12/2026; ✅ feito na 3.1.1, regra M17)
+
+**Como ficou (3.1.1, 23/12/2026).** `ui/SimExport.tsx` (janela e as duas cenas fora da tela), `simExportRun.ts` (o ensaio refeito, quadro a quadro, num motor próprio: `createFem` em `femClient.ts`), `simExportDraw.ts` (faixa do vídeo, gráfico e PDF) e `simExportVideo.ts` (WebCodecs + a biblioteca `mp4-muxer`; H.264 e, na falta dele, VP9). Diferenças da proposta abaixo: sem WebCodecs sai só o PDF (sem o WebM), e a faixa de baixo é fixa.
 
 **O que a equipe quer.** Depois de um ensaio, aparece o botão **Exportar ensaio**. Vale para a força até o rompimento, o vento, a mesa e a vibração. O resultado é:
 

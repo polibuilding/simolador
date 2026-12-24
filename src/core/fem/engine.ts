@@ -3,7 +3,7 @@
 // uso e o que rompe. Roda no Web Worker (`fem.worker.ts`); sem worker, a tela usa o mesmo motor (`ui/femClient.ts`).
 import type { Catalog } from "../catalog";
 import type { Model, Vec3 } from "../model";
-import { SIDE_OUT, type ShakeSetup, type Side } from "../sim/setup";
+import { SIDE_OUT, shakeDir, type ShakeSetup, type Side } from "../sim/setup";
 import { shakeStart, shakeStep, type ShakeState } from "../sim/shake";
 import { tableRun } from "../sim/table";
 import { buildFem, nodeDisp, type Fem } from "./build";
@@ -66,9 +66,9 @@ export type UntilReply =
   | { kind: "nao"; g: number };
 export interface DynStartRequest extends StaticRequest {
   mode: "mesa" | "vibracao";
-  /** mesa: lado da batida, bola e altura; vibração: eixo */
+  /** mesa: lado da batida, bola e altura; vibração: direção em graus (0 = X, 90 = Y) */
   table?: { side: Side; ballG: number; heightMm: number };
-  axis?: "X" | "Y";
+  angle?: number;
 }
 export interface DynInfo {
   geometry: FemGeometry;
@@ -174,6 +174,8 @@ export class FemEngine {
   private shake: ShakeState = shakeStart();
   private shakeAxis: Vec3 = [1, 0, 0];
   private top = -1;
+  /** passos do ensaio inteiro: em câmera lenta cada pedido anda 1 ou 2 passos, e o contador não pode recomeçar */
+  private count = 0;
   private stopped: Check | null = null;
   /** desde quando cada conferência está passando do limite (s) */
   private over = new Map<string, number>();
@@ -218,6 +220,7 @@ export class FemEngine {
   dynStart(req: DynStartRequest): DynInfo {
     this.stopped = null;
     this.over.clear();
+    this.count = 0;
     const fixed = buildFem(req.catalog, req.model);
     if (req.mode === "mesa" && req.table) {
       const out = SIDE_OUT[req.table.side];
@@ -237,7 +240,7 @@ export class FemEngine {
       const f1Fixed = fixedFrequency(fixed, this.dyn.state);
       return { geometry: geometryOf(fem), frame: frameOf(fem, f.u, f.report, this.dyn.loads, 0, [0, 0, 0]), f1: this.dyn.f1, f1Fixed, tImpact: run.tImpact, v0, tableMassG, stand: standing(fixed, req.lc) };
     }
-    const axis: Vec3 = req.axis === "Y" ? [0, 0, 1] : [1, 0, 0];
+    const axis = shakeDir(req.angle ?? 0);
     this.dyn = new DynSession(fixed, req.lc, { shakeAxis: axis, dt: DT });
     this.shakeAxis = axis;
     this.shake = shakeStart();
@@ -269,13 +272,14 @@ export class FemEngine {
       }
       d.step(acc);
       n++;
+      const c = ++this.count;
       // confere a cada ≈ 2 ms e guarda o gráfico a cada ≈ 5 ms
-      if (n % Math.max(1, Math.round(0.002 / d.dt)) === 0) {
+      if (c % Math.max(1, Math.round(0.002 / d.dt)) === 0) {
         const rep = d.frame().report;
         failed = this.persist(rep.failures, d.t);
         if (failed) this.stopped = failed;
       }
-      if (n % Math.max(1, Math.round(0.005 / d.dt)) === 0) {
+      if (c % Math.max(1, Math.round(0.005 / d.dt)) === 0) {
         const b = d.base();
         const topRel = along(d.u) - (fem.tableDof >= 0 ? b : 0);
         trace.push(d.t, b, topRel);

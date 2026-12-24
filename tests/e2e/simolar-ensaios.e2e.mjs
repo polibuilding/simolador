@@ -152,7 +152,7 @@ export default async function () {
     await tool(/Vibração/);
     await page.keyboard.press(" ");
     await page.waitForFunction(() => window.__simolador.sim.store.getState().t > 0.2, null, { timeout: 15000 });
-    const freq = page.locator(".simv-card .simv-box").first();
+    const freq = page.locator('.simv-card .simv-box[aria-label="Frequência (Hz)"]');
     await freq.fill("6");
     await freq.press("Enter");
     await page.waitForTimeout(600);

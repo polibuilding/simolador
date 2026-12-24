@@ -43,7 +43,7 @@ export function applyFrame(frame: FemFrame, geometry: FemGeometry, dynamic: bool
 }
 
 /** O quadro com o modo da flambagem no lugar dos deslocamentos: o que mais anda vai 8 % do tamanho da estrutura. */
-function modeFrame(frame: FemFrame, g: FemGeometry): FemFrame {
+export function modeFrame(frame: FemFrame, g: FemGeometry): FemFrame {
   const A = 0.08 * g.size;
   const m = frame.mode!;
   const node = Float32Array.from(m, (v) => v * A);
@@ -149,7 +149,7 @@ export function useDynamicLoop(run: TableRun, onTrace: (trace: number[], span: n
   const dyn = tool === "mesa" || tool === "vibracao";
 
   // recomeça quando muda o ensaio, a montagem, as escolhas (menos a frequência/amplitude da vibração, que mudam ao vivo)
-  const shakeKey = `${setup.shake.axis}`;
+  const shakeKey = `${setup.shake.angle}`;
   useEffect(() => {
     ses.current = null;
     void femDynStop().catch(() => undefined);
@@ -181,7 +181,7 @@ export function useDynamicLoop(run: TableRun, onTrace: (trace: number[], span: n
           catalog, model, lc: caseOf(st.setup, false),
           mode: st.tool === "mesa" ? "mesa" : "vibracao",
           table: st.setup.table,
-          axis: st.setup.shake.axis,
+          angle: st.setup.shake.angle,
         });
         if (!alive || ses.current !== s) return;
         if (info.stand !== null && info.stand < 1) {

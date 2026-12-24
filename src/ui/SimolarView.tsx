@@ -7,11 +7,11 @@
 // deformação, os esforços e o rompimento chegam com o cálculo da estrutura (3.1 estática e 3.4 dinâmica): a tela
 // já tem o lugar deles (quadros `SimFrame` com `disp` e `failures`).
 import { VERSION_SHORT } from "../version";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { catalog } from "../core/catalog";
 import { lumpedMasses, loadForces, plateArea, windForces } from "../core/sim/forces";
 import { AXIS_DIRS, gfToN, nToGf, SIDES, type AxisDir, type Load, type Side, type SimTool } from "../core/sim/setup";
-import { ballRadiusMm, isSmallSide, tableRect } from "../core/sim/table";
+import { ballRadiusMm } from "../core/sim/table";
 import { maxAmp, peakAccelG, shakeFreq } from "../core/sim/shake";
 import { live, SimCanvas, useSimModel, useTableRun } from "../render/SimScene";
 import { femLive } from "../render/SimDeformed";
@@ -22,11 +22,14 @@ import { SimolarPanel } from "./SimolarPanel";
 import { useApp } from "./store";
 import { Icon } from "./Toolbar";
 
+// exportar o ensaio (vídeo e PDF) carrega só quando pedido
+const SimExport = lazy(() => import("./SimExport").then((m) => ({ default: m.SimExport })));
+
 /* ---------- textos e números ---------- */
 
 const n1 = (x: number, d = 1) => x.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
 const gf = (g: number) => (g >= 1000 ? `${n1(g / 1000, 2)} kg` : `${n1(g, g < 10 ? 1 : 0)} g`);
-const SIDE_NAME: Record<Side, string> = { A: "A · frente", B: "B · esquerda", C: "C · fundos", D: "D · direita" };
+export const SIDE_NAME: Record<Side, string> = { A: "A · frente", B: "B · esquerda", C: "C · fundos", D: "D · direita" };
 const DIR_LABEL: Record<AxisDir, string> = { "+X": "+X", "-X": "−X", "+Y": "+Y", "-Y": "−Y", "+Z": "+Z ↑", "-Z": "−Z ↓" };
 
 const Ico = {
@@ -75,7 +78,7 @@ function loadName(l: Load): string {
 
 /* ---------- painéis ---------- */
 
-function Field({ label, children, note }: { label: string; children: React.ReactNode; note?: string }) {
+export function Field({ label, children, note }: { label: string; children: React.ReactNode; note?: string }) {
   return (
     <div className="simv-field">
       <span className="simv-label">{label}</span>
@@ -174,7 +177,7 @@ function LoadsDock() {
 const WIND_GRID: [number, number][] = [[-1, 1], [0, 1], [1, 1], [-1, 0], [0, 0], [1, 0], [-1, -1], [0, -1], [1, -1]];
 /** azimute (para onde sopra) de uma seta da planta: direita = +x, para cima na planta = −z */
 const azOf = (dx: number, dy: number) => ((Math.atan2(-dy, dx) * 180) / Math.PI + 360) % 360;
-function fromName(az: number): string {
+export function fromName(az: number): string {
   // o vento vem do lado oposto ao que sopra
   const d = [Math.cos((az * Math.PI) / 180), Math.sin((az * Math.PI) / 180)];
   const parts: string[] = [];
@@ -214,17 +217,15 @@ function WindPanel() {
 }
 
 function TablePanel() {
-  const model = useSimModel();
   const table = useSim((s) => s.setup.table);
-  const rect = useMemo(() => tableRect(catalog, model), [model]);
   const patch = (p: Partial<typeof table>) => (useSim.getState().patch({ table: { ...table, ...p } }), useSim.getState().reset());
   return (
     <>
       <p className="simv-title">Mesa da competição</p>
-      <Field label="Lado da batida" note={`a bola bate no meio do lado; menores: ${SIDES.filter((s) => isSmallSide(rect, s)).join(" e ")}`}>
+      <Field label="Lado da batida">
         <span className="simv-seg">
           {SIDES.map((s) => (
-            <button key={s} className={`${table.side === s ? "on" : ""}${isSmallSide(rect, s) ? " small-side" : ""}`} onClick={() => patch({ side: s })} title={`${SIDE_NAME[s]}${isSmallSide(rect, s) ? " · lado menor" : ""}`}>
+            <button key={s} className={table.side === s ? "on" : ""} onClick={() => patch({ side: s })} title={SIDE_NAME[s]}>
               {s}
             </button>
           ))}
@@ -252,10 +253,13 @@ function ShakePanel() {
       <p className="simv-title">Mesa vibratória</p>
       <Field label="Direção">
         <span className="simv-seg">
-          {(["X", "Y"] as const).map((a) => (
-            <button key={a} className={shake.axis === a ? "on" : ""} onClick={() => patch({ axis: a })}>{a}</button>
+          {([["X", 0], ["Y", 90]] as const).map(([a, angle]) => (
+            <button key={a} className={shake.angle === angle ? "on" : ""} onClick={() => patch({ angle })}>{a}</button>
           ))}
         </span>
+      </Field>
+      <Field label="Ângulo">
+        <Num value={shake.angle} min={0} max={90} step={5} unit="°" label="Ângulo da vibração (graus, de X para Y)" onChange={(a) => patch({ angle: Math.min(90, Math.max(0, a)) })} />
       </Field>
       <Field label="Tipo">
         <span className="simv-seg">
@@ -302,6 +306,7 @@ function Results({ spark }: { spark: React.RefObject<HTMLCanvasElement> }) {
   const noStand = useSim((s) => s.noStand);
   const exagNow = useSim((s) => s.exagNow);
   const nConn = useSim((s) => s.geom?.conns.length ?? 0);
+  const hasGeom = useSim((s) => !!s.geom);
   const on = useSim(analysisOn);
   const run = useTableRun();
   const mass = useMemo(() => lumpedMasses(catalog, model), [model]);
@@ -345,7 +350,14 @@ function Results({ spark }: { spark: React.RefObject<HTMLCanvasElement> }) {
   const dyn = tool === "mesa" || tool === "vibracao";
   return (
     <div className="simv-results" aria-label="Resultados">
-      <p className="simv-title">Resultados</p>
+      <div className="simv-results-head">
+        <p className="simv-title">Resultados</p>
+        {on && (dyn || tool === "vento" || setup.loads.length > 0) && (
+          <button disabled={!hasGeom} onClick={() => (useSim.getState().play(false), useSim.setState({ exporting: true }))} title="Vídeo e resumo em PDF deste ensaio">
+            Exportar ensaio
+          </button>
+        )}
+      </div>
       {noStand !== null && dyn ? (
         <p className="simv-broke" role="alert">
           Não fica de pé parada: tomba com {n1(noStand, 2)}× o próprio peso. Trave antes do ensaio (Estaticidade).
@@ -444,6 +456,7 @@ export function SimolarView() {
   const exag = useSim((s) => s.exag);
   const look = useSim((s) => s.look);
   const exagNow = useSim((s) => s.exagNow);
+  const exporting = useSim((s) => s.exporting);
   const t = useSim((s) => s.t);
   const selfWeight = useSim((s) => s.setup.selfWeight);
   const model = useSimModel();
@@ -459,7 +472,7 @@ export function SimolarView() {
       live.ball = null;
       femLive.frame = null;
       void femDynStop().catch(() => undefined);
-      useSim.setState({ playing: false, hover: null, geom: null, res: null });
+      useSim.setState({ playing: false, hover: null, geom: null, res: null, exporting: false });
     };
   }, []);
   // a montagem mudou (ex.: pôs uma diagonal sugerida): tira as cargas de peças que sumiram
@@ -602,6 +615,11 @@ export function SimolarView() {
           {!empty && <Results spark={spark} />}
         </aside>
       </div>
+      {exporting && !empty && tool !== "estaticidade" && (
+        <Suspense fallback={null}>
+          <SimExport onClose={() => useSim.setState({ exporting: false })} />
+        </Suspense>
+      )}
       {/* aviso fixo, junto com a versão (equipe, 23/12): os números físicos ainda são estimativas */}
       <span className="version-tag simv-version" title="Rigidez das ligações, ímãs e atrito são estimados pelos artigos (TFG 2026, Oliveira 2008): veja e troque em Configurações › Física quando a equipe medir.">
         v{VERSION_SHORT} · resultados estimados
