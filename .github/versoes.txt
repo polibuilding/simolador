@@ -82,3 +82,4 @@ v3.1.2 a1fd28e Compressão e tração em cores, e as GC andam com a mesa
 v3.1.3 f5f9397 CC nas treliças, escala de cores ajustável e tela do Simolar
 v3.2.0 6850d23 Modo 2D e símbolos da resistência dos materiais
 v3.2.1 55eedf7 Duas cores para compressão e tração
+v3.2.2 dfbc307 Sem os pontos roxos de cúpula
