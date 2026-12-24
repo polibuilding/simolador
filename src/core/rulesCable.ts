@@ -1,4 +1,5 @@
 // Regras do Kit 3: cabo (K1–K14), enrijecedor (K6) e ponto de cabo no ar (K10). (Saiu de rules.ts na 2.0.0-beta.24, R6.)
+import { flatError } from "./flat";
 import type { Catalog } from "./catalog";
 import { segmentHitsPolygon } from "./geom";
 import { type InventoryConfig, available, remaining } from "./inventory";
@@ -108,6 +109,8 @@ export function validateStiffener(cat: Catalog, inv: InventoryConfig, model: Mod
 export function validateRing(cat: Catalog, inv: InventoryConfig, model: Model, pos: Vec3, code: string, ignore?: string): Check {
   const s = cat.settings;
   const errors: string[] = [];
+  const out2d = flatError(model, pos); // T2
+  if (out2d) errors.push(out2d);
   if (pos[1] < 1 - EPS) errors.push("O anel fica no ar: pelo menos 1 módulo acima da chapa.");
   const minD = s.esfera_diametro_mm / s.modulo_mm;
   if (Object.values(model.nodes).some((n) => n.id !== ignore && len(sub(n.pos, pos)) < minD)) errors.push("Encostaria numa esfera ou em outro anel.");

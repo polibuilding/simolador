@@ -14,7 +14,7 @@ import { buildMech, nullSpace, rigidPairs, rigidityRows, type Mech } from "../me
 import type { Model } from "../model";
 import { withTies } from "../stability";
 
-export type RowKind = "mola" | "tirante" | "rc" | "cc" | "placa" | "base" | "forma";
+export type RowKind = "mola" | "tirante" | "rc" | "cc" | "placa" | "base" | "forma" | "plano";
 
 export interface BMatrix {
   /** esfera de cada trio de colunas (só as livres) */
@@ -49,7 +49,7 @@ export function compatibility(mech0: Mech, x: Float64Array, opts: { ties?: boole
     const n = rigidPairs(g.idx.length).length + (g.planar && g.idx.length >= 4 ? g.idx.length - 3 : 0);
     for (let k = 0; k < n; k++) refs.push({ kind: g.ref ? "placa" : "forma", ref: g.ref ?? "" });
   }
-  for (const p of mech.planes ?? []) refs.push({ kind: "base", ref: p.ref ?? "" });
+  for (const p of mech.planes ?? []) refs.push({ kind: p.flat ? "plano" : "base", ref: p.ref ?? "" });
   return { cols, rows, refs };
 }
 
@@ -82,7 +82,25 @@ export function staticCountOf(mech: Mech, x: Float64Array, opts: { ties?: boolea
     const r = rigidityRows(solo, x, (i) => 3 * i, x.length);
     spare += r.length - nullSpace(r, x.length).rank;
   }
+  // sobra das CC (3.2.0): alinhar as duas molas são 2 vínculos; a posição ao longo do eixo elas mesmas já seguram, pelo
+  // comprimento. Sem isto, um balanço com uma CC no meio saía hiperestático.
+  for (const l of mech.lerps) {
+    const near = mech.dists.filter((d) => (d.a === l.n && (d.b === l.a || d.b === l.b)) || (d.b === l.n && (d.a === l.a || d.a === l.b)));
+    if (near.length < 2) continue;
+    const solo = { ...mech, dists: near, lerps: [l], planes: [], rigids: [] };
+    const r = rigidityRows(solo, x, (i) => 3 * i, x.length);
+    spare += r.length - nullSpace(r, x.length).rank;
+  }
   const links = B.rows.length - spare;
+  // modo 2D (T5): conta no plano, com duas coordenadas por esfera. As linhas do próprio plano, e as que só seguram para
+  // fora dele (o que ele já segura), não são vínculos da estrutura.
+  const held = mech.planes?.filter((p) => p.flat).length ?? 0;
+  if (held) {
+    const out = B.rows.filter((r, i) => B.refs[i].kind !== "plano" && r.every((v, c) => c % 3 === 2 || Math.abs(v) < 1e-12)).length;
+    const inPlane = links - held - out;
+    const rank = ns.rank - held;
+    return { free: C - held, links: inPlane, rank, mechanisms: C - ns.rank, selfStress: inPlane - rank, B, kernel: ns.basis };
+  }
   return { free: C, links, rank: ns.rank, mechanisms: C - ns.rank, selfStress: links - ns.rank, B, kernel: ns.basis };
 }
 

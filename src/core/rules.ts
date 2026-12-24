@@ -5,6 +5,7 @@ import { available, regulableOf, remaining, type InventoryConfig } from "./inven
 import { adjustableNeeds } from "./adjustable";
 import { boardAt, frameRadAt } from "./boards";
 import { polygonsCross, rc90Outline, segmentHitsPolygon } from "./geom";
+import { alongFlat, flatError, onFlat } from "./flat";
 import { ropeEndAt, ropeInfo } from "./rope";
 import {
   DIR_TOL, EPS, UP, type Model, boardsOf, type Vec3, type Member, cross, dot, findNodeAt, len, membersAt,
@@ -68,6 +69,8 @@ export function validateSupport(cat: Catalog, inv: InventoryConfig, model: Model
   const s = cat.settings;
   const errors: string[] = [];
   const [x, y, z] = pos;
+  const out2d = flatError(model, pos); // T2
+  if (out2d) errors.push(out2d);
   // G1: centro dentro da chapa, borda inclusive
   if (Math.abs(y) > EPS) errors.push("A ligação de base fica sobre a chapa.");
   if (!boardAt(cat, boardsOf(model), x, z)) {
@@ -113,6 +116,8 @@ export function validateMember(
   const v = sub(toPos, from.pos);
   const L = len(v);
   if (L < EPS) return result(["A peça precisa de duas pontas diferentes."]);
+  const out2d = flatError(model, from.pos, toPos); // T2
+  if (out2d) return result([out2d]);
   const tolM = s.tolerancia_encaixe_mm / s.modulo_mm;
   // direção nos eixos da chapa embaixo (chapa girada: os eixos giram junto)
   const fr = frameRadAt(cat, boardsOf(model), from.pos[0], from.pos[2]);
@@ -238,6 +243,7 @@ export function validateConnector(cat: Catalog, inv: InventoryConfig, model: Mod
       const side = spec.dirs[1];
       const atPlate = side ? (Math.acos(Math.max(-1, Math.min(1, dot(norm(d), norm(side))))) * 180) / Math.PI : NaN;
       if (n.kind !== "support" || !barAlong(d)) errors.push(spec.code === "RC90" ? "Na ligação de base, a RC90 precisa de um pilar subindo." : `Na ligação de base, a ${spec.code} precisa de uma mola saindo da GC.`);
+      else if (side && !alongFlat(model, side)) errors.push("No modo 2D, a RC na base fica no plano da estrutura."); // T3
       else if (!side || Math.abs(side[1]) > 1e-6 || Math.abs(dot(norm(side), cross(UP, d))) > 1e-3) errors.push("A RC na base fica no plano da mola, de um lado dela.");
       else if (!(Math.abs(atPlate - want) <= (spec.code === "RC90" ? 0.5 : 0.06))) {
         errors.push(spec.code === "RC90" ? "A RC90 na base precisa do pilar a 90° da chapa (em pé)." : `A ${spec.code} é de ${String(want).replace(".", ",")}°; a mola faz ${atPlate.toFixed(1).replace(".", ",")}° com a chapa desse lado.`);
@@ -267,6 +273,7 @@ export function validateConnector(cat: Catalog, inv: InventoryConfig, model: Mod
     if (!ax || !barAlong(ax) || !barAlong(scale(ax, -1))) errors.push(`A ${spec.code} precisa de duas barras alinhadas no nó.`);
     const side = spec.side;
     if (!side || Math.abs(dot(side, ax)) > DIR_TOL) errors.push("Escolha um lado da esfera perpendicular às barras.");
+    else if (model.flat !== undefined && side[2] < -1e-3) errors.push(`No modo 2D, a ${spec.code} vai no plano da estrutura ou na frente dela.`); // T3
     else if (barAlong(side)) errors.push("Esse lado tem uma barra transversal: a ligação não cabe."); // L6
     else {
       // L6 (3.1.3): nem uma peça inclinada passando por dentro dela, como as molas das treliças
@@ -314,6 +321,7 @@ export function validateMovedModel(cat: Catalog, model: Model, moved: Set<string
   const errors: string[] = [];
   for (const id of moved) {
     const n = model.nodes[id];
+    if (!onFlat(model, n.pos)) errors.push(flatError(model, n.pos)!); // T2
     if (n.pos[1] < -EPS) errors.push("A estrutura iria para baixo da chapa.");
     if (n.kind === "support") {
       const c = validateSupport(cat, { kits: {}, unlimited: true }, model, n.pos, moved);

@@ -385,5 +385,6 @@ export function boardAsModel(cat: Catalog, model: Model, id: string): Model {
   const all = new Set(Object.keys(m.nodes));
   const flat = rotateNodes(m, all, [b.x, 0, b.z], -boardRad(b));
   const moved = transformNodes(flat, all, [0, 0, 0], 0, [-b.x, 0, -b.z]);
-  return { ...moved, boards: undefined };
+  // 2D: o plano anda junto com a chapa (girada, a estrutura deixa de estar de frente: volta a ser 3D)
+  return { ...moved, boards: undefined, ...(m.flat === undefined ? {} : { flat: b.rot ? undefined : m.flat - b.z }) };
 }

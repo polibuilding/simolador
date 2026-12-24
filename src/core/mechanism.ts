@@ -36,7 +36,7 @@ export interface Mech {
   /** diagonais e cabos (só tração): `taut` = esticado agora (frouxo não segura nada até esticar) */
   ties: { a: number; b: number; L: number; member: string; taut?: boolean }[];
   /** ponto preso a um plano fixo: dot(x[i] − p, n) = 0 (RC90 na base: o pilar não tomba no plano dela) */
-  planes?: { i: number; p: Vec3; n: Vec3; ref?: string }[];
+  planes?: { i: number; p: Vec3; n: Vec3; ref?: string; /** plano do modo 2D (T4): segura a esfera de frente */ flat?: boolean }[];
   /** ligações e as molas que elas seguram (para acertar as direções depois de mexer) */
   conns: { id: string; members: string[] }[];
   /** o que trava, em palavras (para o painel) */
@@ -130,6 +130,8 @@ export function buildMech(cat: Catalog, model: Model, ids: Set<string>): Mech {
       if (c.cross && x !== undefined) dists.push({ a, b: x, L: c.cross.L, ref: c.conn });
     }
   }
+  // modo 2D (T4): nenhuma esfera sai do plano da frente
+  if (model.flat !== undefined) list.forEach((id, i) => !fixed[i] && planes.push({ i, p: P(id), n: [0, 0, 1], flat: true }));
   return { ids: list, index, fixed, dists, lerps, rigids, ties, conns, locks, planes };
 }
 

@@ -3,6 +3,7 @@
 // lugar de esferas existentes viram a mesma esfera (é assim que um vão repetido se liga ao anterior).
 import type { Catalog } from "./catalog";
 import type { Sel } from "./edit";
+import { flatError, isFlat, onFlat } from "./flat";
 import { available, usage, type InventoryConfig } from "./inventory";
 import {
   type Connector, type Member, type Model, type NodeKind, type Vec3, add, canonicalDir, chainOf, findNodeAt, membersAt, plateKey, prune, rotY, round4, samePos, sub, isRigidConn
@@ -109,7 +110,7 @@ const without = <T,>(rec: Record<string, T>, id: string) => Object.fromEntries(O
 export function pasteClip(cat: Catalog, inv: InventoryConfig, model: Model, clip: Clip, target: Vec3): PasteResult {
   const m: Model = {
     nodes: { ...model.nodes }, members: { ...model.members }, plates: { ...model.plates }, connectors: { ...model.connectors },
-    nextId: model.nextId, boards: model.boards,
+    nextId: model.nextId, boards: model.boards, ...(isFlat(model) ? { flat: model.flat } : {}),
   };
   const id = (prefix: string) => `${prefix}${m.nextId++}`;
   const map = new Map<string, string>();
@@ -169,6 +170,7 @@ export function pasteClip(cat: Catalog, inv: InventoryConfig, model: Model, clip
   for (const nid of newNodes) {
     const n = m.nodes[nid];
     if (n.pos[1] < -1e-6) errors.push("A cópia iria para baixo da chapa.");
+    if (!onFlat(m, n.pos)) errors.push(flatError(m, n.pos)!); // T2
     if (n.kind === "support") errors.push(...validateSupport(cat, inv2, m, n.pos, new Set([nid])).errors);
     for (const o of Object.values(m.nodes)) {
       if (n.kind === "clip" || o.kind === "clip") continue;
@@ -226,6 +228,7 @@ export function pasteClip(cat: Catalog, inv: InventoryConfig, model: Model, clip
     plates: pick(m.plates, newPlates),
     connectors: pick(m.connectors, newConns),
     nextId: m.nextId,
+    ...(isFlat(m) ? { flat: m.flat } : {}),
   };
   return { model: m, part, newNodes, check: { ok: !errors.length, errors: [...new Set(errors)], warnings: [] }, added };
 }

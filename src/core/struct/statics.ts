@@ -61,7 +61,7 @@ export function staticsReport(cat: Catalog, model: Model): PartStatics[] {
     const mech = buildMech(cat, model, comp);
     const x = posOf(model, mech);
     if (!supports) {
-      out.push({ ids, supports, kind: "solta", free: 6, oneSide: 0, firstOrder: 0, degree: 0, slack: [], modes: [], mech, x, kernel: [] });
+      out.push({ ids, supports, kind: "solta", free: model.flat !== undefined ? 3 : 6, oneSide: 0, firstOrder: 0, degree: 0, slack: [], modes: [], mech, x, kernel: [] });
       continue;
     }
     const st = tieStability(mech, x);

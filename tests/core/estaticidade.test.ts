@@ -4,7 +4,7 @@ import { readFileSync } from "fs";
 import { buildCatalog, type Catalog } from "../../src/core/catalog";
 import catalogJson from "../../data/catalog.json";
 import kitsJson from "../../data/kits.json";
-import { addMember, addSupport, emptyModel, findNodeAt, type Model, type Vec3 } from "../../src/core/model";
+import { addConnector, addMember, addSupport, emptyModel, findNodeAt, type Model, type Vec3 } from "../../src/core/model";
 import { applyCandidate } from "../../src/core/snapping";
 import { fromFile } from "../../src/core/serialization";
 import { lockSuggestions, modeFrames, staticsReport } from "../../src/core/struct/statics";
@@ -42,6 +42,17 @@ describe("classificação (M1)", () => {
     expect(one(portico())).toMatchObject({ kind: "hipostatica", free: 3, oneSide: 0 });
     const d = addMember(portico(), "D6x6", id(portico(), [3, 0, 3]), [9, 6, 3]).model;
     expect(one(d)).toMatchObject({ kind: "hipostatica", free: 2, oneSide: 1 });
+  });
+
+  it("a CC são 2 vínculos: o balanço de dois lances engastado, com CC no meio, é isostático (3.2.0)", () => {
+    let m = addSupport(emptyModel(), [3, 0, 3]).model;
+    m = addMember(m, "B6", id(m, [3, 0, 3]), [3, 6, 3]).model;
+    m = addMember(m, "B6", id(m, [3, 6, 3]), [3, 12, 3]).model;
+    const g = id(m, [3, 0, 3]);
+    m = addConnector(m, { code: "RC90", node: g, dirs: [[0, 1, 0], [1, 0, 0]], base: true }).model;
+    m = addConnector(m, { code: "RC90", node: g, dirs: [[0, 1, 0], [0, 0, 1]], base: true }).model;
+    m = addConnector(m, { code: "CC", node: id(m, [3, 6, 3]), dirs: [[0, 1, 0]], side: [1, 0, 0] }).model;
+    expect(one(m)).toMatchObject({ kind: "isostatica", free: 0, degree: 0 });
   });
 
   it("parte solta (sem GC) e Estrutura 01", () => {

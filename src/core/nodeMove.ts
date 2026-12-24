@@ -2,6 +2,7 @@
 // (Saiu de edit.ts na 2.0.0-beta.24, R6.)
 import { frameRadAt } from "./boards";
 import type { Catalog } from "./catalog";
+import { isFlat } from "./flat";
 import type { InventoryConfig } from "./inventory";
 import { type Vec3, type Model, type Connector, sub, scale, RC90_BASE_ENGASTA, len, add, norm, membersAt, dot, transformNodes, toDisp, samePos, rotDir, memberAlong, isRigidConn, directionFrom, cross, boardsOf, type Member, AXES, addMember } from "./model";
 import { ropeSpec, ropeEndAt, ropeMinMm } from "./rope";
@@ -100,6 +101,53 @@ export function clipMoveOptions(cat: Catalog, model: Model, nodeId: string): Nod
   const nearest = (p: Vec3): Vec3 => at(Math.max(kLo, Math.min(kHi, Math.round(dot(sub(p, node.pos), u) / step))));
   const evalParam = (t: number) => evalAt(at(kLo + Math.round(t)));
   return { options: [], evalAt, nearest, evalParam, locus: { kind: "path", pts, closed: false }, tracked: pass };
+}
+/**
+ * Modo 2D (T4): onde o nó pode ficar no plano z = `z`. Cada barra até uma ponta fixa dá uma circunferência no plano:
+ * uma só → a circunferência; duas ou mais → os pontos em que se cruzam. A GC só anda na linha da chapa.
+ */
+export function planeNode(cons: { c: Vec3; L: number; }[], support: boolean, z: number, step: number, tol: number): { pts: Vec3[]; locus?: NodeLocus; nearest: (q: Vec3) => Vec3 | null; } {
+  const cs: { x: number; y: number; r2: number }[] = [];
+  for (const { c, L } of cons) {
+    const k = { x: c[0], y: c[1], r2: L * L - (c[2] - z) ** 2 };
+    if (!cs.some((o) => Math.hypot(o.x - k.x, o.y - k.y) < 1e-6 && Math.abs(o.r2 - k.r2) < 1e-6)) cs.push(k);
+  }
+  const none = { pts: [], nearest: () => null };
+  if (!cs.length || cs.some((k) => k.r2 < 1e-9)) return none;
+  const onAll = (p: Vec3) => cs.every((k) => Math.abs(Math.hypot(p[0] - k.x, p[1] - k.y) - Math.sqrt(k.r2)) <= tol);
+  let pts: Vec3[] = [];
+  if (support) {
+    const { x, y, r2 } = cs[0];
+    const d = Math.sqrt(Math.max(0, r2 - y * y));
+    if (r2 >= y * y - 1e-9) pts = d < 1e-6 ? [[x, 0, z]] : [[x - d, 0, z], [x + d, 0, z]];
+  } else if (cs.length === 1) {
+    const { x, y, r2 } = cs[0];
+    const h = Math.sqrt(r2);
+    const n = Math.max(1, Math.round((2 * Math.PI) / step));
+    return {
+      pts: Array.from({ length: n }, (_, k) => [x + h * Math.cos(k * step), y + h * Math.sin(k * step), z] as Vec3),
+      locus: { kind: "circle", p: [x, y, z], h, e1: [1, 0, 0], e2: [0, 1, 0] },
+      nearest: (q) => {
+        const t = Math.atan2(q[1] - y, q[0] - x);
+        return [x + h * Math.cos(t), y + h * Math.sin(t), z];
+      },
+    };
+  } else {
+    const [a, b] = cs;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const d = Math.hypot(dx, dy);
+    if (d < 1e-9) return none;
+    const u = (a.r2 - b.r2 + d * d) / (2 * d);
+    const h2 = a.r2 - u * u;
+    if (h2 < -1e-6) return none;
+    const h = Math.sqrt(Math.max(0, h2));
+    const px = a.x + (dx * u) / d;
+    const py = a.y + (dy * u) / d;
+    pts = h < 1e-6 ? [[px, py, z]] : [[px - (dy * h) / d, py + (dx * h) / d, z], [px + (dy * h) / d, py - (dx * h) / d, z]];
+  }
+  pts = pts.filter(onAll);
+  return { pts, locus: { kind: "points", pts }, nearest: (q) => (pts.length ? pts.reduce((a, b) => (len(sub(a, q)) <= len(sub(b, q)) ? a : b)) : null) };
 }
 export function nodeMoveOptions(cat: Catalog, model: Model, nodeId: string): NodeMoveSet {
   const node = model.nodes[nodeId];
@@ -238,7 +286,10 @@ export function nodeMoveOptions(cat: Catalog, model: Model, nodeId: string): Nod
     const [e1, e2] = perpBasis(u, sub(node.pos, p));
     return { p, h: Math.sqrt(Math.max(0, h2)), e1, e2 };
   };
-  if (cons.length === 1) {
+  const planeTol = s.tolerancia_encaixe_mm / s.modulo_mm;
+  const plane = isFlat(model) ? planeNode(cons, support, model.flat, step, planeTol) : null;
+  if (plane) pts.push(...plane.pts);
+  else if (cons.length === 1) {
     const { c, L } = cons[0];
     if (support) {
       if (c[1] >= L) return { options: [], locked: "A barra é vertical e do tamanho da altura: a ligação de base não tem para onde ir sozinha." };
@@ -300,6 +351,7 @@ export function nodeMoveOptions(cat: Catalog, model: Model, nodeId: string): Nod
   };
   /** Ponto possível mais perto de `target` (contínuo: esfera ou círculo; com 3 ou mais vínculos, os pontos que fecham). */
   const nearest = (target: Vec3): Vec3 | null => {
+    if (plane) return plane.nearest(target);
     if (cons.length === 1) {
       const { c, L } = cons[0];
       if (support) {
@@ -328,6 +380,7 @@ export function nodeMoveOptions(cat: Catalog, model: Model, nodeId: string): Nod
   /** Pontos que atendem a todos os vínculos mais `extra`; o mais perto de `target`. */
   const nearestWith = (extra: { c: Vec3; L: number; }, target: Vec3): Vec3 | null => {
     const all = [...cons, extra];
+    if (isFlat(model)) return planeNode(all, support, model.flat, step, planeTol).nearest(target);
     const okAll = (q: Vec3) => all.every(({ c, L }) => Math.abs(len(sub(q, c)) - L) <= tol);
     const circ = circleOf(all[0], all[1]);
     if (!circ) return null;
@@ -357,7 +410,8 @@ export function nodeMoveOptions(cat: Catalog, model: Model, nodeId: string): Nod
   }
   // lugar geométrico do nó (sem as regras): para desenhar o caminho possível
   let locus: NodeLocus | undefined;
-  if (cons.length === 1) {
+  if (plane) locus = plane.locus;
+  else if (cons.length === 1) {
     const { c, L } = cons[0];
     if (support) {
       if (c[1] < L) locus = { kind: "circle", p: [c[0], 0, c[2]], h: Math.sqrt(L * L - c[1] * c[1]), e1: [1, 0, 0], e2: [0, 0, 1] };

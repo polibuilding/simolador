@@ -103,6 +103,8 @@ export interface Model {
   nextId: number;
   /** chapas de base; sem a lista, uma chapa só no canto (0, 0) */
   boards?: Board[];
+  /** modo 2D (T1): a estrutura fica toda no plano z = `flat` (módulos), visto de frente. Sem o campo, 3D */
+  flat?: number;
 }
 
 export const DEFAULT_BOARD: Board = { id: "b1", x: 0, z: 0 };

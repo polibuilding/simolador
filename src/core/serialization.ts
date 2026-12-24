@@ -1,5 +1,6 @@
 // Arquivo de projeto .mola (JSON com versão de esquema; A-CONFIRMAR Q05).
 import type { PieceDef } from "./catalog";
+import { isFlat, onFlat } from "./flat";
 import type { InventoryConfig } from "./inventory";
 import type { Board, Connector, Member, Model, MolaNode, Plate, Vec3 } from "./model";
 
@@ -174,6 +175,8 @@ export interface MolaFile {
   connectors: Connector[];
   /** chapas de base (v3); sem elas, uma chapa no canto (0, 0) */
   boards?: Board[];
+  /** modo 2D (3.2.0): o plano da estrutura (z, em módulos). Versões anteriores ignoram o campo e abrem em 3D */
+  flat?: number;
   /**
    * peças criadas pelo usuário que a montagem usa (Kit X, 2.x; desde 1.10.2). Vão junto para o arquivo abrir igual
    * em outro computador, mesmo sem o .kit. Versões anteriores ignoram o campo e deixam essas peças de fora.
@@ -196,6 +199,7 @@ export function toFile(model: Model, inv: InventoryConfig, name: string, moduleM
     plates: Object.values(model.plates),
     connectors: Object.values(model.connectors),
     ...(model.boards?.length ? { boards: model.boards } : {}),
+    ...(isFlat(model) ? { flat: model.flat } : {}),
     ...(pieces?.length ? { pieces } : {}),
   };
 }
@@ -274,8 +278,10 @@ export function fromFile(
       ...(typeof b.name === "string" && b.name.trim() ? { name: b.name.trim().slice(0, 40) } : {}),
     });
   }
+  // 2D: só se todas as esferas estão mesmo no plano dito no arquivo
+  const flat = typeof f.flat === "number" && Number.isFinite(f.flat) && Object.values(nodes).every((n) => onFlat({ flat: f.flat }, n.pos)) ? f.flat : undefined;
   return {
-    model: { nodes, members, plates, connectors, nextId: maxId + 1, ...(boards.length ? { boards } : {}) },
+    model: { nodes, members, plates, connectors, nextId: maxId + 1, ...(boards.length ? { boards } : {}), ...(flat !== undefined ? { flat } : {}) },
     inventory: f.inventory ?? { kits: {}, unlimited: false },
     name: f.name ?? "Estrutura",
     sheet: cleanSheet(f.sheet),

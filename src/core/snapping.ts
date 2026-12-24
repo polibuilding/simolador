@@ -3,6 +3,7 @@ import type { Catalog } from "./catalog";
 import { congruentPlacements } from "./adjustPlate";
 import { rcSpots } from "./adjustRc";
 import { polyNormal } from "./geom";
+import { alongFlat, isFlat, onFlat } from "./flat";
 import type { InventoryConfig } from "./inventory";
 import { boardAt, boardSize, frameRadAt, fromBoardLocal, nearestBoard, toBoardLocal } from "./boards";
 import {
@@ -101,7 +102,14 @@ export interface CandidateOptions {
   inclined?: boolean;
 }
 
+/** Barras e diagonais que saem de uma esfera. No modo 2D, só as que ficam no plano (T2). */
 export function memberCandidates(
+  cat: Catalog, inv: InventoryConfig, model: Model, code: string, fromId: string, opts: CandidateOptions = {},
+): Candidate[] {
+  const all = memberCandidatesIn(cat, inv, model, code, fromId, opts);
+  return isFlat(model) ? all.filter((c) => c.kind === "member" && onFlat(model, c.toPos)) : all;
+}
+function memberCandidatesIn(
   cat: Catalog, inv: InventoryConfig, model: Model, code: string, fromId: string, opts: CandidateOptions = {},
 ): Candidate[] {
   const piece = cat.pieces[code];
@@ -186,8 +194,17 @@ export function connectorCandidates(cat: Catalog, inv: InventoryConfig, model: M
   return connectorSpecs(cat, model, code, nodeId).map((spec) => ({ kind: "connector" as const, spec, check: validateConnector(cat, inv, model, spec) }));
 }
 
-/** Onde a ligação `code` poderia ir na esfera (ou GC) `nodeId`, sem conferir as regras (isso é `validateConnector`). */
+/**
+ * Onde a ligação `code` poderia ir na esfera (ou GC) `nodeId`, sem conferir as regras (isso é `validateConnector`).
+ * No modo 2D (T3): a RC na base só nos lados do plano; a CC em cima, embaixo e, por último, na frente.
+ */
 export function connectorSpecs(cat: Catalog, model: Model, code: string, nodeId: string): ConnectorSpec[] {
+  const all = connectorSpecsIn(cat, model, code, nodeId);
+  if (!isFlat(model)) return all;
+  const front = (s: ConnectorSpec) => (s.side && !alongFlat(model, s.side) ? 1 : 0);
+  return all.filter((s) => s.dirs.every((d) => alongFlat(model, d)) && !(s.side && s.side[2] < -1e-3)).sort((a, b) => front(a) - front(b));
+}
+function connectorSpecsIn(cat: Catalog, model: Model, code: string, nodeId: string): ConnectorSpec[] {
   const n = model.nodes[nodeId];
   if (!n) return [];
   const bars = membersAt(model, nodeId).filter((m) => cat.pieces[m.code]?.type === "bar");
@@ -322,7 +339,7 @@ export function allCandidates(cat: Catalog, inv: InventoryConfig, model: Model, 
       for (let x = 0; x <= cat.settings.chapa_modulos_x; x++) {
         for (let z = 0; z <= cat.settings.chapa_modulos_y; z++) {
           const [wx, wz] = fromBoardLocal(b, x, z);
-          const p = [wx, 0, wz].map((v) => Math.round(v * 1e4) / 1e4 + 0) as Vec3;
+          const p = [wx, 0, model.flat ?? wz].map((v) => Math.round(v * 1e4) / 1e4 + 0) as Vec3; // 2D: na linha do plano
           const k = p.join(",");
           if (seen.has(k)) continue;
           seen.add(k);
@@ -434,6 +451,7 @@ export function barTriangleGuides(cat: Catalog, inv: InventoryConfig, model: Mod
   };
   const addPoint = (raw: Vec3, gens: { id: string; code: string; span: number; dAB: number }[], plane: boolean, dome = false) => {
     const p = round(raw);
+    if (!onFlat(model, p)) return; // 2D: só os do plano
     if (p[1] < 0.5) return; // abaixo da chapa (ou encostado nela)
     if (findNodeAt(model, p, Math.max(1e-3, tol))) return; // esfera que já existe: o fechamento comum resolve
     // as barras que chegam em P (de A e das vizinhas) também precisam de ângulo ≥ ao mínimo

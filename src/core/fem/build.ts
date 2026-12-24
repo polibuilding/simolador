@@ -247,6 +247,10 @@ function perp2(d: Vec3): [Vec3, Vec3] {
   return [[R[3], R[4], R[5]], [R[6], R[7], R[8]]];
 }
 
+/** Rigidez que segura os graus para fora do plano no modo 2D (N/mm e N·mm/rad). */
+const FLAT_T = 1e6;
+const FLAT_R = 1e8;
+
 export interface BuildOptions {
   /** ensaio da mesa: as GC andam neste eixo (mundo) junto com o tampo */
   tableAxis?: Vec3 | null;
@@ -566,6 +570,15 @@ export function buildFem(cat: Catalog, model: Model, opts: BuildOptions = {}): F
   for (const b of bars) for (const k of [3, 4, 5, 9, 10, 11]) K.add(b.dofs[k], b.dofs[k], REG_R);
   for (const f of fric) if (f.db) for (const d of f.db) K.add(d, d, REG_R / 3);
   for (const p of plates) for (let k = 0; k < 6; k++) K.add(p.dofs[k], p.dofs[k], k < 3 ? REG_T : REG_R);
+  // modo 2D (T6): o cálculo é do pórtico plano. Os graus para fora do plano (z, e os giros em x e y) ficam presos por
+  // uma rigidez enorme; numa estrutura toda no plano eles não se misturam com os outros, então nada muda no plano.
+  if (model.flat !== undefined) {
+    const hold = (d: number, k: number) => d >= 0 && d !== tableDof && K.add(d, d, k);
+    for (let i = 0; i < nn; i++) hold(nd[3 * i + 2], FLAT_T);
+    for (const b of bars) for (const k of [3, 4, 9, 10]) hold(b.dofs[k], FLAT_R);
+    for (const f of new Set(fric.flatMap((f) => (f.db ? [f.db[0], f.db[1]] : [])))) hold(f, FLAT_R);
+    for (const p of plates) (hold(p.dofs[2], FLAT_T), hold(p.dofs[3], FLAT_R), hold(p.dofs[4], FLAT_R));
+  }
   // mesa: a mola do tampo
   if (tableDof >= 0) K.add(tableDof, tableDof, P.tableK / 1000);
 
