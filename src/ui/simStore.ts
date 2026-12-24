@@ -7,6 +7,7 @@ import type { Check } from "../core/fem/solve";
 import type { Vec3 } from "../core/model";
 import { cleanSetup, defaultSetup, type AxisDir, type Load, type NewLoad, type Side, type SimSetup, type SimTool } from "../core/sim/setup";
 import { smallSide, tableRect } from "../core/sim/table";
+import type { AxialLim } from "./simScale";
 import { workingModel, useApp } from "./store";
 
 const LOOK_KEY = "simolador:simolar-vista";
@@ -46,6 +47,8 @@ export interface SimState {
   /** como desenhar a estrutura calculada: as peças do kit ou só as barras (modelo de barras, como num programa de
    * análise estrutural; equipe 23/12). Fica lembrado neste navegador. */
   look: "pecas" | "barras";
+  /** pontas da barra de cores escolhidas (N); null = automática. Trocar por `setAxialLim` (simRun) */
+  axialLim: AxialLim;
   /** escala que está valendo (a automática muda com o resultado) */
   exagNow: number;
   /** geometria do cálculo (com ela, a cena mostra a estrutura deformada) */
@@ -53,8 +56,10 @@ export interface SimState {
   /** resumo do último resultado */
   res: {
     worst: Check | null; failures: Check[]; maxDisp: number; maxNode: string | null; reaction: Vec3;
-    /** maior força normal (N): a ponta da barra de cores */
-    axialMax: number; lambda: number | null;
+    /** maior força normal do ensaio (N): a ponta automática da barra de cores */
+    axialMax: number;
+    /** maior compressão e maior tração do quadro (N) */
+    axialNow: [number, number]; lambda: number | null;
     /** molas flambadas (curvas) e pontas que giram na esfera (3.1.0) */
     buckled: number; slipped: number;
     /** a tela mostra a forma de como ela tomba (modo da flambagem), e não a deformada */
@@ -104,6 +109,7 @@ export const useSim = create<SimState>((set, get) => ({
   speed: 1,
   exag: 0,
   look: readLook(),
+  axialLim: [null, null],
   exagNow: 1,
   geom: null,
   res: null,

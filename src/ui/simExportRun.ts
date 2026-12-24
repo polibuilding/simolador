@@ -10,8 +10,8 @@ import type { SimSetup, SimTool } from "../core/sim/setup";
 import { shakeFreq } from "../core/sim/shake";
 import type { TableRun } from "../core/sim/table";
 import type { Fem } from "./femClient";
-import { axialTop, modeFrame } from "./simRun";
-import { autoScale } from "./simScale";
+import { axialEnds, modeFrame } from "./simRun";
+import { autoScale, axialLimits, type AxialLim } from "./simScale";
 
 export interface TakeOptions {
   fps: number;
@@ -21,6 +21,9 @@ export interface TakeOptions {
   exag: number;
   /** duração da vibração senoidal (s de ensaio) */
   seconds: number;
+  /** pontas da barra de cores (N): null = a maior força do ensaio; `hidden` = sem a barra no vídeo e no PDF */
+  axialLim: AxialLim;
+  axialHidden: boolean;
 }
 export interface Shot {
   /** x do gráfico: tempo do ensaio (s) ou fração da carga (0 a 1) */
@@ -46,8 +49,8 @@ export interface Take {
   info: DynInfo | null;
   run: TableRun;
   maxDisp: number;
-  /** maior força normal do ensaio (N): a ponta da barra de cores */
-  axialMax: number;
+  /** pontas da barra de cores (N), se alguma força passa delas, e se a barra aparece */
+  axial: { lim: [number, number]; over: [boolean, boolean]; hidden: boolean };
 }
 
 export class Cancelled extends Error {}
@@ -168,7 +171,10 @@ export async function computeTake(
   }
   const last = shots[shots.length - 1];
   for (let i = Math.round((broke ? HOLD_BROKE : HOLD_END) * o.fps); i > 0; i--) shots.push(last);
-  return { tool, dyn: test !== null, setup, geometry, shots, exag: o.exag || autoScale(geometry.size, Math.max(scaleBy, 1e-4)), critical, broke, curve, x0, info, run, maxDisp, axialMax: shots.reduce((m, s) => Math.max(m, axialTop(s.frame)), 0) };
+  const ends = shots.reduce<[number, number]>((m, s) => axialEnds(s.frame).map((v, i) => Math.max(m[i], v)) as [number, number], [0, 0]);
+  const lim = axialLimits(o.axialLim, Math.max(...ends));
+  const axial = { lim, over: [ends[0] > lim[0] * 1.001, ends[1] > lim[1] * 1.001] as [boolean, boolean], hidden: o.axialHidden };
+  return { tool, dyn: test !== null, setup, geometry, shots, exag: o.exag || autoScale(geometry.size, Math.max(scaleBy, 1e-4)), critical, broke, curve, x0, info, run, maxDisp, axial };
 }
 
 /** Frequência da mesa vibratória no quadro (Hz). */

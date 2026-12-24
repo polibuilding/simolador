@@ -966,7 +966,6 @@ Clique numa placa para pôr carga espalhada sobre ela.	Click a plate to put a sp
 Escolha de onde o vento vem e a velocidade. As setas azuis são a força em cada peça.	Choose where the wind comes from and its speed. The blue arrows are the force on each piece.	Elija de dónde viene el viento y la velocidad. Las flechas azules son la fuerza en cada pieza.
 Escolha o lado da batida, a bola e a altura, e solte (Espaço).	Choose the impact side, the ball and the height, and release (Space).	Elija el lado del golpe, la bola y la altura, y suelte (Espacio).
 Escolha a frequência e a amplitude e ligue (Espaço). Dá para mudar com a mesa vibrando.	Choose the frequency and amplitude and start (Space). You can change them while the table shakes.	Elija la frecuencia y la amplitud y encienda (Espacio). Se pueden cambiar con la mesa vibrando.
-Escolha um ensaio na barra de cima. Direito gira a isométrica; a planta e a lateral ficam travadas.	Choose a test in the top bar. Right button rotates the isometric; the plan and the side view stay locked.	Elija un ensayo en la barra de arriba. El derecho gira la isométrica; la planta y la lateral quedan trabadas.
 Força · esfera	Force · sphere	Fuerza · esfera
 Força · mola, a {1} %	Force · spring, at {1} %	Fuerza · resorte, al {1} %
 Sobrecarga · placa	Surface load · plate	Sobrecarga · placa
@@ -1056,8 +1055,6 @@ Velocidade do ensaio	Test speed	Velocidad del ensayo
 ¼× lenta	¼× slow	¼× lenta
 ⅛× lenta	⅛× slow	⅛× lenta
 Vistas e resultados	Views and results	Vistas y resultados
-de cima · travada	from above · locked	desde arriba · trabada
-Lado da vista lateral	Side view side	Lado de la vista lateral
 Mesa: massa do tampo com as chapas	Table: mass of the top with the boards	Mesa: masa del tablero con las chapas
 Mesa: rigidez das molas	Table: spring stiffness	Mesa: rigidez de los resortes
 Mesa: amortecimento (fração do crítico)	Table: damping (fraction of critical)	Mesa: amortiguamiento (fracción del crítico)
@@ -1234,7 +1231,6 @@ Resumo em PDF	PDF summary	Resumen en PDF
 Qualidade	Quality	Calidad
 Duração	Duration	Duración
 Automática	Automatic	Automática
-Lateral {1}	Side {1}	Lateral {1}
 {1} qps	{1} fps	{1} fps
 Vídeo de até {1} s	Video of up to {1} s	Video de hasta {1} s
 Vídeo de {1} s: o máximo é {2} s. Aumente a velocidade.	{1} s video: the maximum is {2} s. Increase the speed.	Video de {1} s: el máximo es {2} s. Aumente la velocidad.
@@ -1269,6 +1265,28 @@ cinza: mesa · preto: topo, em relação à mesa	gray: table · black: top, rela
 Parâmetros físicos usados	Physical parameters used	Parámetros físicos usados
 Compressão	Compression	Compresión
 Tração	Tension	Tracción
-Exibição	Display	Visualización
-vermelho: compressão · azul: tração	red: compression · blue: tension	rojo: compresión · azul: tracción
-Força ao longo de cada mola e tirante. A ponta da barra é a maior força da estrutura agora.	Force along each spring and tie. The end of the bar is the largest force in the structure now.	Fuerza a lo largo de cada resorte y tirante. El extremo de la barra es la mayor fuerza de la estructura ahora.
+Planta superior	Top plan	Planta superior
+Elevação	Elevation	Alzado
+Elevação {1}	Elevation {1}	Alzado {1}
+Lado da elevação	Elevation side	Lado del alzado
+Escolha um ensaio na barra de cima. Direito gira a isométrica; a planta e as elevações ficam travadas.	Choose a test in the top bar. Right button rotates the isometric; the plan and the elevations stay locked.	Elija un ensayo en la barra de arriba. El derecho gira la isométrica; la planta y los alzados quedan trabados.
+Escala de cores	Color scale	Escala de colores
+Força ao longo de cada mola e tirante. Os riscos são a maior compressão e a maior tração de agora.	Force along each spring and tie. The ticks are the largest compression and the largest tension right now.	Fuerza a lo largo de cada resorte y tirante. Las rayas son la mayor compresión y la mayor tracción de ahora.
+Mude a ponta da escala: digite, use ↑ ↓ ou a roda do mouse. Vazio volta ao automático.	Change this end of the scale: type, use ↑ ↓ or the mouse wheel. Empty goes back to automatic.	Cambie este extremo de la escala: escriba, use ↑ ↓ o la rueda del ratón. Vacío vuelve al automático.
+Ponta da compressão (g)	Compression end (g)	Extremo de la compresión (g)
+Ponta da tração (g)	Tension end (g)	Extremo de la tracción (g)
+Nivelar as duas pontas pela maior força do ensaio	Level both ends by the largest force in the test	Nivelar los dos extremos por la mayor fuerza del ensayo
+Cores	Colors	Colores
+Pela maior força	By the largest force	Por la mayor fuerza
+Definir valores	Set values	Definir valores
+Sem a barra	Without the bar	Sin la barra
+Compressão no vídeo (g)	Compression in the video (g)	Compresión en el video (g)
+Tração no vídeo (g)	Tension in the video (g)	Tracción en el video (g)
+{1} CC cruza uma mola: já selecionada. Clique nela e use R para mudar o lado, ou Delete.	{1} CC crosses a spring: already selected. Click it and use R to change its side, or Delete.	{1} CC cruza un resorte: ya seleccionada. Haga clic en ella y use R para cambiar el lado, o Delete.
+{1} CC cruzam molas: já selecionadas. Clique numa e use R para mudar o lado, ou Delete.	{1} CCs cross springs: already selected. Click one and use R to change its side, or Delete.	{1} CC cruzan resortes: ya seleccionadas. Haga clic en una y use R para cambiar el lado, o Delete.
+Uma barra inclinada passa por esse lado: a {1} não cabe.	A slanted bar passes on this side: the {1} does not fit.	Una barra inclinada pasa por ese lado: la {1} no cabe.
+Uma diagonal passa por esse lado: a {1} não cabe.	A diagonal passes on this side: the {1} does not fit.	Una diagonal pasa por ese lado: la {1} no cabe.
+Um cabo passa por esse lado: a {1} não cabe.	A cable passes on this side: the {1} does not fit.	Un cable pasa por ese lado: la {1} no cabe.
+A barra passaria por dentro de uma {1}.	The bar would pass through a {1}.	La barra pasaría por dentro de una {1}.
+A diagonal passaria por dentro de uma {1}.	The diagonal would pass through a {1}.	La diagonal pasaría por dentro de una {1}.
+Uma peça passaria por dentro de uma {1}.	A piece would pass through a {1}.	Una pieza pasaría por dentro de una {1}.

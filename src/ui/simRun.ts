@@ -11,7 +11,7 @@ import { live, redrawAll } from "../render/SimScene";
 import { femLive } from "../render/SimDeformed";
 import { femDynAdvance, femDynStart, femDynStop, femStatic, femUntil } from "./femClient";
 import { analysisOn, useSim } from "./simStore";
-import { autoScale } from "./simScale";
+import { autoScale, axialLimits, type AxialLim } from "./simScale";
 
 export { autoScale };
 import { useApp, workingModel } from "./store";
@@ -28,9 +28,8 @@ export function applyFrame(frame: FemFrame, geometry: FemGeometry, dynamic: bool
   const exag = showsMode ? 1 : st.exag > 0 ? st.exag : dynamic && st.exagNow > 0 ? Math.min(st.exagNow, auto) : auto;
   femLive.frame = frame;
   femLive.exag = exag;
-  // ponta da barra de cores: a maior força normal; no tempo, a maior até agora (a cor não fica piscando)
-  const top = axialTop(frame);
-  femLive.axialMax = dynamic && frame.t > 0 ? Math.max(femLive.axialMax, top) : top;
+  const ends = axialEnds(frame);
+  levelAxial(Math.max(...ends), dynamic && frame.t > 0);
   femLive.rev++;
   live.base.set(frame.base[0] * exag, frame.base[1] * exag, frame.base[2] * exag);
   const now = performance.now();
@@ -39,14 +38,41 @@ export function applyFrame(frame: FemFrame, geometry: FemGeometry, dynamic: bool
     useSim.setState({
       geom: st.geom === geometry || (st.geom && sameGeometry(st.geom, geometry)) ? st.geom : geometry,
       exagNow: exag,
-      res: { worst: frame.worst, failures: frame.failures, maxDisp: frame.maxDisp, maxNode: frame.maxNode, axialMax: femLive.axialMax, reaction: frame.reaction, lambda: frame.lambda, buckled: frame.buckled, slipped: frame.slipped, showsMode },
+      res: { worst: frame.worst, failures: frame.failures, maxDisp: frame.maxDisp, maxNode: frame.maxNode, axialMax: femLive.axialMax, axialNow: ends, reaction: frame.reaction, lambda: frame.lambda, buckled: frame.buckled, slipped: frame.slipped, showsMode },
     });
   }
   redrawAll();
 }
 
-/** Maior força normal do quadro (N), de tração ou de compressão. */
-export const axialTop = (f: FemFrame) => f.axial.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+/** Maior compressão e maior tração do quadro (N). */
+export const axialEnds = (f: FemFrame): [number, number] => f.axial.reduce<[number, number]>((m, v) => (v < 0 ? (m[0] = Math.max(m[0], -v)) : (m[1] = Math.max(m[1], v)), m), [0, 0]);
+
+/** Maior força do último ensaio no tempo e com que escolhas ele rodou: repetir o mesmo ensaio já começa nivelado. */
+const peak = { key: [] as unknown[], top: 0 };
+/**
+ * Ponta automática da barra de cores: a maior força do ensaio. No tempo, a maior até agora (a cor não fica piscando).
+ */
+function levelAxial(top: number, running: boolean) {
+  const { tool, setup, axialLim } = useSim.getState();
+  const key = [workingModel(useApp.getState()), tool, setup.table, setup.shake, setup.loads, setup.selfWeight];
+  if (running) {
+    femLive.axialMax = Math.max(femLive.axialMax, top);
+    peak.key = key;
+    peak.top = femLive.axialMax;
+  } else {
+    const again = (tool === "mesa" || tool === "vibracao") && key.every((k, i) => k === peak.key[i]);
+    femLive.axialMax = again ? Math.max(peak.top, top) : top;
+  }
+  femLive.lim = axialLimits(axialLim, femLive.axialMax);
+}
+
+/** Troca as pontas da barra de cores (N; null = automática) e pinta de novo o que está na tela. */
+export function setAxialLim(axialLim: AxialLim) {
+  useSim.setState({ axialLim });
+  femLive.lim = axialLimits(axialLim, femLive.axialMax);
+  femLive.rev++;
+  redrawAll();
+}
 
 /** O quadro com o modo da flambagem no lugar dos deslocamentos: o que mais anda vai 8 % do tamanho da estrutura. */
 export function modeFrame(frame: FemFrame, g: FemGeometry): FemFrame {

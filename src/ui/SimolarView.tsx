@@ -1,5 +1,5 @@
 // Ambiente de ensaios do Simolar (2.0.0-beta.27, plano §10.8, regras M4–M9). Tela própria, como as pranchas:
-// isométrica no centro, planta e uma lateral travadas ao lado, e na barra de cima os ensaios (estaticidade, peso
+// isométrica no centro, planta superior e uma elevação travadas ao lado, e na barra de cima os ensaios (estaticidade, peso
 // próprio, força numa esfera, força na barra, sobrecarga, vento, mesa da competição e mesa vibratória).
 //
 // O que já é conta de verdade: massas nos nós, forças de cada carga, vento (Cd·q·A), a bola na rampa, a batida e
@@ -18,6 +18,7 @@ import { femLive } from "../render/SimDeformed";
 import { femDynStop } from "./femClient";
 import { runUntil, useDynamicLoop, useStaticAnalysis } from "./simRun";
 import { analysisOn, openSim, setLook, useSim } from "./simStore";
+import { AxialScale } from "./AxialScale";
 import { SimolarPanel } from "./SimolarPanel";
 import { useApp } from "./store";
 import { Icon } from "./Toolbar";
@@ -295,7 +296,7 @@ function ShakePanel() {
 
 const pct = (r: number) => `${Math.round(r * 100)} %`;
 
-function Results({ spark }: { spark: React.RefObject<HTMLCanvasElement> }) {
+function Results() {
   const model = useSimModel();
   const setup = useSim((s) => s.setup);
   const tool = useSim((s) => s.tool);
@@ -304,6 +305,7 @@ function Results({ spark }: { spark: React.RefObject<HTMLCanvasElement> }) {
   const dynInfo = useSim((s) => s.dynInfo);
   const failure = useSim((s) => s.failure);
   const noStand = useSim((s) => s.noStand);
+  const nConn = useSim((s) => s.geom?.conns.length ?? 0);
   const hasGeom = useSim((s) => !!s.geom);
   const on = useSim(analysisOn);
   const run = useTableRun();
@@ -377,13 +379,7 @@ function Results({ spark }: { spark: React.RefObject<HTMLCanvasElement> }) {
           </div>
         ))}
       </dl>
-      {dyn && (
-        <>
-          <p className="simv-sub">Deslocamento no tempo (mm)</p>
-          <canvas ref={spark} className="simv-spark" width={540} height={150} aria-label="Gráfico do deslocamento da mesa e do topo no tempo" />
-          <p className="simv-legend"><span className="k base" /> mesa <span className="k top" /> topo, em relação à mesa</p>
-        </>
-      )}
+      {on && nConn > 0 && <p className="simv-legend simv-legend-conn"><span className="k conn" /> ligações rígidas (RC, CC)</p>}
     </div>
   );
 }
@@ -433,60 +429,35 @@ function drawSpark(c: HTMLCanvasElement | null, trace: number[], span: number) {
   g.fillText(`±${n1(A, A < 1 ? 2 : 1)}`, 6, 22);
 }
 
-/* ---------- barra de baixo ---------- */
+/* ---------- controles da vista ---------- */
 
-/** Barra de baixo (3.1.2, equipe 23/12): cores da compressão e da tração, enquadrar, escala, peças ou barras e a versão. */
-function Foot() {
+/** Peças ou barras e a escala da deformada, no canto de cima à direita (equipe 23/12). */
+function ViewControls() {
   const exag = useSim((s) => s.exag);
   const exagNow = useSim((s) => s.exagNow);
   const look = useSim((s) => s.look);
   const tool = useSim((s) => s.tool);
-  const axialMax = useSim((s) => s.res?.axialMax ?? 0);
-  const nConn = useSim((s) => s.geom?.conns.length ?? 0);
-  const on = useSim(analysisOn);
-  const top = nToGf(axialMax);
   return (
-    <footer className="simv-foot" aria-label="Exibição">
-      <div className="simv-foot-colors">
-        {on && (
-          <>
-            <span className="simv-axial" title="Força ao longo de cada mola e tirante. A ponta da barra é a maior força da estrutura agora.">
-              <span>Compressão</span>
-              <b>{top > 0 ? gf(top) : "0"}</b>
-              <i aria-hidden="true" />
-              <b>{top > 0 ? gf(top) : "0"}</b>
-              <span>Tração</span>
-            </span>
-            {nConn > 0 && <span className="simv-legend"><span className="k conn" /> ligações rígidas (RC, CC)</span>}
-          </>
-        )}
+    <div className="sb-right">
+      <div className="simv-seg" role="group" aria-label="Como desenhar a estrutura" title={tool === "estaticidade" ? "Na estaticidade, as peças mostram o movimento" : undefined}>
+        <button className={look === "pecas" ? "on" : ""} aria-pressed={look === "pecas"} onClick={(e) => (setLook("pecas"), e.currentTarget.blur())} title="As peças do kit (esferas, molas, ligações e chapa)">
+          Peças
+        </button>
+        <button className={look === "barras" ? "on" : ""} aria-pressed={look === "barras"} onClick={(e) => (setLook("barras"), e.currentTarget.blur())} title="Só as barras, como num programa de análise estrutural: linhas, nós, apoios e nós rígidos">
+          Barras
+        </button>
       </div>
-      <div className="simv-foot-view">
-        <button className="icon ghost" onClick={() => useSim.setState((s) => ({ fitRev: s.fitRev + 1 }))} title="Enquadrar a isométrica" aria-label="Enquadrar"><Icon d={Ico.fit} /></button>
-        <div className="sb-field" title="Quanto a deformação e o movimento aparecem maiores na tela (1× = tamanho real; automática: o maior deslocamento com ~6 % do tamanho da estrutura)">
-          <span>Escala</span>
-          <select value={exag} onChange={(e) => (useSim.setState({ exag: Number(e.target.value) }), e.target.blur())} aria-label="Escala do movimento">
-            <option value={0}>{`Auto ×${exagNow}`}</option>
-            <option value={1}>1× real</option>
-            <option value={5}>5×</option>
-            <option value={20}>20×</option>
-            <option value={100}>100×</option>
-          </select>
-        </div>
-        <div className="simv-seg" role="group" aria-label="Como desenhar a estrutura" title={tool === "estaticidade" ? "Na estaticidade, as peças mostram o movimento" : undefined}>
-          <button className={look === "pecas" ? "on" : ""} aria-pressed={look === "pecas"} onClick={(e) => (setLook("pecas"), e.currentTarget.blur())} title="As peças do kit (esferas, molas, ligações e chapa)">
-            Peças
-          </button>
-          <button className={look === "barras" ? "on" : ""} aria-pressed={look === "barras"} onClick={(e) => (setLook("barras"), e.currentTarget.blur())} title="Só as barras, como num programa de análise estrutural: linhas, nós, apoios e nós rígidos">
-            Barras
-          </button>
-        </div>
+      <div className="sb-field" title="Quanto a deformação e o movimento aparecem maiores na tela (1× = tamanho real; automática: o maior deslocamento com ~6 % do tamanho da estrutura)">
+        <span>Escala</span>
+        <select value={exag} onChange={(e) => (useSim.setState({ exag: Number(e.target.value) }), e.target.blur())} aria-label="Escala do movimento">
+          <option value={0}>{`Auto ×${exagNow}`}</option>
+          <option value={1}>1× real</option>
+          <option value={5}>5×</option>
+          <option value={20}>20×</option>
+          <option value={100}>100×</option>
+        </select>
       </div>
-      {/* aviso fixo, junto com a versão (equipe, 23/12): os números físicos ainda são estimativas */}
-      <span className="simv-version" title="Rigidez das ligações, ímãs e atrito são estimados pelos artigos (TFG 2026, Oliveira 2008): veja e troque em Configurações › Física quando a equipe medir.">
-        v{VERSION_SHORT} · resultados estimados
-      </span>
-    </footer>
+    </div>
   );
 }
 
@@ -557,7 +528,7 @@ export function SimolarView() {
 
   const hint = useSim((s) => s.hint);
   useEffect(() => useSim.setState({ hint: "" }), [tool]);
-  const shownHint = hint || (tool ? HINTS[tool] : "Escolha um ensaio na barra de cima. Direito gira a isométrica; a planta e a lateral ficam travadas.");
+  const shownHint = hint || (tool ? HINTS[tool] : "Escolha um ensaio na barra de cima. Direito gira a isométrica; a planta e as elevações ficam travadas.");
 
   return (
     <div className="sheets sim-env" role="dialog" aria-label="Simolar">
@@ -581,13 +552,21 @@ export function SimolarView() {
             </button>
           ))}
         </div>
-        <div className="sb-right" />
+        <ViewControls />
       </header>
       <div className="simv-body">
         <section className="simv-main" aria-label="Isométrica">
           {!empty && <SimCanvas view="iso" />}
           {empty && <p className="sheets-empty simv-empty">Monte a estrutura primeiro: os ensaios são feitos nela.</p>}
-          {!empty && <LoadsDock />}
+          {!empty && (
+            <div className="simv-corner">
+              <LoadsDock />
+              <AxialScale />
+            </div>
+          )}
+          {!empty && (
+            <button className="simv-fit" onClick={() => useSim.setState((s) => ({ fitRev: s.fitRev + 1 }))} title="Enquadrar a isométrica" aria-label="Enquadrar"><Icon d={Ico.fit} /></button>
+          )}
           {tool && !empty && (
             <div className="simv-card">
               {tool === "estaticidade" && <SimolarPanel embedded onClose={() => useSim.getState().setTool(null)} />}
@@ -619,21 +598,29 @@ export function SimolarView() {
         </section>
         <aside className="simv-side" aria-label="Vistas e resultados">
           <figure className="simv-view">
-            <figcaption>Planta <small>de cima · travada</small></figcaption>
+            <figcaption>Planta superior</figcaption>
             <div className="simv-canvas">{!empty && <SimCanvas view="plan" />}</div>
           </figure>
           <figure className="simv-view">
             <figcaption>
-              Lateral
-              <select value={side} onChange={(e) => useSim.setState({ side: e.target.value as Side })} aria-label="Lado da vista lateral">
+              Elevação
+              <span className="simv-sides" role="group" aria-label="Lado da elevação">
                 {SIDES.map((s) => (
-                  <option key={s} value={s}>{SIDE_NAME[s]}</option>
+                  <button key={s} className={side === s ? "on" : ""} aria-pressed={side === s} onClick={(e) => (useSim.setState({ side: s }), e.currentTarget.blur())} title={SIDE_NAME[s]}>{s}</button>
                 ))}
-              </select>
+              </span>
             </figcaption>
             <div className="simv-canvas">{!empty && <SimCanvas view={side} />}</div>
           </figure>
-          {!empty && <Results spark={spark} />}
+          {/* na mesa e na vibração, o gráfico vem antes dos resultados, junto das vistas (equipe 23/12) */}
+          {dyn && !empty && (
+            <section className="simv-graph">
+              <p className="simv-title">Deslocamento no tempo (mm)</p>
+              <canvas ref={spark} className="simv-spark" width={632} height={176} aria-label="Gráfico do deslocamento da mesa e do topo no tempo" />
+              <p className="simv-legend"><span className="k base" /> mesa <span className="k top" /> topo, em relação à mesa</p>
+            </section>
+          )}
+          {!empty && <Results />}
         </aside>
       </div>
       {exporting && !empty && tool !== "estaticidade" && (
@@ -641,7 +628,10 @@ export function SimolarView() {
           <SimExport onClose={() => useSim.setState({ exporting: false })} />
         </Suspense>
       )}
-      <Foot />
+      {/* aviso fixo, junto com a versão (equipe, 23/12): os números físicos ainda são estimativas */}
+      <span className="version-tag simv-version" title="Rigidez das ligações, ímãs e atrito são estimados pelos artigos (TFG 2026, Oliveira 2008): veja e troque em Configurações › Física quando a equipe medir.">
+        v{VERSION_SHORT} · resultados estimados
+      </span>
     </div>
   );
 }

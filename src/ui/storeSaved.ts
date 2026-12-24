@@ -4,6 +4,7 @@ import { catalog } from "../core/catalog";
 import { createHistory } from "../core/history";
 import { membersAt, type Model } from "../core/model";
 import { overlappingNodes } from "../core/rules";
+import { ccCrossings } from "../core/rulesGeom";
 import { withExtraKits } from "../core/inventory";
 import { dropUnknownPieces, fromFile } from "../core/serialization";
 import { fromKitFile, registerUserPieces, toKitFile, userPiecesUsed } from "../core/userPieces";
@@ -12,10 +13,20 @@ import type { State } from "./storeTypes";
 
 export const STORAGE_KEY = "simolador:autosave";
 
+/** CC que uma mola inclinada atravessa (modelos de antes da 3.1.3, L6): ficam selecionadas, com o que fazer. */
+function ccReport(model: Model): Partial<Pick<State, "multi" | "hint">> {
+  const ids = [...new Set(ccCrossings(catalog, model).map((x) => x.cc))];
+  if (!ids.length) return {};
+  return {
+    multi: ids.map((id) => ({ kind: "connector" as const, id })),
+    hint: `${ids.length} CC ${ids.length === 1 ? "cruza uma mola: já selecionada. Clique nela" : "cruzam molas: já selecionadas. Clique numa"} e use R para mudar o lado, ou Delete.`,
+  };
+}
+
 /** Esferas sobrepostas (modelos de antes da regra C4): seleciona a de cada par que está sobrando, para apagar com Delete. */
 export function overlapReport(model: Model): Partial<Pick<State, "multi" | "hint">> {
   const pairs = overlappingNodes(catalog, model);
-  if (!pairs.length) return {};
+  if (!pairs.length) return ccReport(model);
   // fica a GC, depois a esfera na grade, depois a mais ligada, depois a mais antiga; sai a outra
   const keep = (id: string) => {
     const n = model.nodes[id];

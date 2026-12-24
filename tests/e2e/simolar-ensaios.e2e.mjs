@@ -25,6 +25,8 @@ const caixa = mola(
   },
 );
 
+const nToG = (n) => n / 0.00980665;
+
 export default async function () {
   const { browser, page, errors } = await openApp();
   const sim = (fn) => page.evaluate(fn);
@@ -63,10 +65,27 @@ export default async function () {
     // o cálculo: deformada e o mais carregado
     await page.locator(".simv-results").getByText("Maior deslocamento").waitFor({ timeout: 10000 });
     assert(await sim(() => !!window.__simolador.sim.store.getState().geom), "a cena mostra a estrutura calculada");
-    // barra de baixo (3.1.2): cores da compressão e da tração, escala, enquadrar e peças/barras; nada disso ao lado
-    const foot = await page.locator(".simv-foot").innerText();
-    assert(/Compressão/.test(foot) && /Tração/.test(foot) && /Barras/.test(foot), `barra de baixo (${foot})`);
-    assert(!/quanto falta/.test(await page.locator(".simv-results").innerText()), "sem 'quanto falta para romper' ao lado");
+    // barra de cores (M18) no canto da isométrica: nivela pela maior força; a ponta muda por número, roda e Auto
+    const axial = page.locator(".simv-axial");
+    const lim = () => sim(() => window.__simolador.sim.store.getState().axialLim);
+    const tens = page.getByLabel("Ponta da tração (g)");
+    assert(/Compressão/.test(await axial.innerText()) && (await tens.inputValue()) === (await page.getByLabel("Ponta da compressão (g)").inputValue()), "as duas pontas niveladas pela maior força");
+    const auto = Number(await tens.inputValue());
+    await tens.fill("5");
+    await tens.press("Enter");
+    assert(Math.abs((await lim())[1] - 5 * 0.00980665) < 1e-9 && (await lim())[0] === null, "ponta da tração em 5 g; a da compressão segue automática");
+    assert(/≥/.test(await axial.innerText()), "avisa que há força maior que a ponta");
+    const bb = await page.locator(".simv-axial-bar").boundingBox();
+    await page.mouse.move(bb.x + 20, bb.y + 3);
+    await page.mouse.wheel(0, 100);
+    await page.waitForTimeout(100);
+    assert(nToG((await lim())[0]) < auto, "a roda na metade da compressão baixa a ponta dela");
+    await page.screenshot({ path: `${OUT}/simolar-escala-cores.png` });
+    await axial.getByRole("button", { name: "Auto" }).click();
+    assert((await lim()).every((v) => v === null) && Number(await tens.inputValue()) === auto, "Auto volta à maior força");
+    // elevação: quadradinhos A B C D
+    await page.locator(".simv-sides button", { hasText: "D" }).click();
+    assert((await sim(() => window.__simolador.sim.store.getState().side)) === "D", "a elevação passa para o lado D");
     await page.screenshot({ path: `${OUT}/simolar-forca.png` });
     // até romper: acha a carga que rompe, põe o valor e diz o que solta
     await page.getByRole("button", { name: "Até romper" }).click();
@@ -123,7 +142,7 @@ export default async function () {
     await page.evaluate(() => window.__simolador.sim.store.setState((s) => ({ setup: { ...s.setup, loads: [] }, picked: null })));
     await tool(/^Mesa/);
     await page.locator(".simv-speed select").selectOption("1");
-    await page.locator(".simv-foot select").selectOption("20");
+    await page.locator(".sb-field select").selectOption("20");
     const before = await page.evaluate(() => window.__simolador.sim.project([3, 6, 3]));
     // a escolha numa lista não pode ficar com o foco (o Espaço é do ensaio)
     assert(await page.evaluate(() => document.activeElement?.tagName !== "SELECT"), "a lista solta o foco depois da escolha");
@@ -150,6 +169,15 @@ export default async function () {
     await page.locator(".simv-hint").getByText(/Fim do ensaio|Rompeu aos/).waitFor({ timeout: 40000 });
     assert(!(await sim(() => window.__simolador.sim.store.getState().playing)), "o ensaio para sozinho");
     assert(/1ª frequência da estrutura/.test(await page.locator(".simv-results").innerText()), "os resultados mostram a 1ª frequência");
+
+    // o gráfico fica entre as vistas e os resultados
+    const [gy, ry] = await Promise.all([".simv-graph", ".simv-results"].map(async (q) => (await page.locator(q).boundingBox()).y));
+    assert(gy < ry, "o gráfico vem antes dos resultados");
+    // repetir o mesmo ensaio já começa com as cores niveladas pela maior força dele
+    const peak = await sim(() => window.__simolador.sim.store.getState().res.axialMax);
+    await page.getByRole("button", { name: "Recomeçar" }).click();
+    await page.waitForTimeout(1200);
+    assert((await sim(() => window.__simolador.sim.store.getState().res.axialMax)) >= peak - 1e-9, "recomeçar guarda a ponta da escala");
 
     // vibração: sem as cargas paradas (com elas a RC90 já está a 3/4 e solta logo), liga, muda a frequência com a mesa
     // andando, Esc pausa

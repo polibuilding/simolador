@@ -4,9 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { advance, type RootState } from "@react-three/fiber";
 import { ballAt } from "../core/sim/table";
-import { SIDES, type Side } from "../core/sim/setup";
+import { gfToN, nToGf, SIDES, type Side } from "../core/sim/setup";
 import { femLive } from "../render/SimDeformed";
 import { live, redrawAll, SimCanvas, useTableRun } from "../render/SimScene";
+import { AxialInput } from "./AxialScale";
+import { axialLimits } from "./simScale";
 import { createFem, type Fem } from "./femClient";
 import { fileNameOf } from "./files";
 import { tr } from "./i18n";
@@ -18,8 +20,8 @@ import { useSim } from "./simStore";
 import { useApp, workingModel } from "./store";
 
 type View = "iso" | "plan" | Side;
-const VIEW_NAME: Record<View, string> = { iso: "Isométrica", plan: "Planta", ...SIDE_NAME };
-const viewTitle = (v: View) => (v === "iso" || v === "plan" ? tr(VIEW_NAME[v]) : `${tr("Lateral")} ${tr(SIDE_NAME[v])}`);
+const VIEW_NAME: Record<View, string> = { iso: "Isométrica", plan: "Planta superior", ...SIDE_NAME };
+const viewTitle = (v: View) => (v === "iso" || v === "plan" ? tr(VIEW_NAME[v]) : `${tr("Elevação")} ${tr(SIDE_NAME[v])}`);
 
 /** Deixa o navegador respirar (progresso, Cancelar) sem depender de quadros da tela: segue com a aba escondida. */
 const breathe = () =>
@@ -59,6 +61,10 @@ export function SimExport({ onClose }: { onClose: () => void }) {
   const [speed, setSpeed] = useState(useSim.getState().speed);
   const [exag, setExag] = useState(useSim.getState().exag);
   const [seconds, setSeconds] = useState(6);
+  // cores: se a pessoa mudou as pontas na tela, o vídeo começa com elas
+  const screen = useSim.getState();
+  const [colors, setColors] = useState<"auto" | "fixa" | "sem">(screen.axialLim.some((v) => v !== null) ? "fixa" : "auto");
+  const [lim, setLim] = useState<[number, number]>(() => axialLimits(screen.axialLim, screen.res?.axialMax || gfToN(100)));
   const [left, setLeft] = useState<View>("plan");
   const [right, setRight] = useState<View>(useSim.getState().side);
   const [job, setJob] = useState<{ label: string; done: number; total: number } | null>(null);
@@ -69,7 +75,7 @@ export function SimExport({ onClose }: { onClose: () => void }) {
 
   const W = (height * 16) / 9;
   const viewH = height * 0.7;
-  const opts = { fps, speed: dyn ? speed : 1, exag, seconds };
+  const opts = { fps, speed: dyn ? speed : 1, exag, seconds, axialLim: (colors === "fixa" ? lim : [null, null]) as [number | null, number | null], axialHidden: colors === "sem" };
   const length = videoSeconds(tool, setup, run, opts);
   const tooLong = length > MAX_VIDEO_S;
 
@@ -96,7 +102,7 @@ export function SimExport({ onClose }: { onClose: () => void }) {
     const b = shot.frame.base;
     femLive.frame = shot.frame;
     femLive.exag = e;
-    femLive.axialMax = take.axialMax;
+    femLive.lim = take.axial.lim;
     femLive.rev++;
     live.base.set(b[0] * e, b[1] * e, b[2] * e);
     if (take.tool === "mesa") live.ball = new THREE.Vector3(...ballAt(take.run, shot.x, (b[0] * take.run.push[0] + b[2] * take.run.push[2]) * e));
@@ -108,7 +114,7 @@ export function SimExport({ onClose }: { onClose: () => void }) {
     stop.current = false;
     setNote(null);
     // o que a tela mostrava volta no fim
-    const before = { frame: femLive.frame, exag: femLive.exag, axialMax: femLive.axialMax, base: live.base.clone(), ball: live.ball?.clone() ?? null };
+    const before = { frame: femLive.frame, exag: femLive.exag, lim: femLive.lim, base: live.base.clone(), ball: live.ball?.clone() ?? null };
     const fem = (engine.current = createFem());
     let out: VideoOut | null = null;
     const check = () => {
@@ -165,7 +171,7 @@ export function SimExport({ onClose }: { onClose: () => void }) {
       engine.current = null;
       femLive.frame = before.frame;
       femLive.exag = before.exag;
-      femLive.axialMax = before.axialMax;
+      femLive.lim = before.lim;
       femLive.rev++;
       live.base.copy(before.base);
       live.ball = before.ball;
@@ -174,7 +180,7 @@ export function SimExport({ onClose }: { onClose: () => void }) {
     }
   };
 
-  const views: [View, string][] = [["plan", VIEW_NAME.plan], ["iso", VIEW_NAME.iso], ...SIDES.map((s): [View, string] => [s, `Lateral ${SIDE_NAME[s]}`])];
+  const views: [View, string][] = [["plan", VIEW_NAME.plan], ["iso", VIEW_NAME.iso], ...SIDES.map((s): [View, string] => [s, `Elevação ${SIDE_NAME[s]}`])];
   return (
     <div className="simx-back" onPointerDown={(e) => e.target === e.currentTarget && !busy && onClose()}>
       {/* as vistas do vídeo, no tamanho dele, fora da tela */}
@@ -214,6 +220,19 @@ export function SimExport({ onClose }: { onClose: () => void }) {
           <Field label="Escala">
             <Pick label="Escala da deformada" value={exag} options={[[0, "Automática"], [1, "1× real"], [5, "5×"], [20, "20×"], [100, "100×"]]} onChange={setExag} />
           </Field>
+          <Field label="Cores">
+            <span className="simx-row">
+              <Pick label="Escala de cores" value={colors} options={[["auto", "Pela maior força"], ["fixa", "Definir valores"], ["sem", "Sem a barra"]]} onChange={setColors} />
+            </span>
+          </Field>
+          {colors === "fixa" && (
+            <Field label="">
+              <span className="simx-row">
+                <label className="simx-lim">Compressão <AxialInput g={nToGf(lim[0])} manual label="Compressão no vídeo (g)" onChange={(g) => g && setLim([gfToN(g), lim[1]])} /> g</label>
+                <label className="simx-lim">Tração <AxialInput g={nToGf(lim[1])} manual label="Tração no vídeo (g)" onChange={(g) => g && setLim([lim[0], gfToN(g)])} /> g</label>
+              </span>
+            </Field>
+          )}
           {tool === "vibracao" && setup.shake.mode === "seno" && (
             <Field label="Duração">
               <Pick label="Duração do ensaio" value={seconds} options={[[3, "3 s"], [6, "6 s"], [10, "10 s"], [20, "20 s"]]} onChange={setSeconds} />

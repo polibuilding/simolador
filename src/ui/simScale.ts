@@ -11,3 +11,9 @@ export function autoScale(size: number, maxDisp: number): number {
   for (const v of NICE) if (v <= target) s = v;
   return s;
 }
+
+/** Pontas da barra de cores (N) escolhidas pela pessoa: compressão e tração; null = automática. */
+export type AxialLim = [number | null, number | null];
+
+/** Pontas que valem: as escolhidas ou, no automático, a maior força do ensaio (a mesma dos dois lados). */
+export const axialLimits = (lim: AxialLim, top: number): [number, number] => [lim[0] ?? top, lim[1] ?? top];

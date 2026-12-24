@@ -3,6 +3,7 @@
 import type { Catalog } from "./catalog";
 import { isRectangle, pointSegDist, polyCenter, polyNormal, rc90Outline, segmentHitsPolygon, segSegDist } from "./geom";
 import { add, cross, directionFrom, dot, EPS, isRigidConn, len, membersAt, norm, samePos, scale, sub, type Model, type Vec3 } from "./model";
+import { continuousOutline, continuousSize } from "./shapes";
 import { isBarM, isThin, thinName, typeOf } from "./rules";
 
 
@@ -234,3 +235,72 @@ export function segmentHitsPlate(a: Vec3, b: Vec3, corners: Vec3[]): boolean {
 /** G6: nada deitado no nível da chapa (barras, diagonais ou placas horizontais em y = 0). */
 
 export const onGround = (...ps: Vec3[]) => ps.every((p) => Math.abs(p[1]) < EPS);
+
+// ---------------- CC e CC90: espaço da peça (L6) ----------------
+/** Quanto uma peça pode encostar na CC sem contar como cruzamento (mm): a folga do ímã e das medidas por foto. */
+const CC_PLAY_MM = 0.5;
+
+/** Distância (mm) de um ponto a um polígono no plano; 0 dentro dele. */
+function polyDist2(poly: [number, number][], x: number, y: number): number {
+  let inside = false;
+  let best = Infinity;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [ax, ay] = poly[j];
+    const [bx, by] = poly[i];
+    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
+    const l2 = (bx - ax) ** 2 + (by - ay) ** 2;
+    const t = l2 > 0 ? Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / l2)) : 0;
+    best = Math.min(best, Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)));
+  }
+  return inside ? 0 : best;
+}
+
+/**
+ * L6 (3.1.3): a peça de `a` a `b`, com raio `r` (módulos), passa por dentro da CC/CC90? Usa a forma da peça (trapézio com
+ * espessura), então pega também as molas inclinadas das treliças, em qualquer plano. As duas molas que a CC une não contam.
+ */
+export function segmentHitsCC(cat: Catalog, c: { code: string; dirs: Vec3[]; side?: Vec3 }, at: Vec3, a: Vec3, b: Vec3, r: number): boolean {
+  if ((c.code !== "CC" && c.code !== "CC90") || !c.side || !c.dirs[0]) return false;
+  const M = cat.settings.modulo_mm;
+  const { length, width, thickness } = continuousSize(cat, c.code);
+  const reach = Math.hypot(length / 2, cat.settings.barra_diametro_mm / 2 + width) + thickness;
+  if (pointSegDist(at, a, b) * M > reach + r * M) return false;
+  const u = norm(c.dirs[0]);
+  const v = norm(c.side);
+  const n = cross(u, v);
+  const d = norm(sub(b, a));
+  // as duas molas alinhadas que ela une
+  if (Math.abs(dot(d, u)) > 1 - 1e-3 && pointSegDist(at, a, b) < 1e-3) return false;
+  const outline = continuousOutline(cat, c.code);
+  const L = len(sub(b, a));
+  const t0 = dot(sub(at, a), d);
+  const span = reach / M + r;
+  const lo = Math.max(0, t0 - span);
+  const hi = Math.min(L, t0 + span);
+  const steps = Math.max(1, Math.ceil(((hi - lo) * M) / 0.5));
+  for (let i = 0; i <= steps; i++) {
+    const p = scale(sub(add(a, scale(d, lo + ((hi - lo) * i) / steps)), at), M);
+    const out = Math.max(0, Math.abs(dot(p, n)) - thickness / 2);
+    if (Math.hypot(polyDist2(outline, dot(p, u), dot(p, v)), out) < r * M - CC_PLAY_MM) return true;
+    // cabo mais fino que a folga: conta quando o eixo entra na peça
+    if (r * M <= CC_PLAY_MM && out === 0 && polyDist2(outline, dot(p, u), dot(p, v)) === 0) return true;
+  }
+  return false;
+}
+
+/** CCs do modelo que uma peça atravessa (id da CC e da peça). */
+export function ccCrossings(cat: Catalog, model: Model, only?: Set<string>): { cc: string; member: string }[] {
+  const out: { cc: string; member: string }[] = [];
+  for (const c of Object.values(model.connectors)) {
+    const n = model.nodes[c.node];
+    if (!n || !c.side || isRigidConn(c.code)) continue;
+    for (const m of Object.values(model.members)) {
+      if (only && !only.has(c.node) && !only.has(m.a) && !only.has(m.b)) continue;
+      if (segmentHitsCC(cat, c, n.pos, model.nodes[m.a].pos, model.nodes[m.b].pos, radiusOf(cat, m.code))) {
+        out.push({ cc: c.id, member: m.id });
+        break;
+      }
+    }
+  }
+  return out;
+}

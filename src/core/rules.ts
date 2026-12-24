@@ -10,7 +10,7 @@ import {
   DIR_TOL, EPS, UP, type Model, boardsOf, type Vec3, type Member, cross, dot, findNodeAt, len, membersAt,
   directionFrom, memberAlong, norm, rotYRad, samePos, scale, sub, isRigidConn
 } from "./model";
-import { angleErrors, collisionErrors, connectorHitsPlate, gcTiltError, inclineStep, inRc90Corner, inStepPlane, onGround, plateNormal, plateSpots, rc90Polys, sameSpot, segmentHitsPlate, sphereOnMember } from "./rulesGeom";
+import { angleErrors, ccCrossings, collisionErrors, connectorHitsPlate, gcTiltError, inclineStep, inRc90Corner, inStepPlane, onGround, plateNormal, plateSpots, radiusOf, rc90Polys, sameSpot, segmentHitsCC, segmentHitsPlate, sphereOnMember } from "./rulesGeom";
 
 export interface Check {
   ok: boolean;
@@ -167,6 +167,10 @@ export function validateMember(
     Object.values(model.connectors).some((c) => c.node === nodeId && c.side && samePos(c.side, d, DIR_TOL));
   if (sideTaken(fromId, dir) || (target && sideTaken(target.id, scale(dir, -1)))) {
     errors.push("Esse lado da esfera está ocupado por uma ligação contínua.");
+  } else {
+    // L6 (3.1.3): a peça inclinada também não passa por dentro de uma CC (treliças)
+    const cc = Object.values(model.connectors).find((c) => model.nodes[c.node] && segmentHitsCC(cat, c, model.nodes[c.node].pos, from.pos, toPos, radiusOf(cat, code)));
+    if (cc) errors.push(cable ? `A diagonal passaria por dentro de uma ${cc.code}.` : `A barra passaria por dentro de uma ${cc.code}.`);
   }
 
   // placas: ninguém atravessa o miolo de uma placa (C2); a diagonal não usa o ponto da esfera onde a placa encosta (P5)
@@ -264,6 +268,11 @@ export function validateConnector(cat: Catalog, inv: InventoryConfig, model: Mod
     const side = spec.side;
     if (!side || Math.abs(dot(side, ax)) > DIR_TOL) errors.push("Escolha um lado da esfera perpendicular às barras.");
     else if (barAlong(side)) errors.push("Esse lado tem uma barra transversal: a ligação não cabe."); // L6
+    else {
+      // L6 (3.1.3): nem uma peça inclinada passando por dentro dela, como as molas das treliças
+      const hit = Object.values(model.members).find((m) => segmentHitsCC(cat, spec, n.pos, model.nodes[m.a].pos, model.nodes[m.b].pos, radiusOf(cat, m.code)));
+      if (hit) errors.push(isThin(cat, hit.code) ? `${thinName(cat, hit.code).replace(/^u/, "U")} passa por esse lado: a ${spec.code} não cabe.` : `Uma barra inclinada passa por esse lado: a ${spec.code} não cabe.`);
+    }
     // L4: uma peça por lado da esfera; o mesmo par pode ter CC em vários lados
     const onSide = (c: { side?: Vec3 }) => !!side && !!c.side && samePos(c.side, side, DIR_TOL);
     const cc = existing.filter((c) => c.code === "CC");
@@ -334,6 +343,11 @@ export function validateMovedModel(cat: Catalog, model: Model, moved: Set<string
       if (!mi && !moved.has(m.a) && !moved.has(m.b)) continue;
       if (segmentHitsPolygon(model.nodes[m.a].pos, model.nodes[m.b].pos, polys[i].poly)) errors.push("Uma peça passaria por dentro de uma RC90.");
     }
+  }
+  // L6: uma peça que se mexe não entra numa CC (o que anda junto, inteiro, não muda)
+  for (const x of ccCrossings(cat, model, moved)) {
+    const m = model.members[x.member];
+    if (![model.connectors[x.cc].node, m.a, m.b].every((id) => moved.has(id))) errors.push(`Uma peça passaria por dentro de uma ${model.connectors[x.cc].code}.`);
   }
   for (const m of Object.values(model.members)) {
     if (!moved.has(m.a) && !moved.has(m.b)) continue;

@@ -62,6 +62,8 @@ export default async function () {
     await box.getByLabel("Resolução").selectOption("720");
     await box.getByLabel("Duração do ensaio").selectOption("3");
     await box.getByLabel("Vista da esquerda").selectOption("iso");
+    await box.getByLabel("Escala de cores").selectOption("fixa");
+    await box.getByLabel("Tração no vídeo (g)").fill("2");
     await page.screenshot({ path: `${OUT}/exportar-janela.png` });
     await exportAll("vibracao");
     // Espaço não liga a mesa por trás da janela; Esc fecha só a janela

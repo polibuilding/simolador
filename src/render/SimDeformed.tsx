@@ -11,8 +11,9 @@ import { SAMPLES } from "../core/fem/solve";
 import { DARK } from "./SceneModel";
 import { connectorShape } from "./pieces/more";
 
-/** O que o cálculo mandou por último, a escala do movimento e a maior força normal, que é a ponta da barra de cores (escrito pela tela, lido aqui a cada quadro). */
-export const femLive = { frame: null as FemFrame | null, exag: 1, rev: 0, axialMax: 0 };
+/** O que o cálculo mandou por último, a escala do movimento, a maior força normal do ensaio e as
+ * pontas da barra de cores: compressão e tração (escrito pela tela, lido aqui a cada quadro). */
+export const femLive = { frame: null as FemFrame | null, exag: 1, rev: 0, axialMax: 0, lim: [0, 0] as [number, number] };
 
 const C_OK = new THREE.Color(DARK ? "#aab3b9" : "#7d8a94");
 const C_BAD = new THREE.Color("#e03131");
@@ -23,12 +24,13 @@ const C_INK = new THREE.Color(DARK ? "#d5dade" : "#333c3a");
 /** força normal: vermelho = compressão, azul = tração (3.1.2). As mesmas da barra de cores (`--sim-axial`) */
 const C_COMP = new THREE.Color("#d6352b");
 const C_TENS = new THREE.Color(DARK ? "#4a90f0" : "#1f63cf");
-/** ligações rígidas (RC, CC): âmbar, para ver onde estão as rigidezes sem confundir com a tração (3.1.2) */
-export const CONN_HEX = DARK ? "#f0bd45" : "#dfa017";
+/** ligações rígidas (RC, CC): cinza, como as peças de verdade (equipe 23/12); a que solta fica vermelha */
+export const CONN_HEX = DARK ? "#d3d8db" : "#a7b0b5";
 const C_CONN = new THREE.Color(CONN_HEX);
 
-/** Cor pela força normal `n` (N; + tração), com `max` na ponta da barra de cores. */
-function axialColor(n: number, max: number, out: THREE.Color): THREE.Color {
+/** Cor pela força normal `n` (N; + tração), entre as pontas da barra de cores (compressão, tração). */
+function axialColor(n: number, lim: [number, number], out: THREE.Color): THREE.Color {
+  const max = lim[n < 0 ? 0 : 1];
   const r = max > 0 ? Math.max(-1, Math.min(1, n / max)) : 0;
   return out.copy(C_OK).lerp(r < 0 ? C_COMP : C_TENS, Math.abs(r));
 }
@@ -157,7 +159,7 @@ export function DeformedView({ geo, bars = false }: { geo: FemGeometry; bars?: b
     }
     if (segs.current) {
       for (let b = 0; b < geo.bars.length; b++) {
-        axialColor(f.axial[b], femLive.axialMax, col);
+        axialColor(f.axial[b], femLive.lim, col);
         for (let s = 0; s < SAMPLES; s++) {
           const k = b * (SAMPLES + 1) + s;
           pt(k, pa);
@@ -177,7 +179,7 @@ export function DeformedView({ geo, bars = false }: { geo: FemGeometry; bars?: b
         pt(k0 + 2 * t + 1, pb);
         const slack = f.axial[nb + t] <= 0;
         cyl(ties.current, t, pa, pb, bars ? (slack ? 0.3 : 0.55) : slack ? 0.5 : 0.9);
-        ties.current.setColorAt(t, slack ? col.copy(C_SLACK) : axialColor(f.axial[nb + t], femLive.axialMax, col));
+        ties.current.setColorAt(t, slack ? col.copy(C_SLACK) : axialColor(f.axial[nb + t], femLive.lim, col));
       }
       ties.current.instanceMatrix.needsUpdate = true;
       if (ties.current.instanceColor) ties.current.instanceColor.needsUpdate = true;

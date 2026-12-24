@@ -24,6 +24,13 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 ## 3.1 — Estaticidade na montagem e cálculo não linear
 
+### 3.1.3 — CC nas treliças, escala de cores ajustável e tela do Simolar · 23/12/2026
+- **CC cruzando mola em treliças: corrigido.** A CC e a CC90 não entram mais do lado em que uma mola inclinada, uma diagonal ou um cabo passa por dentro delas, e uma peça inclinada não entra onde já há CC. Ao abrir um arquivo com esse cruzamento, as CC vêm selecionadas: clique numa e use R para passar para um lado livre.
+- **Escala de cores.** Fica discreta no canto de baixo à esquerda da isométrica. As pontas nivelam sozinhas pela maior força do ensaio e podem ser mudadas: digite outro valor ou use a roda do mouse sobre a barra, para destacar as forças pequenas. **Auto** volta ao normal.
+- **Escala de cores na exportação.** Ela aparece no vídeo e no PDF. Em **Cores**, escolha pela maior força, valores definidos ou sem a barra.
+- **Tela do Simolar.** Peças | Barras e a escala voltaram para o canto de cima, e enquadrar fica no canto da isométrica. As vistas agora são **Planta superior** e **Elevação**, com os botões A, B, C e D. Na mesa e na vibração, o gráfico fica logo abaixo das vistas.
+- RC e CC aparecem em cinza no Simolar.
+
 ### 3.1.2 — Compressão e tração em cores, e as GC andam com a mesa · 23/12/2026
 - **Fundações deslizando na mesa: corrigido.** Com a bola batendo pelos lados **A** ou **D**, a estrutura era empurrada ao contrário da mesa, e as GC pareciam deslizar. Agora elas andam juntas nos quatro lados. Ensaios feitos por A ou D na 3.1.1 ou antes devem ser refeitos, principalmente em estruturas que não são simétricas.
 - **Cores de compressão e tração.** No Simolar, molas e tirantes ficam vermelhos quando comprimidos e azuis quando tracionados, mais fortes quanto maior a força. O anel vermelho continua marcando onde rompe. As cores também valem no vídeo e no PDF.
