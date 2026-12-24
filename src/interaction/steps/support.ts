@@ -14,12 +14,18 @@ const KIND_NAME = { grid: "Grade", blue: "Azul", yellow: "Amarelo" } as const;
 export function pickSupport(ctx: Ctx, ev: PointerEvent, rect: DOMRect, hit: { x: number; z: number }, guides: SupportGuide[],): { pos: Vec3 | null; hint: string | null } {
   const cmd = ctx.cmd;
   const st = useApp.getState();
+  const flat = st.history.present.flat;
+  const place = (snap: boolean): Vec3 => {
+    const p = supportPosition(catalog, hit, snap, boardsOf(st.history.present));
+    return flat === undefined ? p : [p[0], p[1], flat];
+  };
   // distância na tela medida na altura da chapa, onde os pontos são desenhados
   const dist = (p: Vec3) => {
     const w = toWorld(p);
     w.y = 0.6;
     const sp = ctx.toScreen(w, rect);
-    return Math.hypot(sp.x - ev.clientX, sp.y - ev.clientY);
+    // modo 2D: a GC anda na linha da chapa e segue o cursor só para os lados (T2)
+    return flat === undefined ? Math.hypot(sp.x - ev.clientX, sp.y - ev.clientY) : Math.abs(sp.x - ev.clientX);
   };
   type Choice = { pos: Vec3; kind: keyof typeof KIND_NAME; text: string | null; d: number };
   const enabled = guides.filter((g) => st.guides[g.kind]);
@@ -28,7 +34,7 @@ export function pickSupport(ctx: Ctx, ev: PointerEvent, rect: DOMRect, hit: { x:
   const radius = exclusive ? Q.EXCLUSIVE_PX : Q.GUIDE_PX;
   const all: Choice[] = [];
   if (st.snap) {
-    const g = supportPosition(catalog, hit, true, boardsOf(st.history.present));
+    const g = place(true);
     all.push({ pos: g, kind: "grid", text: null, d: dist(g) });
   }
   for (const g of enabled) {
@@ -49,7 +55,7 @@ export function pickSupport(ctx: Ctx, ev: PointerEvent, rect: DOMRect, hit: { x:
       return { pos: null, hint: `Grade desligada: leve o cursor até um ponto ${which}.` };
     }
     const none = !st.snap && (st.guides.blue || st.guides.yellow);
-    return { pos: supportPosition(catalog, hit, false, boardsOf(st.history.present)), hint: none ? "Sem pontos azuis ou amarelos ainda: a GC vai livre." : null };
+    return { pos: place(false), hint: none ? "Sem pontos azuis ou amarelos ainda: a GC vai livre." : null };
   }
   all.sort((a, b) => a.d - b.d);
   // pontos "disputados": os que estão quase tão perto quanto o mais perto

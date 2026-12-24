@@ -1,6 +1,7 @@
 // O que o estado guarda e recupera do navegador: a cópia automática da estrutura e as preferências (chaves).
 import { forgetBalls, restoreBalls } from "./betaCopy";
 import { catalog } from "../core/catalog";
+import { toSpace } from "../core/flat";
 import { createHistory } from "../core/history";
 import { membersAt, type Model } from "../core/model";
 import { overlappingNodes } from "../core/rules";
@@ -59,7 +60,8 @@ export function restore(): Partial<Pick<State, "history" | "inventory" | "name" 
     if (back.restored) f = { ...f, model: back.model };
     const backHint = back.restored ? { hint: `${back.restored} ${back.restored === 1 ? "peça da 2.x voltou" : "peças da 2.x voltaram"} (perdidas na versão 1.10.9).` } : {};
     const on2x = uses2x(f.model) && !readPref("simolador:ajustavel", false) ? (writePref("simolador:ajustavel", true), { adjustable: true }) : {};
-    return { history: createHistory(f.model), inventory: withExtraKits(catalog, f.inventory, f.model), name: f.name, ...(f.sheet ? { sheet: f.sheet } : {}), ...overlapReport(f.model), ...on2x, ...backHint };
+    // o programa abre sempre em 3D (T1): a cópia automática de uma estrutura 2D volta sem a marca do plano
+    return { history: createHistory(toSpace(f.model)), inventory: withExtraKits(catalog, f.inventory, f.model), name: f.name, ...(f.sheet ? { sheet: f.sheet } : {}), ...overlapReport(f.model), ...on2x, ...backHint };
   } catch {
     return {};
   }

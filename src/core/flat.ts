@@ -31,11 +31,12 @@ export function planarZ(m: Model): number | null {
  * Passa o modelo para 2D: vazio, o plano é o meio da chapa; com peças, o plano em que elas já estão. A estrutura que
  * não cabe num plano de frente fica como está (`reason`).
  */
-export function toFlat(cat: Catalog, m: Model): { model?: Model; reason?: "fora" | "chapa" } {
+export function toFlat(cat: Catalog, m: Model): { model?: Model; reason?: "fora" | "lado" | "chapa" } {
   if (isFlat(m)) return { model: m };
   const ns = Object.values(m.nodes);
   const z = ns.length ? planarZ(m) : boardCenter(cat, boardsOf(m)[0])[1];
-  if (z === null) return { reason: "fora" };
+  // plana, mas de lado (a profundidade em x): basta girar 90°
+  if (z === null) return { reason: ns.every((n) => Math.abs(n.pos[0] - ns[0].pos[0]) <= FLAT_TOL) ? "lado" : "fora" };
   // os eixos da estrutura seguem os da chapa: girada fora de 90°, as barras sairiam do plano
   const under = ns.length ? ns.map((n) => boardAt(cat, boardsOf(m), n.pos[0], n.pos[2])) : [boardsOf(m)[0]];
   if (under.some((b) => b && Math.abs((((b.rot ?? 0) % 90) + 90) % 90) > 1e-6)) return { reason: "chapa" };
@@ -49,3 +50,16 @@ export function toSpace(m: Model): Model {
   delete rest.flat;
   return rest;
 }
+
+/** 2D: a CC que ficaria atrás da estrutura (depois de girar 180°) passa para a frente (T3). */
+export const frontSide = (side: Vec3 | undefined): Vec3 | undefined => (side && side[2] < -1e-3 ? [side[0], side[1], -side[2]] : side);
+
+/** 2D: depois de girar as esferas `ids`, as CC delas ficam do lado da frente. */
+export function frontSides(m: Model, ids: Set<string>): Model {
+  if (!isFlat(m)) return m;
+  const connectors = Object.fromEntries(Object.entries(m.connectors).map(([k, c]) => [k, ids.has(c.node) && c.side ? { ...c, side: frontSide(c.side) } : c]));
+  return { ...m, connectors };
+}
+
+/** Quartos de volta que R dá: no 2D a estrutura só gira 180° (o outro lado do plano). */
+export const flatTurns = (m: Pick<Model, "flat">, turns: number) => (isFlat(m) ? turns * 2 : turns);

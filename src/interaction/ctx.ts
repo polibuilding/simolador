@@ -54,7 +54,10 @@ export interface Ctx {
   cmd: Cmd;
   toScreen: (v: THREE.Vector3, rect: DOMRect) => { x: number; y: number; z: number };
   insideOf: (ev: PointerEvent, rect: DOMRect) => boolean;
+  /** ponto do cursor no plano horizontal da altura `yMm`; no modo 2D, no plano da estrutura (de frente), em qualquer altura */
   planeHit: (ev: PointerEvent, rect: DOMRect, yMm: number) => THREE.Vector3 | null;
+  /** ponto no ar do cabo (e do anel), em módulos: na altura `y`; no modo 2D, na altura do cursor (1 M ou mais) */
+  airPoint: (ev: PointerEvent, rect: DOMRect, y: number, snap: boolean) => Vec3 | null;
   rayAt: (ev: PointerEvent, rect: DOMRect) => THREE.Ray;
   toModule: (w: THREE.Vector3) => Vec3;
   markHover: (id: string | null) => void;
@@ -64,7 +67,8 @@ export function makeCtx(camera: THREE.Camera, el: HTMLCanvasElement): Ctx {
   const raycaster = new THREE.Raycaster();
   const ndc = (ev: PointerEvent, rect: DOMRect) =>
     new THREE.Vector2(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1);
-  return {
+  const planeHit: Ctx["planeHit"] = (ev, rect, yMm) => ctx.planeHit(ev, rect, yMm);
+  const ctx: Ctx = {
     camera,
     el,
     cmd: freshCmd(),
@@ -75,7 +79,16 @@ export function makeCtx(camera: THREE.Camera, el: HTMLCanvasElement): Ctx {
     insideOf: (ev, rect) => ev.clientX >= rect.left && ev.clientX <= rect.right && ev.clientY >= rect.top && ev.clientY <= rect.bottom,
     planeHit: (ev, rect, yMm) => {
       raycaster.setFromCamera(ndc(ev, rect), camera);
-      return raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -yMm), new THREE.Vector3());
+      const flat = useApp.getState().history.present.flat;
+      const plane = flat === undefined ? new THREE.Plane(new THREE.Vector3(0, 1, 0), -yMm) : new THREE.Plane(new THREE.Vector3(0, 0, 1), -flat * M);
+      return raycaster.ray.intersectPlane(plane, new THREE.Vector3());
+    },
+    airPoint: (ev, rect, y, snap) => {
+      const hit = planeHit(ev, rect, BASE_Y + y * M);
+      if (!hit) return null;
+      const r = (v: number) => (snap ? Math.round(v) : Math.round(v * 100) / 100);
+      const flat = useApp.getState().history.present.flat;
+      return flat === undefined ? [r(hit.x / M), y, r(hit.z / M)] : [r(hit.x / M), Math.max(1, r((hit.y - BASE_Y) / M)), flat];
     },
     rayAt: (ev, rect) => {
       raycaster.setFromCamera(ndc(ev, rect), camera);
@@ -86,4 +99,5 @@ export function makeCtx(camera: THREE.Camera, el: HTMLCanvasElement): Ctx {
       if (useApp.getState().toolHover !== id) useApp.setState({ toolHover: id });
     },
   };
+  return ctx;
 }

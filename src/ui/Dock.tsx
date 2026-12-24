@@ -1,7 +1,8 @@
 import { AdjustSwitch } from "./AdjustSwitch";
+import { FlatSwitch } from "./FlatSwitch";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { catalog } from "../core/catalog";
-import { panelOpen, useApp } from "./store";
+import { flatOn, panelOpen, useApp } from "./store";
 
 const svg = (d: JSX.Element) => (
   <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -32,6 +33,7 @@ export function Dock() {
   const guides = useApp((s) => s.guides);
   const barMode = useApp((s) => s.barMode);
   const ortho = useApp((s) => s.ortho);
+  const flat = useApp(flatOn);
   const shadows = useApp((s) => s.shadows);
   const render = useApp((s) => s.render);
   const inertia = useApp((s) => s.inertia);
@@ -72,18 +74,18 @@ export function Dock() {
         title="Triângulo: amarelo = triângulo, laranja = pirâmide ou treliça; Tab percorre os pontos (3)"
         icon={<i className="dock-dot tri" />}
       />
-      <Toggle
+      {!flat && <Toggle
         on={guides.dome}
         onClick={() => st.setGuides({ ...guides, dome: !guides.dome })}
         title="Cúpula: vértices de cúpula e geodésica sobre um anel de GC ou sobre as esferas já colocadas; Tab percorre os pontos (4)"
         icon={<i className="dock-dot dome" />}
-      />
+      />}
       <span className="sep" />
       <span className="lbl">Barras</span>
       {([
         ["eixos", "Eixos", "Barras só nos eixos (Shift inclina uma barra) (5)"],
         ["passo", `${step.toLocaleString("pt-BR")}°`, `Inclinadas em passos de ${step.toLocaleString("pt-BR")}° (6)`],
-        ["livre", "Livre", "Qualquer direção 3D, com encaixes em esferas, triângulos e alturas (7)"],
+        ["livre", "Livre", flat ? "Qualquer direção no plano, com encaixes em esferas, triângulos e alturas (7)" : "Qualquer direção 3D, com encaixes em esferas, triângulos e alturas (7)"],
       ] as const).map(([v, label, title]) => (
         <button key={v} role="radio" aria-checked={barMode === v} className={`word${barMode === v ? " on" : ""}`} onClick={() => st.setBarMode(v)} title={`${title} · I alterna`}>
           {label}
@@ -93,7 +95,7 @@ export function Dock() {
       <span className="lbl">Vista</span>
       <Toggle onClick={() => st.setCamera("fit")} title="Enquadrar a estrutura (F)" icon={I.fit} text="Enquadrar" />
       <span className="sep thin" />
-      <Toggle on={ortho} onClick={() => st.setOrtho(!ortho)} title="Vista paralela, sem perspectiva (P)" icon={I.ortho} text="Paralela" />
+      {!flat && <Toggle on={ortho} onClick={() => st.setOrtho(!ortho)} title="Vista paralela, sem perspectiva (P)" icon={I.ortho} text="Paralela" />}
       <Toggle on={shadows} onClick={() => st.setShadows(!shadows)} title="Sombras" icon={I.shadow} text="Sombras" />
       <Toggle on={render} onClick={() => st.setRender(!render)} title="Renderização: metal com reflexos e hélice das molas (desligada: peças simples, mais leves)" icon={I.render} text="Render" />
       <Toggle on={inertia} onClick={() => st.setInertia(!inertia)} title="Inércia da vista: desliza um pouco depois de soltar o mouse; desligada, para na hora (B)" icon={I.inertia} text="Inércia" />
@@ -101,6 +103,7 @@ export function Dock() {
       <Toggle onClick={() => st.setHelpOpen(true)} title="Atalhos do teclado (? ou H)" icon={I.keys} />
     </nav>
       <AdjustSwitch />
+      <FlatSwitch />
     </div>
   );
 }

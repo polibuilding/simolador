@@ -2,6 +2,7 @@
 // catálogo e lixeira (A13). (Saiu de store.ts na 2.0.0-beta.24, R6.)
 import { pushRecentColor } from "./prefs";
 import { catalog } from "../core/catalog";
+import { isFlat, toFlat, toSpace } from "../core/flat";
 import { push } from "../core/history";
 import { LIGHT_BALL, lightBallBlock, toggleBall } from "../core/lightBalls";
 import { removeUserPiece } from "../core/userPieces";
@@ -13,7 +14,14 @@ import type { StoreApi } from "zustand";
 type Set = StoreApi<State>["setState"];
 type Get = StoreApi<State>["getState"];
 
-export const piecesSlice = (set: Set, get: Get): Pick<State, "adjustable" | "setAdjustable" | "toggleBall" | "applyModel" | "colorRev" | "dropper" | "setDropper" | "pickColorFrom" | "setPieceColor" | "pieceDots" | "addToCatalog" | "deletePiece" | "toggleSelectedBalls"> => ({
+/** Por que a estrutura não passa para o 2D (T1); nada muda nela. */
+const FLAT_NO = {
+  fora: "Esta estrutura tem profundidade e não cabe num plano. Para usar o 2D, comece uma estrutura nova.",
+  lado: "A estrutura é plana, mas está de lado: selecione uma GC, gire 90° (R) e ligue o 2D de novo.",
+  chapa: "A chapa está girada: volte o giro dela para 0° e ligue o 2D de novo.",
+} as const;
+
+export const piecesSlice = (set: Set, get: Get): Pick<State, "adjustable" | "setAdjustable" | "setFlat" | "toggleBall" | "applyModel" | "colorRev" | "dropper" | "setDropper" | "pickColorFrom" | "setPieceColor" | "pieceDots" | "addToCatalog" | "deletePiece" | "toggleSelectedBalls"> => ({
   adjustable: readPref("simolador:ajustavel", false),
   setAdjustable: (adjustable) => (
     writePref("simolador:ajustavel", adjustable),
@@ -25,6 +33,17 @@ export const piecesSlice = (set: Set, get: Get): Pick<State, "adjustable" | "set
         : "Ajustável desligada: o que já está na montagem continua; só some das opções.",
     }))
   ),
+  setFlat: (on) => {
+    const s = get();
+    const m = s.history.present;
+    if (isFlat(m) === on) return;
+    // o comando em andamento, a seleção e a chapa escolhida não passam de um modo para o outro
+    const clean = { tool: { kind: "select" as const }, ghost: null, selection: null, multi: [], selectedBoard: null, boardExtra: [], pendingDrag: null, simShow: null };
+    if (!on) return set({ ...clean, history: push(s.history, toSpace(m)), hint: "Modo 3D: a estrutura continua onde estava." });
+    const r = toFlat(catalog, m);
+    if (!r.model) return set({ hint: FLAT_NO[r.reason!] });
+    set({ ...clean, history: push(s.history, r.model), hint: "Modo 2D: tudo fica no plano da frente. A chave volta ao 3D." });
+  },
   toggleBall: (nodeId) => {
     const s = get();
     const r = toggleBall(catalog, s.history.present, nodeId, s.inventory);

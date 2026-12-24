@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { catalog } from "../../core/catalog";
 import { AXES, add, boardsOf, findNodeAt, len, norm, rotDir, scale, sub, toDisp, type Model, type Vec3 } from "../../core/model";
 import { frameRadAt } from "../../core/boards";
+import { onFlat } from "../../core/flat";
 import { validateMember } from "../../core/rules";
 import { inclinedDirs, type BarGuide, type Candidate } from "../../core/snapping";
 import { useApp } from "../../ui/store";
@@ -39,7 +40,15 @@ export function freeBar(ctx: Ctx, ev: PointerEvent, rect: DOMRect, model: Model,
   const C = toWorld(A);
   const hitW = ray.intersectSphere(new THREE.Sphere(C, L * M), new THREE.Vector3())
     ?? C.clone().add(ray.closestPointToPoint(C, new THREE.Vector3()).sub(C).setLength(L * M));
-  const raw = ctx.toModule(hitW);
+  let raw = ctx.toModule(hitW);
+  if (model.flat !== undefined) {
+    // modo 2D: a ponta anda na circunferência do plano, para o lado do cursor
+    const h = ctx.planeHit(ev, rect, 0);
+    if (!h) return;
+    const q = ctx.toModule(h);
+    const d: Vec3 = [q[0] - A[0], q[1] - A[1], 0];
+    raw = add(A, scale(len(d) < 1e-6 ? [0, 1, 0] : norm(d), L));
+  }
   type Snap = { pos: Vec3; d: number; label: string };
   const snaps: Snap[] = [];
   // 1) fechar numa esfera que está exatamente a L
@@ -90,8 +99,9 @@ export function freeBar(ctx: Ctx, ev: PointerEvent, rect: DOMRect, model: Model,
     const d = dpx(q);
     if (d < 10) snaps.push({ pos: q, d: d + 3, label: `na altura z = ${+y.toFixed(2)} M` });
   }
-  snaps.sort((a, b) => a.d - b.d);
-  const pick = snaps[0];
+  const inPlane = snaps.filter((s) => onFlat(model, s.pos)); // T2
+  inPlane.sort((a, b) => a.d - b.d);
+  const pick = inPlane[0];
   const end = (pick?.pos ?? raw).map((v) => Math.round(v * 1e4) / 1e4 + 0) as Vec3;
   const target = findNodeAt(model, end);
   const cand: Candidate = {
@@ -101,7 +111,7 @@ export function freeBar(ctx: Ctx, ev: PointerEvent, rect: DOMRect, model: Model,
   const dv = sub(end, A);
   const elev = deg(Math.asin(Math.max(-1, Math.min(1, dv[1] / L))));
   const azim = (deg(Math.atan2(-dv[2], dv[0])) + 360) % 360;
-  const info = `${pick ? `${pick.label} · ` : ""}${elev}° com a horizontal, ${azim}° em planta · ponta em z = ${end[1].toFixed(2).replace(".", ",")} M`;
+  const info = `${pick ? `${pick.label} · ` : ""}${elev}° com a horizontal${model.flat === undefined ? `, ${azim}° em planta` : ""} · ponta em z = ${end[1].toFixed(2).replace(".", ",")} M`;
   st.setGhost({ kind: "cand", cand }, cand.check.ok ? `Livre: ${info}` : cand.check.errors[0]);
 }
 

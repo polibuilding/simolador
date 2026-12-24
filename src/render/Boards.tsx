@@ -3,7 +3,7 @@ import { Html } from "@react-three/drei";
 import type { ThreeEvent } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import { catalog } from "../core/catalog";
-import { boardName, boardSize, boardsOverlap, fromBoardLocal, placeBeside, type Side } from "../core/boards";
+import { boardName, boardSize, boardsOverlap, fromBoardLocal, placeBeside, sideWorld, type Side } from "../core/boards";
 import { boardsOf, type Board, type Model } from "../core/model";
 import { useApp } from "../ui/store";
 import { GroundPlate } from "./pieces/pieces";
@@ -70,7 +70,7 @@ function BoardOverlay({ model, b }: { model: Model; b: Board }) {
   const [mx, mz] = fromBoardLocal(b, 0, d);
   return (
     <>
-      {local.filter((s) => freeSide(s.side)).map((s) => {
+      {local.filter((s) => freeSide(s.side) && (model.flat === undefined || Math.abs(sideWorld(model, b.id, s.side)[1]) < 1e-6)).map((s) => {
         const [x, z] = fromBoardLocal(b, s.at[0], s.at[1]);
         return (
           <Html key={s.side} position={[x * M, 0, z * M]} center zIndexRange={[60, 41]}>

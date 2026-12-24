@@ -1165,6 +1165,12 @@ dl { margin: 0 0 16px; }
 .adjust-btn.on .adjust-track { background: #1d2022; }
 .adjust-btn.on .adjust-knob { left: 13px; }
 .adjust-knob { transition: left 0.15s ease; }
+/* chave 2D / 3D: os dois nomes à mostra, o de agora em destaque */
+.flat-btn .flat-opt { transition: color 0.15s ease; }
+.flat-btn .flat-opt.cur { color: var(--ink); font-weight: 650; }
+.dock-bar.narrow .flat-btn { gap: 6px; padding: 0 9px; }
+.flat-axes { position: absolute; left: 26px; bottom: 22px; pointer-events: none; transition: left 0.26s ease; z-index: 4; }
+.app:not(.palette-mini-on) .flat-axes { left: 232px; }
 /* ligação super leve na paleta e no estoque */
 .i-light { fill: #1d2022; }
 .i-adjust { fill: none; stroke: #1d2022; stroke-width: 1.6; stroke-linejoin: round; }

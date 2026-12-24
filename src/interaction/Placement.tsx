@@ -62,6 +62,7 @@ export function Placement() {
 
     const inGizmo = (ev: PointerEvent, rect: DOMRect) => {
       const s = useApp.getState();
+      if (s.history.present.flat !== undefined) return false; // modo 2D: sem cubo e sem eixos clicáveis
       const off = panelOpen(s) ? PROPS_W : 0; // painel aberto: o cubo se afasta
       return (ev.clientX > rect.right - off - GIZMO_PX && ev.clientX < rect.right - off && ev.clientY < rect.top + GIZMO_PX) || // cubo de vistas
       (ev.clientX < rect.left + AXES_PX && ev.clientY > rect.bottom - AXES_PX); // eixos X, Y, Z

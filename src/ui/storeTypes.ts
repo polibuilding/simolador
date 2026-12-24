@@ -75,6 +75,8 @@ export interface State {
   /** chave Ajustável (2.x, X10): liga as peças da 2.x (por enquanto, as ligações super leves) */
   adjustable: boolean;
   setAdjustable: (on: boolean) => void;
+  /** modo 2D (T1): põe ou tira a marca do plano no modelo; explica no rodapé quando a estrutura não cabe num plano */
+  setFlat: (on: boolean) => void;
   /** troca a esfera por ligação super leve (LC) ou volta para C */
   toggleBall: (nodeId: string) => void;
   /** esferas selecionadas (área ou Ctrl+clique) viram LC de uma vez; se já são todas LC, voltam para C */

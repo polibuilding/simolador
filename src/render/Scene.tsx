@@ -8,7 +8,7 @@ import { boardsOf } from "../core/model";
 import { Placement } from "../interaction/Placement";
 import { tr, useLang } from "../ui/i18n";
 import { sceneBackground } from "../ui/prefs";
-import { panelOpen, useApp, useDisplayModel } from "../ui/store";
+import { flatOn, panelOpen, useApp, useDisplayModel } from "../ui/store";
 import { Boards } from "./Boards";
 import { GizmoHelper as CubeHelperRaw } from "./gizmo/CubeHelper";
 import { GizmoViewcube as ViewCubeRaw } from "./gizmo/ViewCube";
@@ -26,6 +26,8 @@ function BoardsView() {
 /** Câmera: enquadrar a estrutura e vistas prontas (A = frente, B = esquerda, topo). */
 function CameraRig() {
   const cmd = useApp((s) => s.camera);
+  const flat = useApp(flatOn);
+  const wasFlat = useRef(flat);
   const { camera, controls, size } = useThree();
   useEffect(() => {
     if (!controls) return;
@@ -39,6 +41,8 @@ function CameraRig() {
       }
     }
     for (const n of Object.values(model.nodes)) box.expandByPoint(toWorld(n.pos));
+    // 2D: altura para começar a montar, mesmo com a chapa vazia
+    if (flat) box.expandByPoint(new THREE.Vector3(box.min.x, 13 * M, box.min.z));
     box.expandByScalar(25);
     const center = box.getCenter(new THREE.Vector3());
     const radius = box.getSize(new THREE.Vector3()).length() / 2;
@@ -52,17 +56,29 @@ function CameraRig() {
       side: new THREE.Vector3(-1, 0.05, 0),
       top: new THREE.Vector3(0, 1, 0.0001),
     };
-    const dir = dirs[cmd.view].normalize();
+    // modo 2D: sempre exatamente de frente (vista A); de volta ao 3D, a isométrica
+    const dir = flat ? new THREE.Vector3(0, 0, 1) : dirs[wasFlat.current ? "iso" : cmd.view].normalize();
+    wasFlat.current = flat;
     ctl.target.copy(center);
     camera.position.copy(center.clone().add(dir.multiplyScalar(dist)));
     if (ortho) {
       // paralela: o zoom faz a esfera que envolve a estrutura caber na tela
       const c = camera as THREE.OrthographicCamera;
       c.zoom = Math.min(size.width, size.height) / (2 * radius);
+      if (flat) {
+        // 2D: a estrutura enche a parte livre da tela (entre a paleta e o resumo, acima da barra de baixo)
+        const st = useApp.getState();
+        const s = box.getSize(new THREE.Vector3());
+        const w = Math.max(200, size.width - (st.paletteMini ? 0 : PALETTE_W) - (panelOpen(st) ? PROPS_W : 0) - 60);
+        c.zoom = Math.min(w / s.x, Math.max(160, size.height - 170) / s.y);
+        const down = 25 / c.zoom;
+        ctl.target.y -= down;
+        camera.position.y -= down;
+      }
     }
     camera.updateProjectionMatrix();
     ctl.update();
-  }, [cmd, camera, controls]);
+  }, [cmd, camera, controls, flat]);
   return null;
 }
 
@@ -155,7 +171,7 @@ const FOV = 35;
  * (a altura visível no alvo é a mesma nas duas).
  */
 function Projection() {
-  const ortho = useApp((s) => s.ortho);
+  const ortho = useApp((s) => s.ortho || flatOn(s));
   const set = useThree((s) => s.set);
   const get = useThree((s) => s.get);
   const controls = useThree((s) => s.controls);
@@ -191,6 +207,8 @@ function Projection() {
   useEffect(() => {
     const ctl = controls as unknown as { target: THREE.Vector3; update: () => void } | null;
     if (!ctl || !pending.current) return;
+    // no 2D quem posiciona a vista é o CameraRig (exatamente de frente)
+    if (flatOn(useApp.getState())) return void (pending.current = null);
     ctl.target.copy(pending.current);
     pending.current = null;
     ctl.update();
@@ -227,7 +245,8 @@ function KeyCamera() {
       if (!ctl) return;
       e.preventDefault();
       const off = camera.position.clone().sub(ctl.target);
-      if (e.shiftKey) {
+      if (e.shiftKey || flatOn(st)) {
+        // no 2D não há giro: WASD arrasta a vista
         const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
         const up = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1);
         const oc = camera as THREE.OrthographicCamera;
@@ -261,6 +280,7 @@ export function Scene() {
   const render = useApp((s) => s.render);
   const shadows = useApp((s) => s.shadows);
   const ortho = useApp((s) => s.ortho);
+  const flat = useApp(flatOn);
   const propsInset = usePropsInset();
   return (
     <Canvas
@@ -326,7 +346,7 @@ export function Scene() {
       <Invalidator />
       <CameraRig />
       {/* cubo de vistas: segue a projeção da cena (paralela ou perspectiva) */}
-      <CubeHelper alignment="top-right" margin={[84 + propsInset, 84]} perspective={!ortho}>
+      {!flat && <CubeHelper alignment="top-right" margin={[84 + propsInset, 84]} perspective={!ortho}>
         <group scale={1.35}>
           <ViewCube
             key={lang}
@@ -339,9 +359,9 @@ export function Scene() {
             opacity={1}
           />
         </group>
-      </CubeHelper>
+      </CubeHelper>}
       {/* referência de eixos no canto inferior esquerdo; clicar num eixo olha por ele */}
-      {APPEARANCE.axes && <AxisGizmo />}
+      {APPEARANCE.axes && !flat && <AxisGizmo />}
       <PaletteShift />
       <Projection />
       <KeyCamera />
@@ -349,7 +369,8 @@ export function Scene() {
         makeDefault
         enableDamping={inertia}
         // esquerdo = selecionar (clique ou retângulo); direito = girar; Shift+direito ou meio = mover; roda = zoom
-        mouseButtons={{ LEFT: undefined as unknown as THREE.MOUSE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE }}
+        mouseButtons={{ LEFT: undefined as unknown as THREE.MOUSE, MIDDLE: THREE.MOUSE.PAN, RIGHT: flat ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE }}
+        enableRotate={!flat}
         target={[PLATE_W / 2, 40, PLATE_D / 2]}
         // sem limite de ângulo: dá para olhar a estrutura por baixo (face BASE do cubo)
         maxPolarAngle={Math.PI - 0.01}

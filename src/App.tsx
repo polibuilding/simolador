@@ -3,13 +3,14 @@ import { Scene } from "./render/Scene";
 import { Palette } from "./ui/Palette";
 import { PropertiesPanel, SelectionTag, SummaryTab } from "./ui/PropertiesPanel";
 import { HintLine, VersionTag } from "./ui/StatusBar";
+import { FlatAxes } from "./ui/FlatAxes";
 import { Dock } from "./ui/Dock";
 import { Toolbar } from "./ui/Toolbar";
 import { Shortcuts } from "./ui/Shortcuts";
 import { AdvancedConfig } from "./ui/Config";
 import { AppNotices } from "./ui/AppNotices";
 import { GROUPS, PaletteMini } from "./ui/Palette";
-import { panelOpen, useApp } from "./ui/store";
+import { flatOn, panelOpen, useApp } from "./ui/store";
 import { catalog, configState, markConfigBootOk } from "./core/catalog";
 
 // as pranchas (desenhos, PDF, DXF) só carregam quando são abertas: o programa abre mais rápido
@@ -125,13 +126,15 @@ function useShortcuts() {
         // (1 M; Ctrl: 6 M; Alt: 1/4 M); Shift + ← / → gira 15° (→ horário, ← anti-horário, vistos de cima)
         e.preventDefault();
         const key = e.key as "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown";
-        if (e.shiftKey) {
+        if (e.shiftKey && flatOn(st)) useApp.setState({ hint: "No modo 2D a chapa não gira." });
+        else if (e.shiftKey) {
           if (key === "ArrowLeft" || key === "ArrowRight") st.turnSelectedBoard(key === "ArrowRight" ? -15 : 15);
           else useApp.setState({ hint: "Shift + ← / → gira a chapa 15°. Setas movem; Ctrl + setas: 6 módulos; Alt + setas: 1/4." });
         } else {
           const step = mod ? 6 : e.altKey ? 0.25 : 1;
           const d = viewArrows(view.right())[key];
-          if (d) st.nudgeBoards([d[0] * step, d[1] * step]);
+          if (d && flatOn(st) && d[1]) useApp.setState({ hint: "No modo 2D a chapa só anda para os lados (← / →)." });
+          else if (d) st.nudgeBoards([d[0] * step, d[1] * step]);
         }
       } else if (st.tool.kind === "place" && (st.tool.code === "RING-P" || st.tool.code === "RING-M" || st.tool.code === "CABLE") && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
         // ponto no ar do cabo (e mover um anel): ↑/↓ mudam a altura (1 módulo; Shift: 6), de 1 a 60
@@ -220,7 +223,7 @@ function useShortcuts() {
         useApp.setState({ hint: `Pontos amarelos e laranja (triângulos) ${!st.guides.yellow ? "ligados" : "desligados"} (3).` });
       } else if (!mod && !e.altKey && k === "4") {
         st.setGuides({ ...st.guides, dome: !st.guides.dome });
-        useApp.setState({ hint: `Pontos roxos (cúpula) ${!st.guides.dome ? "ligados" : "desligados"} (4).` });
+        useApp.setState({ hint: flatOn(st) ? "Os pontos de cúpula são do modo 3D." : `Pontos roxos (cúpula) ${!st.guides.dome ? "ligados" : "desligados"} (4).` });
       } else if (!mod && k === "p") {
         st.setOrtho(!st.ortho);
       } else if (!mod && k === "b") {
@@ -290,6 +293,7 @@ export default function App() {
       <main className="viewport" aria-label="Cena 3D">
         <Scene />
         {mini && <PaletteMini />}
+        <FlatAxes />
         <HintLine />
         <Dock />
         <SummaryTab hidden={propsOpen} />

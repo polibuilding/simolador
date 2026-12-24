@@ -7,6 +7,7 @@ import { type LocusCircle } from "../../core/loci";
 import { locusCirclePoint } from "../../core/loci";
 import { pasteClip, transformClip } from "../../core/clipboard";
 import { add, len, scale, sub, toDisp, type Vec3 } from "../../core/model";
+import { flatTurns, frontSide } from "../../core/flat";
 import { componentOf } from "../../core/model";
 import { scopeTag, useApp } from "../../ui/store";
 import { BASE_Y, M, toWorld } from "../../render/units";
@@ -179,22 +180,27 @@ export function moveStep(ctx: Ctx, ev: PointerEvent, rect: DOMRect): void {
   // ---- colar / mover várias peças: a âncora segue o cursor (na grade) ----
   if (tool.kind === "paste") {
     const base = tool.moving ? tool.moving.base : st.history.present;
-    const clip = transformClip(tool.clip, tool.turns, tool.mirrorX, tool.mirrorZ);
+    const flat = base.flat;
+    const clip = transformClip(tool.clip, flatTurns(base, tool.turns), tool.mirrorX, tool.mirrorZ);
+    // 2D: a CC da cópia girada fica na frente (T3)
+    if (flat !== undefined) clip.connectors = clip.connectors.map((c) => ({ ...c, side: frontSide(c.side) }));
     const y = clip.anchor[1] + tool.dy;
     if (y < 0) return void st.setGhost(null, "Abaixo da chapa: ↑ sobe.");
     const hit = ctx.planeHit(ev, rect, BASE_Y + y * M);
     if (!hit) return;
     const r2 = (v: number) => (st.snap ? Math.round(v) : Math.round(v * 100) / 100);
-    const target: Vec3 = [r2(hit.x / M), y, r2(hit.z / M)];
+    // 2D: a cópia fica no plano (a âncora é arredondada, então a conta sai da primeira esfera)
+    const target: Vec3 = [r2(hit.x / M), y, flat === undefined ? r2(hit.z / M) : flat - (clip.nodes[0]?.rel[2] ?? 0)];
     const pkey = `${target.join(",")}|${tool.turns}|${tool.mirrorX}|${tool.mirrorZ}|${tool.dy}`;
     let r = Q.paste.cache?.base === base && Q.paste.cache.clip === tool.clip && Q.paste.cache.key === pkey ? Q.paste.cache.r : null;
     if (!r) {
       r = pasteClip(catalog, st.inventory, base, clip, target);
       Q.paste.cache = { base, clip: tool.clip, key: pkey, r };
     }
-    const turn = tool.turns % 4 ? ` · girada ${(tool.turns % 4) * 90}°` : "";
+    const q = flatTurns(base, tool.turns) % 4;
+    const turn = q ? ` · girada ${q * 90}°` : "";
     const flip = tool.mirrorX || tool.mirrorZ ? ` · espelhada em ${[tool.mirrorX && "X", tool.mirrorZ && "Y"].filter(Boolean).join(" e ")}` : "";
-    const info = `${r.added} peças · altura ${tool.dy > 0 ? "+" : ""}${tool.dy} M${turn}${flip}. ↑/↓ altura (Shift: 6 M), R gira, X/Y espelha.`;
+    const info = `${r.added} peças · altura ${tool.dy > 0 ? "+" : ""}${tool.dy} M${turn}${flip}. ↑/↓ altura (Shift: 6 M), R gira, ${flat === undefined ? "X/Y espelha" : "X espelha"}.`;
     return void st.setGhost({ kind: "group", model: r.model, ids: r.newNodes, check: r.check, part: r.part }, r.check.ok ? info : r.check.errors[0]);
   }
 }

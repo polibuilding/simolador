@@ -1,5 +1,6 @@
 // Editar peças já colocadas: retirar, girar, mover estrutura.
 import type { Catalog } from "./catalog";
+import { flatTurns, frontSides, isFlat } from "./flat";
 import type { InventoryConfig } from "./inventory";
 import {
   type Model, type Vec3, componentOf, removeConnector,
@@ -114,8 +115,8 @@ export function moveGroup(cat: Catalog, model: Model, nodeId: string, delta: Vec
   // gira em torno do centro da estrutura (arredondado à grade), para ela não "fugir" da chapa
   const ps = [...ids].map((i) => model.nodes[i].pos);
   const mid = (k: 0 | 2) => Math.round((Math.min(...ps.map((p) => p[k])) + Math.max(...ps.map((p) => p[k]))) / 2);
-  const pivot: Vec3 = [mid(0), 0, mid(2)];
-  const next = transformNodes(model, ids, pivot, turns, delta);
+  const pivot: Vec3 = [mid(0), 0, isFlat(model) ? model.flat : mid(2)];
+  const next = frontSides(transformNodes(model, ids, pivot, flatTurns(model, turns), delta), ids);
   return { model: next, ids, check: validateMovedModel(cat, next, ids) };
 }
 

@@ -112,6 +112,16 @@ export function nodesOnBoards(cat: Catalog, model: Model, ids: string[]): Set<st
   return out;
 }
 
+/** Direção (x, z) do mundo para onde fica o lado `side` da chapa. */
+export function sideWorld(model: Model, id: string, side: Side): [number, number] {
+  const b = boardsOf(model).find((x) => x.id === id);
+  const u: [number, number] = side === "+x" ? [1, 0] : side === "-x" ? [-1, 0] : side === "+z" ? [0, 1] : [0, -1];
+  if (!b) return u;
+  const [x0, z0] = fromBoardLocal(b, 0, 0);
+  const [x1, z1] = fromBoardLocal(b, u[0], u[1]);
+  return [x1 - x0, z1 - z0];
+}
+
 /** O modelo só com as chapas escolhidas e o que está nelas. */
 export function filterByBoards(cat: Catalog, model: Model, ids: string[]): Model {
   const keep = nodesOnBoards(cat, model, ids);

@@ -7,7 +7,7 @@ import { validateRope } from "../../core/rulesCable";
 import { airCode, moveRingTo, ropeBalls, ropeChainOf, ropeEndAt, ropeInfo, ropeLink, ropeText, type RopeBall, type RopeEnd, type RopePick, type RopeRef } from "../../core/rope";
 import { type Candidate } from "../../core/snapping";
 import { useApp } from "../../ui/store";
-import { BASE_Y, M, toWorld } from "../../render/units";
+import { toWorld } from "../../render/units";
 import type { Ctx } from "../ctx";
 import * as Q from "../queries";
 import { sphereUnder } from "./bars";
@@ -68,10 +68,9 @@ export function ropeStep(ctx: Ctx, ev: PointerEvent, rect: DOMRect, model: Model
   const started = !!(fromNode || fromBall || fromAir);
   // longe de esferas e de cabos: um ponto no ar, na altura escolhida
   const y = st.ringY;
-  const plane = !on && !hit ? ctx.planeHit(ev, rect, BASE_Y + y * M) : null;
-  const r2 = (v: number) => (st.snap ? Math.round(v) : Math.round(v * 100) / 100);
-  const air: Vec3 | null = plane ? [r2(plane.x / M), y, r2(plane.z / M)] : null;
-  const airText = (p: Vec3) => `ponto no ar (${toDisp(p).map((v) => +v.toFixed(2)).join("; ")}), altura ${y} M (↑/↓ mudam)`;
+  const air = !on && !hit ? ctx.airPoint(ev, rect, y, st.snap) : null;
+  const flat = model.flat !== undefined; // 2D: a altura é a do cursor
+  const airText = (p: Vec3) => `ponto no ar (${toDisp(p).map((v) => +v.toFixed(2)).join("; ")}), altura ${p[1]} M${flat ? "" : " (↑/↓ mudam)"}`;
   if (!on && !hit && !air) {
     st.setGhost(null, started ? "Clique na outra ponta: uma esfera, uma bolinha de outro cabo ou um ponto no ar. Esc cancela." : "Clique numa esfera, numa bolinha de um cabo ou no ar, e depois na outra ponta.");
     return true;
@@ -90,7 +89,7 @@ export function ropeStep(ctx: Ctx, ev: PointerEvent, rect: DOMRect, model: Model
       // mostra o ponto no ar antes do clique
       const check = validateRing(catalog, { ...inv, unlimited: true }, model, air, "RING-P");
       const { model: next, id } = addRing(model, air, "RING-P");
-      st.setGhost({ kind: "group", model: next, ids: new Set([id]), keep: true, check }, check.ok ? (started ? "Clique de novo neste ponto (ou Esc) cancela." : `Clique para começar o cabo neste ${airText(air)}.`) : `${check.errors[0]} ↑/↓ mudam a altura.`);
+      st.setGhost({ kind: "group", model: next, ids: new Set([id]), keep: true, check }, check.ok ? (started ? "Clique de novo neste ponto (ou Esc) cancela." : `Clique para começar o cabo neste ${airText(air)}.`) : `${check.errors[0]}${flat ? "" : " ↑/↓ mudam a altura."}`);
       if (!check.ok) cmd.airPick = null;
       return true;
     }
@@ -169,10 +168,8 @@ export function stiffStep(ctx: Ctx, ev: PointerEvent, rect: DOMRect, model: Mode
 export function ringStep(ctx: Ctx, ev: PointerEvent, rect: DOMRect, model: Model, code: string, inv: ReturnType<typeof useApp.getState>["inventory"]) {
   const st = useApp.getState();
   const y = st.ringY;
-  const hit = ctx.planeHit(ev, rect, BASE_Y + y * M);
-  if (!hit) return st.setGhost(null, "Aponte para onde vai o anel (↑/↓ mudam a altura).");
-  const r = (v: number) => (st.snap ? Math.round(v) : Math.round(v * 100) / 100);
-  const pos: Vec3 = [r(hit.x / M), y, r(hit.z / M)];
+  const pos = ctx.airPoint(ev, rect, y, st.snap);
+  if (!pos) return st.setGhost(null, "Aponte para onde vai o anel (↑/↓ mudam a altura).");
   const ringId = st.tool.kind === "place" ? st.tool.moving?.ringId : undefined;
   if (ringId && model.nodes[ringId]) {
     // mover um anel: os cabos presos nele acompanham (cada um conferido sem ele mesmo no modelo)

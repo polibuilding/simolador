@@ -8,6 +8,7 @@ import { nodeMoveOptions } from "../core/nodeMove";
 import { globalMoveAt, moveScopes, type GlobalMove, type MoveRef, type MoveScope } from "../core/globalMove";
 import { createHistory, push, redo, undo } from "../core/history";
 import { defaultInventory, withExtraKits } from "../core/inventory";
+import { isFlat, planarZ, toFlat, toSpace } from "../core/flat";
 import { boardsOf, emptyModel, toDisp, type Model, type Vec3 } from "../core/model";
 import { dropUnknownPieces, fromFile, toFile, type SheetMeta } from "../core/serialization";
 import { applyCandidate } from "../core/snapping";
@@ -65,7 +66,7 @@ export const useApp = create<State>((set, get) => ({
   setRender: (render) => (writePref("simolador:render", render), set({ render })),
   shadows: readPref("simolador:sombras", true),
   ortho: readPref("simolador:paralela", false),
-  setOrtho: (ortho) => (writePref("simolador:paralela", ortho), set({ ortho, hint: ortho ? "Vista paralela: sem perspectiva, as medidas não encolhem com a distância (P)." : "Vista em perspectiva (P)." })),
+  setOrtho: (ortho) => flatOn(get()) ? set({ hint: "No modo 2D a vista é sempre paralela, de frente." }) : (writePref("simolador:paralela", ortho), set({ ortho, hint: ortho ? "Vista paralela: sem perspectiva, as medidas não encolhem com a distância (P)." : "Vista em perspectiva (P)." })),
   setShadows: (shadows) => (writePref("simolador:sombras", shadows), set({ shadows })),
   paletteMini: readPref("simolador:paleta-mini", false),
   setPaletteMini: (paletteMini) => (writePref("simolador:paleta-mini", paletteMini), set({ paletteMini })),
@@ -326,7 +327,8 @@ export const useApp = create<State>((set, get) => ({
       ? { simOpen, tool: { kind: "select" }, ghost: null, selection: null, multi: [], hoverId: null, hoverBoard: null, selectedBoard: null, pendingDrag: null }
       : { simOpen, ghost: null, simShow: null }),
   newProject: () =>
-    set((s) => ({ history: push(s.history, emptyModel()), selection: null, ghost: null, name: "Estrutura 01", tool: { kind: "select" }, sheet: sheetPrefs(s.sheet), sheetPast: [], sheetFuture: [] })),
+    // no modo 2D, a estrutura nova também é 2D
+    set((s) => ({ history: push(s.history, isFlat(s.history.present) ? toFlat(catalog, emptyModel()).model! : emptyModel()), selection: null, ghost: null, name: "Estrutura 01", tool: { kind: "select" }, sheet: sheetPrefs(s.sheet), sheetPast: [], sheetFuture: [] })),
 
   load: (raw, opts) => {
     const f0 = fromFile(raw, opts);
@@ -394,6 +396,9 @@ export const boardSel = (s: Pick<State, "selectedBoard" | "boardExtra">) => (s.s
 export const inclineOn = (s: Pick<State, "incline" | "shiftHeld">) => s.incline !== s.shiftHeld;
 /** barras livres (qualquer direção 3D) */
 export const freeOn = (s: Pick<State, "barMode">) => s.barMode === "livre";
+
+/** modo 2D (T1): a marca está no próprio modelo, então desfazer e abrir arquivo já trocam o modo */
+export const flatOn = (s: Pick<State, "history">) => s.history.present.flat !== undefined;
 
 /** Modelo para exibir: durante um movimento, o modelo sem a peça retirada. */
 export const useModel = () => useApp((s) => workingModel(s));
@@ -488,6 +493,16 @@ export function startRingMove(set: SetFn, get: () => State, id: string, viaDrag:
 
 // A13 (2.0.0-beta.18): toda peça criada que entra na montagem fica no catálogo (paleta e .kit), mesmo que depois
 // saia da montagem; só a lixeira dela a tira. Vale também para as do arquivo aberto.
+// Rede de segurança do 2D (T1): se algum comando deixar uma peça fora do plano, o modelo volta a ser 3D, com aviso, em
+// vez de mostrar de frente algo que não é plano.
+useApp.subscribe((s, prev) => {
+  const m = s.history.present;
+  if (m === prev.history.present || !isFlat(m) || !Object.keys(m.nodes).length) return;
+  const z = planarZ(m);
+  if (z !== null && Math.abs(z - m.flat) < 0.01) return;
+  useApp.setState({ history: { ...s.history, present: toSpace(m) }, hint: "A estrutura saiu do plano: voltou para o modo 3D." });
+});
+
 function keepCreated(s: State) {
   const add = userPiecesUsed(catalog, s.history.present).map((p) => p.code).filter((c) => !s.savedPieces.includes(c));
   if (add.length) s.addToCatalog(add);

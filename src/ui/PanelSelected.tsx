@@ -10,7 +10,7 @@ import { completePolygon, gcPair, setGcPair } from "../core/pairs";
 import { airPiece, mclipGroups, ropeChainOf, ropeChains, ropeInfo, ropePlan, ropeSpec, ropeText, stiffenerFor } from "../core/rope";
 import { NumField } from "../render/Boards";
 import { AXIS_NAME, Actions, CoordEditor, Distances, M, MobilityRow, Row, SIDE_NAME, STATUS_TEXT, Section, UserColor, countText, directionText, fieldText, fmt, parseCoord, posText, scaleV } from "./panelParts";
-import { useApp, useModel } from "./store";
+import { flatOn, useApp, useModel } from "./store";
 
 
 
@@ -284,6 +284,7 @@ export function BoardSelected() {
   const { w, d } = boardSize(catalog);
   const [cx, cz] = boardCenter(catalog, b);
   const rot = b.rot ?? 0;
+  const flat = model.flat !== undefined;
   return (
     <>
       <input
@@ -301,16 +302,16 @@ export function BoardSelected() {
       </dl>
       <div className="board-fields">
         <label>Centro X <NumField value={cx} onCommit={(v) => err(st.setBoardCenterOf(id, v, cz))} title="Centro da chapa em X, em módulos (decimais valem)" width={64} suffix=" M" /></label>
-        <label>Centro Y <NumField value={cz} onCommit={(v) => err(st.setBoardCenterOf(id, cx, v))} title="Centro da chapa em Y, em módulos (decimais valem)" width={64} suffix=" M" /></label>
+        {!flat && <label>Centro Y <NumField value={cz} onCommit={(v) => err(st.setBoardCenterOf(id, cx, v))} title="Centro da chapa em Y, em módulos (decimais valem)" width={64} suffix=" M" /></label>}
         <p className="board-mm">= ({fmt(cx * M, 1)}; {fmt(cz * M, 1)}) mm</p>
-        <label className="stack" title="Graus, anti-horário visto de cima">Giro
+        {!flat && <label className="stack" title="Graus, anti-horário visto de cima">Giro
           <span className="board-gap">
             <button onClick={() => err(st.rotateBoardOf(id, rot - 15))} title="15° no sentido horário (visto de cima)">↻ 15°</button>
             <button className={rot === 0 ? "on" : ""} onClick={() => err(st.rotateBoardOf(id, 0))}>0°</button>
             <button onClick={() => err(st.rotateBoardOf(id, rot + 15))} title="15° no sentido anti-horário (visto de cima)">↺ 15°</button>
             <NumField value={rot} onCommit={(v) => err(st.rotateBoardOf(id, v))} title="Giro livre em graus (anti-horário visto de cima), em torno do centro" suffix="°" />
           </span>
-        </label>
+        </label>}
       </div>
       <div className="actions">
         <button onClick={() => st.selectBoard(id)}>Selecionar peças</button>
@@ -365,6 +366,7 @@ export function BoardsSelected() {
 /** Repetir a seleção N vezes com um deslocamento (módulos). Padrão: um vão ao lado, em X. */
 export function Repeat({ size }: { size: Vec3 }) {
   const multiCount = useApp((s) => s.multi.length);
+  const flat = useApp(flatOn);
   const [d, setD] = useState<[string, string, string]>([fieldText(Math.round(size[0]) || 6), "0", "0"]);
   const [times, setTimes] = useState("1");
   const [err, setErr] = useState<string | null>(null);
@@ -387,7 +389,7 @@ export function Repeat({ size }: { size: Vec3 }) {
       <h3>Repetir</h3>
       <div className="coords-row four">
         {field(0, "X")}
-        {field(2, "Y")}
+        {!flat && field(2, "Y")}
         {field(1, "Z")}
         <label className="coord">
           <span>Vezes</span>
@@ -395,7 +397,7 @@ export function Repeat({ size }: { size: Vec3 }) {
         </label>
       </div>
       <button onClick={apply} className="repeat-go">Criar cópias</button>
-      <p className="coords-help">Cada cópia anda X, Y, Z módulos da anterior.</p>
+      <p className="coords-help">Cada cópia anda {flat ? "X e Z" : "X, Y, Z"} módulos da anterior.</p>
       {err && <p className="coords-err" role="alert">{err}</p>}
     </div>
   );
@@ -430,6 +432,7 @@ export function PairTools({ a, b }: { a: { kind: string; id: string }; b: { kind
     );
   }
   if (a.kind === "node" && b.kind === "node") {
+    const flat = model.flat !== undefined;
     const pr = gcPair(model, a.id, b.id);
     if (!pr) return null;
     return (
@@ -439,18 +442,18 @@ export function PairTools({ a, b }: { a: { kind: string; id: string }; b: { kind
             k="Distância"
             v={<><NumField value={Math.round(pr.dist * 100) / 100} suffix="M" width={56} title="Distância entre os centros (módulos): a segunda selecionada anda na reta entre as duas" onCommit={(v) => apply(setGcPair(catalog, model, a.id, b.id, v, pr.angle), `Distância entre as GCs: ${v.toLocaleString("pt-BR")} M.`)} /> <small>{fmt(pr.dist * M, 0)} mm</small></>}
           />
-          <Row
+          {!flat && <Row
             k="Ângulo (eixo X)"
             v={<NumField value={Math.round(pr.angle * 100) / 100} suffix="°" width={56} title="Ângulo da reta da primeira para a segunda, a partir do eixo X, visto de cima (anti-horário): a segunda gira em volta da primeira" onCommit={(v) => apply(setGcPair(catalog, model, a.id, b.id, pr.dist, v), `Ângulo da reta entre as GCs: ${deg(v)}.`)} />}
-          />
+          />}
         </dl>
-        <div className="pair-poly">
+        {!flat && <div className="pair-poly">
           <span>Polígono regular de</span>
           <NumField value={sides} width={40} title="Número de lados (3 a 60)" onCommit={(v) => (Number.isInteger(v) && v >= 3 && v <= 60 ? (setSides(v), null) : "Use de 3 a 60 lados.")} />
           <span>lados:</span>
           <button className="ghost small" title="Põe as GCs que faltam, com este lado, virando à esquerda (anti-horário, visto de cima)" onClick={() => { const r = completePolygon(catalog, inventory, model, a.id, b.id, sides, true); const e = apply(r, `Polígono de ${sides} lados: ${r.added ?? 0} GCs novas.`); if (e) useApp.setState({ hint: e }); }}>↺ esquerda</button>
           <button className="ghost small" title="Põe as GCs que faltam, com este lado, virando à direita (horário, visto de cima)" onClick={() => { const r = completePolygon(catalog, inventory, model, a.id, b.id, sides, false); const e = apply(r, `Polígono de ${sides} lados: ${r.added ?? 0} GCs novas.`); if (e) useApp.setState({ hint: e }); }}>↻ direita</button>
-        </div>
+        </div>}
       </Section>
     );
   }
@@ -503,7 +506,11 @@ export function MultiSelected() {
     <>
       <h2>{total} peças selecionadas</h2>
       <dl>
-        <Row k="Planta (entre centros)" v={`${fmt(span(0), 0)} × ${fmt(span(2), 0)} mm`} />
+        {model.flat !== undefined ? (
+          <Row k="Largura (entre centros)" v={`${fmt(span(0), 0)} mm`} />
+        ) : (
+          <Row k="Planta (entre centros)" v={`${fmt(span(0), 0)} × ${fmt(span(2), 0)} mm`} />
+        )}
         <Row k="Altura (entre centros)" v={`${fmt(span(1), 0)} mm`} />
       </dl>
       {multi.length === 2 && <PairTools a={multi[0]} b={multi[1]} />}

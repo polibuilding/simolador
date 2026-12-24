@@ -4,6 +4,7 @@
 // Nos dois casos a mola faz pelo menos `gc_angulo_minimo_base_graus` com a chapa (G12): o lugar da GC é um círculo
 // na chapa em volta da esfera (raio √(L² − h²)), ou um ponto logo abaixo dela quando a mola fica em pé.
 import type { Catalog } from "./catalog";
+import { isFlat } from "./flat";
 import { remaining, type InventoryConfig } from "./inventory";
 import { addMember, len, membersAt, sub, type Model, type Vec3 } from "./model";
 import { validateMember, validateMovedModel, validateSupport, type Check } from "./rules";
@@ -55,6 +56,8 @@ export function supportReach(cat: Catalog, inv: InventoryConfig, model: Model): 
       out.push({ kind: "swing", center, r: r < tol ? 0 : r, code: m.code, sphere: S.id, end: eId, member: m.id, text: `a ${m.code} pendurada em ${fmtP(S.pos)} desce até aqui` });
     }
   }
+  // modo 2D: do círculo ficam só os dois pontos na linha da estrutura (T2)
+  if (isFlat(model)) return out.flatMap((g) => (g.r === 0 ? [g] : [-1, 1].map((k) => ({ ...g, r: 0, center: [g.center[0] + k * g.r, 0, g.center[2]] as Vec3 }))));
   return out;
 }
 

@@ -2,18 +2,21 @@
 // (Saiu de store.ts na 2.0.0-beta.24, R6.)
 import { catalog } from "../core/catalog";
 import { type Sel } from "../core/edit";
+import { isFlat, planarZ } from "../core/flat";
 import { push } from "../core/history";
 import { boardsOf, rotateNodes, type Model } from "../core/model";
 import { fromFile, toFile } from "../core/serialization";
 import { makeClip, pasteClip } from "../core/clipboard";
 import { registerUserPieces, userPiecesUsed } from "../core/userPieces";
-import { addBoard, boardAsModel, boardCenter, boardName, boardRad, boardSelection, moveBoards, removeBoard, renameBoard, rotateBoard, setBoardCenter, setBoardsGap } from "../core/boards";
+import { addBoard, boardAsModel, boardCenter, boardName, boardRad, boardSelection, moveBoards, removeBoard, renameBoard, rotateBoard, sideWorld, setBoardCenter, setBoardsGap } from "../core/boards";
 import type { State } from "./storeTypes";
 import { boardSel } from "./store";
 import type { StoreApi } from "zustand";
 
 type Set = StoreApi<State>["setState"];
 type Get = StoreApi<State>["getState"];
+
+const FLAT_BOARD = "No modo 2D só há chapas ao lado (← / →), sem giro.";
 
 export const boardsSlice = (set: Set, get: Get): Pick<State, "selectedBoard" | "boardExtra" | "lastNudge" | "lastNudgeAt" | "pinBoard" | "toggleBoard" | "removeSelectedBoard" | "hoverBoard" | "setHoverBoard" | "addBoardAt" | "removeBoardId" | "nudgeBoards" | "setBoardCenterOf" | "turnSelectedBoard" | "rotateBoardOf" | "setBoardsGapOf" | "renameBoardOf" | "selectBoard" | "exportBoard" | "importToBoard" | "sheetBoards" | "setSheetBoards"> => ({
   selectedBoard: null,
@@ -43,6 +46,7 @@ export const boardsSlice = (set: Set, get: Get): Pick<State, "selectedBoard" | "
   setHoverBoard: (hoverBoard) => (get().hoverBoard === hoverBoard ? undefined : set({ hoverBoard })),
   addBoardAt: (fromId, side) => {
     const s = get();
+    if (isFlat(s.history.present) && Math.abs(sideWorld(s.history.present, fromId, side)[1]) > 1e-6) return set({ hint: FLAT_BOARD });
     const r = addBoard(catalog, s.history.present, fromId, side);
     if (!r.model) return set({ hint: r.error ?? null });
     set({ history: push(s.history, r.model), hoverBoard: null, selectedBoard: r.id ?? null, boardExtra: [], selection: null, multi: [], hint: "Chapa nova." });
@@ -56,6 +60,7 @@ export const boardsSlice = (set: Set, get: Get): Pick<State, "selectedBoard" | "
   },
   nudgeBoards: (delta) => {
     const s = get();
+    if (isFlat(s.history.present) && delta[1]) return set({ hint: FLAT_BOARD });
     const ids = boardSel(s);
     if (!ids.length) return;
     const r = moveBoards(catalog, s.history.present, ids, delta);
@@ -73,6 +78,7 @@ export const boardsSlice = (set: Set, get: Get): Pick<State, "selectedBoard" | "
   },
   setBoardCenterOf: (id, cx, cz) => {
     const s = get();
+    if (isFlat(s.history.present) && Math.abs(cz - boardCenter(catalog, boardsOf(s.history.present).find((b) => b.id === id)!)[1]) > 1e-6) return FLAT_BOARD;
     const r = setBoardCenter(catalog, s.history.present, id, cx, cz);
     if (!r.model) return r.error ?? null;
     set({ history: push(s.history, r.model), hint: null });
@@ -80,6 +86,7 @@ export const boardsSlice = (set: Set, get: Get): Pick<State, "selectedBoard" | "
   },
   turnSelectedBoard: (deg) => {
     const s = get();
+    if (isFlat(s.history.present)) return set({ hint: FLAT_BOARD });
     const ids = boardSel(s);
     if (ids.length !== 1) return set({ hint: ids.length ? "Para girar, selecione uma chapa só." : null });
     const b = boardsOf(s.history.present).find((x) => x.id === ids[0]);
@@ -95,6 +102,7 @@ export const boardsSlice = (set: Set, get: Get): Pick<State, "selectedBoard" | "
   },
   rotateBoardOf: (id, deg) => {
     const s = get();
+    if (isFlat(s.history.present)) return FLAT_BOARD;
     const r = rotateBoard(catalog, s.history.present, id, deg);
     if (!r.model) return r.error ?? null;
     set({ history: push(s.history, r.model), hint: r.note ?? null });
@@ -144,12 +152,15 @@ export const boardsSlice = (set: Set, get: Get): Pick<State, "selectedBoard" | "
       ...Object.keys(src.connectors).map((k) => ({ kind: "connector" as const, id: k })),
     ];
     const from = boardsOf(src)[0];
+    // modo 2D: só entra estrutura plana, e ela vai para o plano da montagem
+    const flat = s.history.present.flat;
+    if (flat !== undefined && planarZ(src) === null) return "O arquivo tem profundidade: no modo 2D só entram estruturas planas.";
     // chapa de destino girada: a estrutura gira junto (em torno do canto da chapa de origem)
     const turn = boardRad(target) - boardRad(from);
     if (turn) src = rotateNodes(src, new Set(Object.keys(src.nodes)), [from.x, 0, from.z], turn);
     const clip = makeClip(src, sels);
     if (!clip) return "O arquivo não tem peças.";
-    const r = pasteClip(catalog, s.inventory, s.history.present, clip, [clip.anchor[0] + target.x - from.x, clip.anchor[1], clip.anchor[2] + target.z - from.z]);
+    const r = pasteClip(catalog, s.inventory, s.history.present, clip, [clip.anchor[0] + target.x - from.x, clip.anchor[1], flat === undefined ? clip.anchor[2] + target.z - from.z : flat - clip.nodes[0].rel[2]]);
     if (!r.check.ok) return r.check.errors[0];
     set({ history: push(s.history, r.model), hint: `${r.added} peças importadas na chapa.` });
     return null;

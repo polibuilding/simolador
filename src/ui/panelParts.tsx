@@ -5,7 +5,7 @@ import { catalog } from "../core/catalog";
 import { pieceMobility, type MoveRef } from "../core/globalMove";
 import { DISP_AXIS, len, sub, toDisp, type Vec3 } from "../core/model";
 import { PieceColor } from "./ColorPicker";
-import { useApp, useModel } from "./store";
+import { flatOn, useApp, useModel } from "./store";
 
 
 
@@ -107,7 +107,9 @@ export const fieldText = (v: number) => v.toLocaleString("pt-BR", { maximumFract
  * Esfera: X, Y e Z movem só o nó; as barras acompanham, e ele vai para o ponto possível mais perto.
  */
 export function CoordEditor({ id, pos, support }: { id: string; pos: Vec3; support: boolean }) {
-  const axes = support ? ([0, 2] as const) : ([0, 2, 1] as const);
+  // modo 2D: sem a profundidade (Y)
+  const flat = useApp(flatOn);
+  const axes = (support ? ([0, 2] as const) : ([0, 2, 1] as const)).filter((k) => !flat || k !== 2);
   const [vals, setVals] = useState<string[]>(pos.map(fieldText));
   const [err, setErr] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
