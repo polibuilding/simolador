@@ -1275,6 +1275,8 @@ dl { margin: 0 0 16px; }
 .simv-results dl > div dd { overflow-wrap: anywhere; }
 .simv-pending { margin: 10px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--graphite); }
 .simv-legend-conn { margin-top: 8px; }
+.simv-symbols { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 3px; font-size: 11.5px; color: var(--graphite); }
+.simv-symbols li { display: flex; align-items: center; gap: 7px; }
 /* cargas aplicadas: discretas, no canto de baixo à esquerda, crescendo para cima (equipe 21/12) */
 .simv-loads { width: 220px; min-height: 0; overflow-y: auto; font-size: 11.5px; }
 .simv-loads-title { margin: 0 0 3px 6px; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }

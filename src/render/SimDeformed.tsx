@@ -9,6 +9,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import type { FemFrame, FemGeometry } from "../core/fem/engine";
 import { SAMPLES } from "../core/fem/solve";
 import { DARK } from "./SceneModel";
+import { BarSymbols } from "./BarSymbols";
 import { connectorShape } from "./pieces/more";
 
 /** O que o cálculo mandou por último, a escala do movimento, a maior força normal do ensaio e as
@@ -19,8 +20,6 @@ const C_OK = new THREE.Color(DARK ? "#aab3b9" : "#7d8a94");
 const C_BAD = new THREE.Color("#e03131");
 const C_SLACK = new THREE.Color(DARK ? "#5b6167" : "#c3c9ce");
 const C_BALL = new THREE.Color(DARK ? "#d5dade" : "#b9c0c6");
-/** modelo de barras: nós e apoios em tinta, como num desenho de análise estrutural */
-const C_INK = new THREE.Color(DARK ? "#d5dade" : "#333c3a");
 /** força normal: vermelho = compressão, azul = tração (3.1.2). As mesmas da barra de cores (`--sim-axial`) */
 const C_COMP = new THREE.Color("#d6352b");
 const C_TENS = new THREE.Color(DARK ? "#4a90f0" : "#1f63cf");
@@ -39,9 +38,10 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 /**
  * `bars`: modelo de barras (equipe 23/12), como num programa de análise estrutural: molas em linhas finas, esferas
- * em pontinhos (rótulas), GC como triângulo de apoio, RC/CC como o canto cheio do nó rígido, placas bem claras.
+ * e apoios com os símbolos da resistência dos materiais (`BarSymbols`, M19), RC/CC como o canto cheio do nó rígido,
+ * placas bem claras.
  */
-export function DeformedView({ geo, bars = false }: { geo: FemGeometry; bars?: boolean }) {
+export function DeformedView({ geo, bars = false, face }: { geo: FemGeometry; bars?: boolean; face?: "x" | "z" }) {
   const nBarSeg = geo.bars.length * SAMPLES;
   const nTie = geo.ties.length;
   const balls = useRef<THREE.InstancedMesh>(null);
@@ -141,7 +141,7 @@ export function DeformedView({ geo, bars = false }: { geo: FemGeometry; bars?: b
         P(n, pa);
         m.compose(pa, q.identity(), sc.set(1, 1, 1));
         balls.current!.setMatrixAt(i, m);
-        balls.current!.setColorAt(i, f.nodeUtil[n] >= 1 ? col.copy(C_BAD) : col.copy(bars ? C_INK : C_BALL));
+        balls.current!.setColorAt(i, f.nodeUtil[n] >= 1 ? col.copy(C_BAD) : col.copy(C_BALL));
       });
       balls.current.instanceMatrix.needsUpdate = true;
       if (balls.current.instanceColor) balls.current.instanceColor.needsUpdate = true;
@@ -149,10 +149,9 @@ export function DeformedView({ geo, bars = false }: { geo: FemGeometry; bars?: b
     if (gcs.current) {
       supportIdx.forEach((n, i) => {
         P(n, pa);
-        // barras: o triângulo de apoio com a ponta no centro da esfera; peças: a GC na chapa
-        m.compose(bars ? pa.setY(pa.y - 6) : pa.setY(5.25), q.identity(), sc.set(1, 1, 1));
+        m.compose(pa.setY(5.25), q.identity(), sc.set(1, 1, 1));
         gcs.current!.setMatrixAt(i, m);
-        gcs.current!.setColorAt(i, f.nodeUtil[n] >= 1 ? col.copy(C_BAD) : col.copy(bars ? C_INK : C_OK));
+        gcs.current!.setColorAt(i, f.nodeUtil[n] >= 1 ? col.copy(C_BAD) : col.copy(C_OK));
       });
       gcs.current.instanceMatrix.needsUpdate = true;
       if (gcs.current.instanceColor) gcs.current.instanceColor.needsUpdate = true;
@@ -291,15 +290,16 @@ export function DeformedView({ geo, bars = false }: { geo: FemGeometry; bars?: b
       <lineSegments geometry={restLines} raycast={() => null}>
         <lineBasicMaterial color={DARK ? "#4b5257" : "#b9c1c6"} transparent opacity={0.7} />
       </lineSegments>
-      {ballIdx.length > 0 && (
+      {bars && <BarSymbols geo={geo} face={face} />}
+      {!bars && ballIdx.length > 0 && (
         <instancedMesh key={`b${ballIdx.length}`} ref={balls} args={[undefined, undefined, ballIdx.length]} raycast={() => null}>
-          <sphereGeometry args={[bars ? 2.6 : 7.5, 20, 12]} />
+          <sphereGeometry args={[7.5, 20, 12]} />
           <meshLambertMaterial />
         </instancedMesh>
       )}
-      {supportIdx.length > 0 && (
-        <instancedMesh key={`g${supportIdx.length}${bars}`} ref={gcs} args={[undefined, undefined, supportIdx.length]} raycast={() => null}>
-          {bars ? <coneGeometry args={[7, 12, 3]} /> : <cylinderGeometry args={[22, 22, 10.5, 28]} />}
+      {!bars && supportIdx.length > 0 && (
+        <instancedMesh key={`g${supportIdx.length}`} ref={gcs} args={[undefined, undefined, supportIdx.length]} raycast={() => null}>
+          <cylinderGeometry args={[22, 22, 10.5, 28]} />
           <meshLambertMaterial />
         </instancedMesh>
       )}
@@ -386,10 +386,11 @@ function FailureMark({ geo }: { geo: FemGeometry }) {
         <torusGeometry args={[16, 1.6, 10, 40]} />
         <meshBasicMaterial color="#e03131" depthTest={false} transparent opacity={0.9} />
       </mesh>
-      <mesh renderOrder={20} rotation={[Math.PI / 2, 0, 0]} raycast={() => null}>
+      {/* de frente (2D) o anel deitado viraria um risco no meio do outro */}
+      {!geo.flat && <mesh renderOrder={20} rotation={[Math.PI / 2, 0, 0]} raycast={() => null}>
         <torusGeometry args={[16, 1.6, 10, 40]} />
         <meshBasicMaterial color="#e03131" depthTest={false} transparent opacity={0.9} />
-      </mesh>
+      </mesh>}
     </group>
   );
 }

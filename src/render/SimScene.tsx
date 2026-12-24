@@ -501,6 +501,7 @@ function FlatCamera() {
   const size = useThree((s) => s.size);
   const fitRev = useSim((s) => s.fitRev);
   const frame = useSim((s) => (s.tool === "mesa" ? "mesa" : s.tool === "vibracao" ? "mesa-v" : "estrutura"));
+  const side = useSim((s) => s.setup.table.side); // a rampa muda de lado
   const invalidate = useThree((s) => s.invalidate);
   useEffect(() => {
     const cam = ref.current;
@@ -515,7 +516,7 @@ function FlatCamera() {
     invalidate();
     // como na isométrica: mudar a estrutura não mexe na câmera
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [controls, fitRev, frame, size.width, size.height]);
+  }, [controls, fitRev, frame, side, size.width, size.height]);
   return <OrthographicCamera ref={ref} makeDefault position={[0, 0, 4000]} near={1} far={20000} />;
 }
 
@@ -568,7 +569,7 @@ export function SimCanvas({ view, capture }: { view: "iso" | "plan" | Side; capt
         {table && <TableOutline />}
         {tool === "vibracao" && <ShakeArrows />}
         {/* nos ensaios, a estrutura calculada (deformada, com as cores do esforço); na estaticidade, as peças */}
-        {analysis && geom ? <DeformedView geo={geom} bars={bars} /> : <SimModelView />}
+        {analysis && geom ? <DeformedView geo={geom} bars={bars} face={view === "A" || view === "C" ? "x" : view === "B" || view === "D" ? "z" : undefined} /> : <SimModelView />}
         {iso && !capture && <GhostView />}
         <SimShowView />
         <SelfWeight />

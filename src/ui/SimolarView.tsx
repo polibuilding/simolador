@@ -12,6 +12,7 @@ import { catalog } from "../core/catalog";
 import { lumpedMasses, loadForces, plateArea, windForces } from "../core/sim/forces";
 import { AXIS_DIRS, FLAT_DIRS, gfToN, nToGf, SIDES, type AxisDir, type Load, type Side, type SimTool } from "../core/sim/setup";
 import { ballRadiusMm } from "../core/sim/table";
+import { barSymbols } from "../core/sim/symbols";
 import { maxAmp, peakAccelG, shakeFreq } from "../core/sim/shake";
 import { live, SimCanvas, useSimModel, useTableRun } from "../render/SimScene";
 import { femLive } from "../render/SimDeformed";
@@ -316,6 +317,24 @@ function ShakePanel() {
 
 const pct = (r: number) => `${Math.round(r * 100)} %`;
 
+/** Vista Barras (M19): o que cada símbolo quer dizer. O apoio móvel só entra quando uma GC escorrega. */
+function SymbolLegend() {
+  const geom = useSim((s) => s.geom);
+  const kinds = useMemo(() => geom && barSymbols(geom), [geom]);
+  const slides = useSim((s) => !!s.res?.failures.some((c) => c.kind === "gc" && /escorrega/.test(c.text)));
+  const items: [boolean, string, JSX.Element][] = [
+    [!!kinds?.supports.some((x) => x.kind === "fixo"), "apoio fixo (GC)", <path key="f" d="M8 2.5 3.8 9.5h8.4zM2 9.5h12M4.5 9.5l-2 2.5M8 9.5 6 12M11.5 9.5l-2 2.5" />],
+    [!!kinds?.supports.some((x) => x.kind === "engaste"), "engaste (GC com RC, no plano dela)", <path key="e" d="M8 1.5v5.5M2 7h12M4.5 7l-2 3M7.3 7l-2 3M10.1 7l-2 3M13 7l-2 3" />],
+    [slides, "apoio móvel (GC que escorrega)", <path key="m" d="M8 1.5 4.2 7.5h7.6zM5.8 7.7a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4M10.2 7.7a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4M2 10.5h12" />],
+    [!!kinds?.hinges.length, "rótula", <path key="r" d="M1.5 8h4M10.5 8h4M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5" />],
+  ];
+  return (
+    <ul className="simv-symbols">
+      {items.filter(([on]) => on).map(([, label, icon]) => <li key={label}><Icon d={icon} /> {label}</li>)}
+    </ul>
+  );
+}
+
 function Results() {
   const model = useSimModel();
   const setup = useSim((s) => s.setup);
@@ -327,6 +346,7 @@ function Results() {
   const noStand = useSim((s) => s.noStand);
   const nConn = useSim((s) => s.geom?.conns.length ?? 0);
   const hasGeom = useSim((s) => !!s.geom);
+  const look = useSim((s) => s.look);
   const on = useSim(analysisOn);
   const run = useTableRun();
   const mass = useMemo(() => lumpedMasses(catalog, model), [model]);
@@ -399,6 +419,7 @@ function Results() {
           </div>
         ))}
       </dl>
+      {on && look === "barras" && hasGeom && <SymbolLegend />}
       {on && nConn > 0 && <p className="simv-legend simv-legend-conn"><span className="k conn" /> ligações rígidas (RC, CC)</p>}
     </div>
   );

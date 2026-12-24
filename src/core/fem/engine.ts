@@ -26,6 +26,8 @@ export interface FemGeometry {
   rcLeg: number;
   ballR: number;
   size: number;
+  /** modo 2D: só o plano da frente */
+  flat?: boolean;
 }
 
 export interface FemFrame {
@@ -112,6 +114,7 @@ function geometryOf(fem: Fem): FemGeometry {
     rcLeg: Number(fem.cat.settings.rc90_cateto_mm) || 18.3,
     ballR: fem.P.ballR,
     size: fem.size,
+    ...(fem.model.flat !== undefined ? { flat: true } : {}),
   };
 }
 
