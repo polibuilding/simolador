@@ -7,6 +7,9 @@
 //     dele, com o centro no centro do anel (meia esfera: o anel é o equador);
 //   - cinco ou mais esferas já colocadas, perto da de partida, numa mesma esfera (a cúpula que está sendo montada).
 // O ponto novo é o encontro do círculo (as duas distâncias) com a esfera de referência.
+//
+// Desde a 3.2.2 (equipe 24/12) a montagem não usa isto: os pontos roxos saíram, porque os cantos de qualquer caixa também
+// ficam numa mesma esfera e os pontos apareciam em toda montagem. Fica aqui para a nova montagem de cúpulas (plano §11.9).
 import type { Catalog } from "../catalog";
 import { add, cross, dot, len, norm, scale, sub, type Model, type MolaNode, type Vec3 } from "../model";
 

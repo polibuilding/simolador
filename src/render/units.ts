@@ -32,6 +32,4 @@ export const COLORS = {
   guideYellow: "#ffc21a",
   /** vértice onde chegam três ou mais barras (pirâmide, treliça espacial) */
   guideOrange: "#ff7a1a",
-  /** vértice de cúpula ou geodésica (esfera de referência, B7) */
-  guideDome: "#9b5de5",
 };

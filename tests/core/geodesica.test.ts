@@ -1,5 +1,5 @@
-// Geometria universal (Fase R, passo R4; regra B7): cúpula geodésica 2V de barras criadas montada só com os
-// pontos de encaixe (cada esfera nova é um ponto amarelo/laranja a partir de uma esfera já colocada).
+// Geometria das cúpulas (Fase R, passo R4; regra B7): esferas de referência. Desde a 3.2.2 a montagem não as usa (os
+// pontos roxos saíram): a conta fica para a nova montagem de cúpulas.
 import { describe, expect, it } from "vitest";
 import { buildCatalog, type Catalog } from "../../src/core/catalog";
 import catalogJson from "../../data/catalog.json";
@@ -7,8 +7,7 @@ import kitsJson from "../../data/kits.json";
 import { addSupport, emptyModel, findNodeAt, len, sub, type Model, type Vec3 } from "../../src/core/model";
 import { ADJ_BAR, adjustablePiece, ensureAdjustable } from "../../src/core/adjustable";
 import { barTriangleGuides, memberCandidates } from "../../src/core/snapping";
-import { staticsReport } from "../../src/core/struct/statics";
-import { circleOnSphere, refSpheres, supportRings } from "../../src/core/struct/spheres";
+import { circleOnSphere, refSpheres } from "../../src/core/struct/spheres";
 
 const inv = { kits: { 1: 3, 2: 2 }, unlimited: true };
 
@@ -53,50 +52,20 @@ export function geodesic2V(): { pts: Vec3[]; edges: [number, number][] } {
   return { pts, edges: [...edges].map((e) => e.split(",").map(Number) as [number, number]) };
 }
 
-describe("cúpula geodésica 2V (R4, B7)", () => {
-  it("montada ponto a ponto, só com os pontos amarelos e laranja", () => {
+describe("sem pontos de cúpula (3.2.2, B7)", () => {
+  it("num anel de 10 GC, as barras do kit não ganham pontos na meia esfera do anel", () => {
     const cat: Catalog = buildCatalog(catalogJson as never, kitsJson as never);
     const R = 6;
-    const C: Vec3 = [9, 0, 6];
-    const { pts, edges } = geodesic2V();
-    const P = pts.map((p) => p.map((x, i) => C[i] + R * x) as Vec3);
-    const hemi = P.map((p, i) => ({ p, i })).filter(({ p }) => p[1] > -1e-9).map(({ i }) => i);
-    const eq = hemi.filter((i) => Math.abs(P[i][1]) < 1e-9);
-    expect(hemi.length).toBe(26);
-    expect(eq.length).toBe(10);
-    // as duas barras criadas (comprimentos da 2V, 0,01 M)
-    const lens = [...new Set(edges.map(([a, b]) => +(len(sub(P[a], P[b]))).toFixed(4)))].sort();
-    expect(lens.length).toBe(2);
-    const pieces = lens.map((L) => adjustablePiece(cat, ADJ_BAR, L));
-    pieces.forEach((p) => ensureAdjustable(cat, p));
-    const codeOf = (a: number, b: number) => pieces[Math.abs(len(sub(P[a], P[b])) - lens[0]) < 1e-3 ? 0 : 1].code;
-
-    let m: Model = emptyModel();
-    for (const i of eq) m = addSupport(m, P[i]).model;
-    expect(supportRings(cat, m).length).toBe(1);
-    const idAt = new Map<number, string>(eq.map((i) => [i, findNodeAt(m, P[i])!.id]));
-    const hemiEdges = edges.filter(([a, b]) => hemi.includes(a) && hemi.includes(b) && !(eq.includes(a) && eq.includes(b)));
-    // de baixo para cima: cada esfera nova a partir de uma vizinha já colocada
-    const todo = hemi.filter((i) => !idAt.has(i)).sort((a, b) => P[a][1] - P[b][1]);
-    for (const v of todo) {
-      const nb = hemiEdges.filter(([a, b]) => a === v || b === v).map(([a, b]) => (a === v ? b : a)).filter((u) => idAt.has(u));
-      expect(nb.length).toBeGreaterThanOrEqual(2);
-      const from = nb[0];
-      const guides = barTriangleGuides(cat, inv, m, codeOf(from, v), idAt.get(from)!);
-      const g = guides.find((x) => len(sub(x.pos, P[v])) < 0.06);
-      expect(g, `ponto da esfera ${v} (${P[v].map((x) => x.toFixed(2))}) a partir de ${from}`).toBeTruthy();
-      // fecha com todas as vizinhas já colocadas
-      expect(g!.closes.length).toBe(nb.length - 1);
-      m = g!.model;
-      idAt.set(v, findNodeAt(m, g!.pos)!.id);
+    let m = emptyModel();
+    for (let i = 0; i < 10; i++) m = addSupport(m, [9 + R * Math.cos((i * Math.PI) / 5), 0, 6 + R * Math.sin((i * Math.PI) / 5)]).model;
+    let n = 0;
+    for (const a of Object.keys(m.nodes)) for (const code of ["B4", "B6", "B12"]) {
+      for (const g of barTriangleGuides(cat, inv, m, code, a)) {
+        n++;
+        expect(Math.abs(len(sub(g.pos, [9, 0, 6])) - R)).toBeGreaterThan(1e-3);
+      }
     }
-    // todas as barras da cúpula, só com as duas peças criadas
-    expect(Object.keys(m.members).length).toBe(hemiEdges.length);
-    expect(new Set(Object.values(m.members).map((x) => x.code))).toEqual(new Set(pieces.map((p) => p.code)));
-    // e ela fica de pé: sem movimentos livres
-    const st = staticsReport(cat, m)[0];
-    expect(st.free).toBe(0);
-    expect(st.kind).toMatch(/isostatica|hiperestatica/);
+    expect(n).toBeGreaterThan(0); // os triângulos comuns continuam
   });
 });
 

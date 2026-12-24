@@ -347,9 +347,9 @@ Ainda não está guardado para usar sem internet (abra pelo site, com internet, 
 Dá para instalar como aplicativo (ícone próprio, janela própria).	It can be installed as an app (its own icon, its own window).	Se puede instalar como aplicación (ícono propio, ventana propia).
 Há uma versão nova pronta.	A new version is ready.	Hay una versión nueva lista.
 O histórico completo está no CHANGELOG do repositório.	The full history is in the repository's CHANGELOG.	El historial completo está en el CHANGELOG del repositorio.
-Barras só nos eixos (Shift inclina uma barra) (5)	Bars on the axes only (Shift tilts a bar) (5)	Barras solo en los ejes (Shift inclina una barra) (5)
-Inclinadas em passos de {1}° (6)	Tilted in {1}° steps (6)	Inclinadas en pasos de {1}° (6)
-Qualquer direção 3D, com encaixes em esferas, triângulos e alturas (7)	Any 3D direction, snapping to spheres, triangles and heights (7)	Cualquier dirección 3D, con encajes en esferas, triángulos y alturas (7)
+Barras só nos eixos (Shift inclina uma barra) (4)	Bars on the axes only (Shift tilts a bar) (4)	Barras solo en los ejes (Shift inclina una barra) (4)
+Inclinadas em passos de {1}° (5)	Tilted in {1}° steps (5)	Inclinadas en pasos de {1}° (5)
+Qualquer direção 3D, com encaixes em esferas, triângulos e alturas (6)	Any 3D direction, snapping to spheres, triangles and heights (6)	Cualquier dirección 3D, con encajes en esferas, triángulos y alturas (6)
 O siMOLAdor encontrou um erro	siMOLAdor ran into an error	siMOLAdor encontró un error
 A estrutura está salva no navegador.	The structure is saved in the browser.	La estructura está guardada en el navegador.
 Como há configurações suas valendo, o mais provável é que alguma delas não tenha funcionado.	Since you have your own settings on, most likely one of them did not work.	Como hay configuraciones tuyas activas, lo más probable es que alguna no haya funcionado.
@@ -898,11 +898,7 @@ depois destas, ainda 1 movimento livre	after these, 1 free motion remains	despu�
 depois destas, ainda {1} movimentos livres	after these, {1} free motions remain	después de estas, aún {1} movimientos libres
 Travada nos vínculos não quer dizer que não deforma: a deformação vem no Simolar 3.1.	Locked by its constraints does not mean it does not deform: deformation comes with Simolar 3.1.	Trabada por sus vínculos no quiere decir que no se deforme: la deformación llega con el Simolar 3.1.
 Simolar: estaticidade, movimentos livres e o que falta travar (a deformação vem depois)	Simolar: statics, free motions and what still needs bracing (deformation comes later)	Simolar: estaticidad, movimientos libres y lo que falta trabar (la deformación llega después)
-cúpula, {1}	dome, {1}	cúpula, {1}
 triângulos com {1} esferas vizinhas	triangles with {1} neighbor spheres	triángulos con {1} esferas vecinas
-Pontos roxos (cúpula) {1} (4).	Purple points (dome) {1} (4).	Puntos morados (cúpula) {1} (4).
-Cúpula: vértices de cúpula e geodésica sobre um anel de GC ou sobre as esferas já colocadas; Tab percorre os pontos (4)	Dome: dome and geodesic vertices over a ring of GCs or over the spheres already placed; Tab cycles the points (4)	Cúpula: vértices de cúpula y geodésica sobre un anillo de GC o sobre las esferas ya colocadas; Tab recorre los puntos (4)
-Roxo	Purple	Morado
 Física	Physics	Física
 Para a simulação	For the simulation	Para la simulación
 Mola	Spring	Resorte
@@ -1305,10 +1301,9 @@ No modo 2D a vista é sempre paralela, de frente.	In 2D mode the view is always 
 No modo 2D a chapa não gira.	In 2D mode the plate does not rotate.	En el modo 2D la chapa no gira.
 No modo 2D a chapa só anda para os lados (← / →).	In 2D mode the plate only moves sideways (← / →).	En el modo 2D la chapa solo se mueve hacia los lados (← / →).
 No modo 2D só há chapas ao lado (← / →), sem giro.	In 2D mode plates only go side by side (← / →), without rotation.	En el modo 2D solo hay chapas al lado (← / →), sin giro.
-Os pontos de cúpula são do modo 3D.	Dome points belong to 3D mode.	Los puntos de cúpula son del modo 3D.
 O arquivo tem profundidade: no modo 2D só entram estruturas planas.	The file has depth: in 2D mode only flat structures fit.	El archivo tiene profundidad: en el modo 2D solo entran estructuras planas.
 Duplo clique numa peça para movê-la · direito arrasta a vista · ? atalhos	Double-click a piece to move it · right button drags the view · ? shortcuts	Doble clic en una pieza para moverla · botón derecho arrastra la vista · ? atajos
-Qualquer direção no plano, com encaixes em esferas, triângulos e alturas (7) · I alterna	Any direction in the plane, snapping to spheres, triangles and heights (7) · I switches	Cualquier dirección en el plano, con encajes en esferas, triángulos y alturas (7) · I alterna
+Qualquer direção no plano, com encaixes em esferas, triângulos e alturas (6) · I alterna	Any direction in the plane, snapping to spheres, triangles and heights (6) · I switches	Cualquier dirección en el plano, con encajes en esferas, triángulos y alturas (6) · I alterna
 Largura (entre centros)	Width (between centres)	Ancho (entre centros)
 Cada cópia anda X e Z módulos da anterior.	Each copy moves X and Z modules from the previous one.	Cada copia avanza X y Z módulos desde la anterior.
 Clique numa esfera.	Click a sphere.	Haz clic en una esfera.

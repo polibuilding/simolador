@@ -140,8 +140,8 @@ export function Placement() {
         return st.setGhost({ kind: "cand", cand }, cand.check.ok ? choice.hint : cand.check.errors[0]);
       }
 
-      // ---- barras: pontos amarelos e laranja (triângulos) e roxos (cúpula, B7) ----
-      if (catalog.pieces[code]?.type === "bar" && (st.guides.yellow || st.guides.dome) && !tool.moving) {
+      // ---- barras: pontos amarelos e laranja (triângulos) ----
+      if (catalog.pieces[code]?.type === "bar" && st.guides.yellow && !tool.moving) {
         if (triangleStep(ctx, ev, rect, model, code, inv)) return;
       } else if (st.triAnchor) useApp.setState({ triAnchor: null });
 

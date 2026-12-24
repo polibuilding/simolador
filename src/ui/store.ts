@@ -50,7 +50,7 @@ export const useApp = create<State>((set, get) => ({
   sheet: { line1: "MOLA STRUCTURAL MODEL", line2: String(catalog.settings.prancha_projeto ?? "") },
   tool: { kind: "select" },
   snap: catalog.settings.gc_encaixe_padrao !== "livre",
-  guides: { blue: true, yellow: true, dome: true },
+  guides: { blue: true, yellow: true },
   triAnchor: null,
   linkFrom: null,
   plateFrom: [],

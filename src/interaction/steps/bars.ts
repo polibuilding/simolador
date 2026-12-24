@@ -136,8 +136,7 @@ export function triangleStep(ctx: Ctx, ev: PointerEvent, rect: DOMRect, model: M
     if (st.snapCycle) useApp.setState({ snapCycle: 0 });
   }
   if (anchor) {
-    // amarelas e laranja (3) e roxas (4, cúpula): só as que estão ligadas na barra de baixo
-    const guides = Q.barGuidesFor(model, code, inv, anchor).filter((g) => (st.guides.dome && g.dome) || (st.guides.yellow && g.plain));
+    const guides = Q.barGuidesFor(model, code, inv, anchor);
     let best: { g: BarGuide; d: number } | null = null;
     let tabInfo = "";
     if (cmd.triTab && guides.length) {
@@ -152,12 +151,11 @@ export function triangleStep(ctx: Ctx, ev: PointerEvent, rect: DOMRect, model: M
       best = { g: order[i], d: 0 };
       tabInfo = ` (ponto ${i + 1} de ${n}: Tab próximo, Shift+Tab volta)`;
     } else {
-      // perto do cursor; quando dois caem juntos na tela (um atrás do outro), o que fecha mais barras e o da cúpula
-      // (B7) têm a vez
+      // perto do cursor; quando dois caem juntos na tela (um atrás do outro), o que fecha mais barras tem a vez
       for (const g of guides) {
         const d = dpx(g.pos);
         if (d >= Q.TRI_PX) continue;
-        const score = d - (g.dome && st.guides.dome ? 8 : 0) - 4 * (g.closes.length - 1);
+        const score = d - 4 * (g.closes.length - 1);
         if (!best || score < best.d) best = { g, d: score };
       }
       if (best) tabInfo = ` Tab percorre os ${guides.length} pontos.`;
@@ -174,7 +172,7 @@ export function triangleStep(ctx: Ctx, ev: PointerEvent, rect: DOMRect, model: M
       for (const c of g.closes) count.set(c.code, (count.get(c.code) ?? 0) + 1);
       const closes = [...count].map(([c, n]) => (n > 1 ? `${n}× ${c}` : c)).join(" + ");
       const nTxt = g.closes.length > 1 ? `as ${g.closes.length} barras que fecham (${closes})` : `a ${closes} que fecha`;
-      const color = g.dome && st.guides.dome ? "Roxo" : g.closes.length > 1 ? "Laranja" : "Amarelo";
+      const color = g.closes.length > 1 ? "Laranja" : "Amarelo";
       if (useApp.getState().rotIndex % 2 === 0) {
         const { part, ids } = Q.newPart(model, g.model);
         st.setGhost(

@@ -49,8 +49,8 @@ export interface State {
   tool: Tool;
   snap: boolean;
   /** guias da GC ligados: azul (vão de barra) e amarelo (vértice de triângulo) */
-  /** bolinhas do encaixe: azul (vão), amarela e laranja (triângulos), roxa (cúpula, B7) */
-  guides: { blue: boolean; yellow: boolean; dome: boolean };
+  /** bolinhas do encaixe: azul (vão), amarela e laranja (triângulos) */
+  guides: { blue: boolean; yellow: boolean };
   /** esfera de onde saem os pontos amarelos de barras (triângulos) */
   triAnchor: string | null;
   /** primeira esfera escolhida para ligar duas esferas com a peça na mão (dois cliques) */

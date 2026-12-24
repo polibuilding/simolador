@@ -18,7 +18,6 @@ import { inclineStep } from "./rulesGeom";
 import { validatePolyPlate } from "./rulesPlates";
 import { validatePlate } from "./rulesPlates";
 import { type PlateGeom } from "./rulesPlates";
-import { circleOnSphere, refSpheres } from "./struct/spheres";
 import { topologyOf } from "./struct/topology";
 
 export type Candidate =
@@ -405,10 +404,6 @@ export interface BarGuide {
   bar: Candidate;
   closes: { code: string; fromId: string }[];
   model: Model;
-  /** ponto de cúpula (na esfera de referência, B7): roxo; tem a vez quando cai junto de outro na tela */
-  dome?: boolean;
-  /** também é um ponto de triângulo comum (amarelo/laranja), além de cúpula, ou só ele */
-  plain?: boolean;
 }
 
 const NEAR_M = 13; // vizinhas: até um pouco mais que uma B12 (cobre a diagonal 6 × 12)
@@ -443,14 +438,14 @@ export function barTriangleGuides(cat: Catalog, inv: InventoryConfig, model: Mod
 
   // pontos (arredondados) e as esferas que fecham neles
   // `plane`: veio de um plano com eixo (vale com uma só vizinha); pontos só de pirâmide precisam fechar com duas
-  const pts = new Map<string, { pos: Vec3; plane: boolean; dome: boolean; plain: boolean; gens: Map<string, { id: string; code: string; span: number; dAB: number }> }>();
+  const pts = new Map<string, { pos: Vec3; plane: boolean; gens: Map<string, { id: string; code: string; span: number; dAB: number }> }>();
   const round = (p: Vec3) => p.map((v) => Math.round(v * 1e4) / 1e4 + 0) as Vec3;
   const angleAt = (p: Vec3, q: Vec3, r: Vec3) => {
     const u = sub(q, p);
     const v = sub(r, p);
     return Math.acos(Math.max(-1, Math.min(1, dot(u, v) / (len(u) * len(v)))));
   };
-  const addPoint = (raw: Vec3, gens: { id: string; code: string; span: number; dAB: number }[], plane: boolean, dome = false) => {
+  const addPoint = (raw: Vec3, gens: { id: string; code: string; span: number; dAB: number }[], plane: boolean) => {
     const p = round(raw);
     if (!onFlat(model, p)) return; // 2D: só os do plano
     if (p[1] < 0.5) return; // abaixo da chapa (ou encostado nela)
@@ -459,10 +454,8 @@ export function barTriangleGuides(cat: Catalog, inv: InventoryConfig, model: Mod
     for (const g of gens) if (angleAt(p, A.pos, model.nodes[g.id].pos) < minAng) return;
     const k = p.map((v) => v.toFixed(3)).join(",");
     let e = pts.get(k);
-    if (!e) pts.set(k, (e = { pos: p, plane, dome, plain: !dome, gens: new Map() }));
+    if (!e) pts.set(k, (e = { pos: p, plane, gens: new Map() }));
     e.plane ||= plane;
-    e.dome ||= dome;
-    e.plain ||= !dome;
     for (const g of gens) if (!e.gens.has(g.id)) e.gens.set(g.id, g);
   };
 
@@ -515,15 +508,6 @@ export function barTriangleGuides(cat: Catalog, inv: InventoryConfig, model: Mod
     }
   }
 
-  // 3) cúpulas e geodésicas (R4, B7): o círculo em volta de AB encontra a esfera de referência (anel de GC, ou a esfera
-  //    que passa pelas esferas já colocadas)
-  for (const S of refSpheres(cat, model, A, neighbors.map((x) => x.n))) {
-    for (const { n: B, d } of neighbors) {
-      if (Math.abs(len(sub(B.pos, S.o)) - S.r) > tol) continue;
-      for (const b of bars) for (const p of circleOnSphere(A.pos, L, B.pos, b.span, S)) addPoint(p, [{ id: B.id, code: b.code, span: b.span, dAB: d }], true, true);
-    }
-  }
-
   const fmt = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
   const where = (p: Vec3) => `(${toDisp(p).map(fmt).join("; ")})`;
   const kind = (g: { code: string; span: number; dAB: number }) => {
@@ -536,10 +520,10 @@ export function barTriangleGuides(cat: Catalog, inv: InventoryConfig, model: Mod
   };
 
   const out: BarGuide[] = [];
-  for (const { pos, gens, plane, dome, plain } of pts.values()) {
+  for (const { pos, gens, plane } of pts.values()) {
     const check = validateMember(cat, inv, model, code, fromId, pos, { free: true });
     if (!check.ok) continue;
-    // as outras esferas a um vão das mesmas barras (a da mão e as que fecham) também fecham: a cúpula fecha duas ou
+    // as outras esferas a um vão das mesmas barras (a da mão e as que fecham) também fecham: duas ou
     // três de uma vez, sem puxar uma peça de outro tamanho que caiu perto por acaso
     const inPlay = bars.filter((x) => x.code === code || [...gens.values()].some((g) => g.code === x.code));
     for (const n of grid.near(pos, maxSpan + tol)) {
@@ -558,10 +542,10 @@ export function barTriangleGuides(cat: Catalog, inv: InventoryConfig, model: Mod
       used.push(g);
     }
     if (!closes.length || (!plane && closes.length < 2)) continue;
-    const text = (dome ? "cúpula, " : "") + (used.length === 1
+    const text = used.length === 1
       ? `${kind(used[0])} com a esfera ${where(model.nodes[used[0].id].pos)}`
-      : `${dome ? "triângulos" : "pirâmide (ou treliça)"} com ${used.length} esferas vizinhas`);
-    out.push({ pos, text, bar: { kind: "member", code, fromId, toPos: pos, inclined: true, check }, closes, model: m, dome, plain });
+      : `pirâmide (ou treliça) com ${used.length} esferas vizinhas`;
+    out.push({ pos, text, bar: { kind: "member", code, fromId, toPos: pos, inclined: true, check }, closes, model: m });
   }
   return out;
 }

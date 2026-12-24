@@ -58,13 +58,13 @@ export default async function run() {
     assert(dirs.filter(Boolean).length > 0 && dirs.filter(Boolean).every((p) => Math.abs(p[2] - 6) < 1e-6), `R só passa por direções do plano: ${JSON.stringify(dirs)} ${await hint()}`);
     assert(new Set(dirs.filter(Boolean).map((p) => p.join())).size >= 2, "R muda a direção");
     // barra livre: na direção do cursor, no plano
-    await page.keyboard.press("7");
+    await page.keyboard.press("6");
     await hover(page, [9, 6, 6]);
     await hover(page, [11, 9.1, 6]);
     const free = await page.evaluate(() => window.__simolador.store.getState().ghost?.cand?.toPos);
     assert(free && Math.abs(free[2] - 6) < 1e-6 && free[0] > 9.5 && free[1] > 7, `barra livre no plano: ${free}`);
     await page.screenshot({ path: `${OUT}/2d-livre.png` });
-    await page.keyboard.press("5");
+    await page.keyboard.press("4");
     await page.keyboard.press("Escape");
 
     // girar com o botão direito não tira a vista da frente

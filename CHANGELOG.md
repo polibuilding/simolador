@@ -24,6 +24,10 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 ## 3.2 — Modo 2D
 
+### 3.2.2 — Sem os pontos roxos de cúpula · 24/12/2026
+- **Saiu o botão roxo (cúpula)** da barra de baixo, com os pontos dele. Eles apareciam em qualquer torre e pediam barras que o kit não tem. Os pontos verdes, azuis, amarelos e laranja continuam iguais. A montagem de cúpulas e geodésicas vai voltar de outra forma.
+- **Teclas:** a direção das barras (Eixos, 15°, Livre) volta para **4, 5 e 6**.
+
 ### 3.2.1 — Duas cores para compressão e tração · 23/12/2026
 - **Só compressão ou tração.** Um botão no meio da barra de cores do Simolar, acima do "0", troca o degradê por duas cores: toda peça comprimida fica vermelha e toda tracionada fica azul, para ver quais são, sem o valor. A peça sem força continua cinza. Clicar de novo volta aos valores. O modo fica lembrado e também existe na exportação do ensaio, em **Cores**.
 

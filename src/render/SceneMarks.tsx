@@ -166,7 +166,6 @@ export function Markers() {
   const blueRef = useRef<THREE.InstancedMesh>(null);
   const yellowRef = useRef<THREE.InstancedMesh>(null);
   const orangeRef = useRef<THREE.InstancedMesh>(null);
-  const domeRef = useRef<THREE.InstancedMesh>(null);
   const invalidate = useThree((st) => st.invalidate);
   const code = tool.kind === "place" ? tool.code : null;
   // GC: pontos azuis (a um vão de barra de outra GC) e amarelos (vértice de triângulo), nos dois modos de encaixe
@@ -174,22 +173,18 @@ export function Markers() {
   const show = useApp((s) => s.guides);
   const adjustable = useApp((s) => s.adjustable); // desligada: os pontos das barras criadas somem
   const triAnchor = useApp((s) => s.triAnchor);
-  const { blue, yellow, orange = [], dome = [], guideKeys } = useMemo((): { blue: THREE.Vector3[]; yellow: THREE.Vector3[]; orange?: THREE.Vector3[]; dome?: THREE.Vector3[]; guideKeys: Set<string> } => {
-    const empty = { blue: [] as THREE.Vector3[], yellow: [] as THREE.Vector3[], orange: [] as THREE.Vector3[], dome: [] as THREE.Vector3[], guideKeys: new Set<string>() };
+  const { blue, yellow, orange = [], guideKeys } = useMemo((): { blue: THREE.Vector3[]; yellow: THREE.Vector3[]; orange?: THREE.Vector3[]; guideKeys: Set<string> } => {
+    const empty = { blue: [] as THREE.Vector3[], yellow: [] as THREE.Vector3[], orange: [] as THREE.Vector3[], guideKeys: new Set<string>() };
     let guides;
     // barras: pontos amarelos da esfera de partida (vértices de triângulos com esferas vizinhas)
     if (code && catalog.pieces[code]?.type === "bar" && tool.kind === "place" && !tool.moving) {
-      if (!(show.yellow || show.dome) || !triAnchor || !model.nodes[triAnchor]) return empty;
-      // roxas (4): pontos de cúpula (B7); amarelas e laranja (3): os outros, e os de cúpula com o roxo desligado
-      const all = barGuidesFor(model, code, inventory, triAnchor);
-      const purple = show.dome ? all.filter((x) => x.dome) : [];
-      const plain = show.yellow ? all.filter((x) => x.plain && !(show.dome && x.dome)) : [];
+      if (!show.yellow || !triAnchor || !model.nodes[triAnchor]) return empty;
+      const plain = barGuidesFor(model, code, inventory, triAnchor);
       return {
         blue: [],
         yellow: plain.filter((x) => x.closes.length < 2).map((x) => toWorld(x.pos)),
         orange: plain.filter((x) => x.closes.length >= 2).map((x) => toWorld(x.pos)),
-        dome: purple.map((x) => toWorld(x.pos)),
-        guideKeys: new Set([...purple, ...plain].map((x) => x.pos.join(","))),
+        guideKeys: new Set(plain.map((x) => x.pos.join(","))),
       };
     }
     if (code && catalog.pieces[code]?.type === "support") {
@@ -256,13 +251,13 @@ export function Markers() {
     if (ref.current) (ref.current.count = dots.length), (ref.current.instanceMatrix.needsUpdate = true);
     rings.forEach((p, i) => ringRef.current?.setMatrixAt(i, m.makeTranslation(p.x, p.y, p.z)));
     if (ringRef.current) (ringRef.current.count = rings.length), (ringRef.current.instanceMatrix.needsUpdate = true);
-    for (const [r, list] of [[blueRef, blue], [yellowRef, yellow], [orangeRef, orange], [domeRef, dome]] as const) {
+    for (const [r, list] of [[blueRef, blue], [yellowRef, yellow], [orangeRef, orange]] as const) {
       list.forEach((p, i) => r.current?.setMatrixAt(i, m.makeTranslation(p.x, p.y, p.z)));
       if (r.current) (r.current.count = list.length), (r.current.instanceMatrix.needsUpdate = true);
     }
     // a cena só desenha sob demanda: os pontos mudaram depois do quadro, então pede outro (senão os de antes ficam)
     invalidate();
-  }, [dots, rings, blue, yellow, orange, dome, invalidate]);
+  }, [dots, rings, blue, yellow, orange, invalidate]);
 
   const max = 2000;
   return (
@@ -282,10 +277,6 @@ export function Markers() {
       <instancedMesh ref={orangeRef} args={[undefined, undefined, 400]} raycast={() => null} frustumCulled={false}>
         <sphereGeometry args={[4.2, 14, 10]} />
         <meshBasicMaterial color={COLORS.guideOrange} transparent opacity={0.95} depthTest={false} />
-      </instancedMesh>
-      <instancedMesh ref={domeRef} args={[undefined, undefined, 400]} raycast={() => null} frustumCulled={false}>
-        <sphereGeometry args={[4.2, 14, 10]} />
-        <meshBasicMaterial color={COLORS.guideDome} transparent opacity={0.95} depthTest={false} />
       </instancedMesh>
       <instancedMesh ref={ringRef} args={[undefined, undefined, max]} raycast={() => null} frustumCulled={false}>
         <sphereGeometry args={[10.5, 20, 14]} />
