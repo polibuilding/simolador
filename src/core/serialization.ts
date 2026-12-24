@@ -51,6 +51,8 @@ export interface SheetLayout {
   /** número de pranchas de desenho (sem a capa) */
   pages: number;
   views: SheetView[];
+  /** arranjo feito no modo 2D (T8): só vale nele */
+  flat?: true;
 }
 
 /** Ajustes de um desenho: título, subtítulo e o que mostrar (sem `show`, segue a barra de cima). */
@@ -149,7 +151,7 @@ export function cleanSheet(raw: unknown): SheetMeta | undefined {
           (v.section === undefined || v.section === true) && (v.unit === undefined || v.unit === "cm" || v.unit === "M") &&
           (v.kind !== "iso" || ISO_CORNERS.includes(v.iso as IsoCorner)),
       );
-      layouts[p] = { pages: Math.max(0, Math.round(l.pages)), views };
+      layouts[p] = { pages: Math.max(0, Math.round(l.pages)), views, ...(l.flat === true ? { flat: true as const } : {}) };
     }
     out.layouts = layouts;
   }

@@ -19,7 +19,9 @@ export function coverDrawing(input: SheetInput, n: number, extra: ExtraFloor[] =
   const out: Prim[] = [];
   const W = world(cat);
   // isométrica à esquerda
-  const pr = projector("iso");
+  // modo 2D (T8): no lugar da isométrica, a elevação de frente, sobre a linha da chapa
+  const flat = model.flat !== undefined;
+  const pr = projector(flat ? "A" : "iso");
   const items = itemsFor(cat, model, pr);
   // chapa
   const plates = boardsOf(model).map((bd) => {
@@ -44,7 +46,11 @@ export function coverDrawing(input: SheetInput, n: number, extra: ExtraFloor[] =
   }
   const fit = Math.max((b.x1 - b.x0) / cell.w, (b.y1 - b.y0) / cell.h);
   const P = place(b, cell, fit);
-  for (const pl of img ? [] : plates) {
+  if (flat && !img) for (const pl of plates) {
+    const hs = pl.pts.map((q) => q[0]);
+    iso.push({ t: "line", a: P.to([Math.min(...hs), 0]), b: P.to([Math.max(...hs), 0]), stroke: "#000", pen: PEN.ground, layer: "MOLA-BASE" });
+  }
+  for (const pl of img || flat ? [] : plates) {
     iso.push({ t: "poly", pts: pl.pts.map((q) => P.to(q)), closed: true, fill: "#2b2b2b", stroke: "#000", pen: PEN.part, layer: "MOLA-BASE" });
     const NX = cat.settings.chapa_modulos_x;
     const NZ = cat.settings.chapa_modulos_y;
@@ -98,10 +104,10 @@ export function coverDrawing(input: SheetInput, n: number, extra: ExtraFloor[] =
   H(dados, "DADOS DA ESTRUTURA");
   // estrutura plana (ou uma linha só): só a medida que existe, sem "× 0"
   const planSpan = [span(0), span(2)].filter((v) => v >= 0.5);
-  row("Planta (entre centros)", planSpan.length ? `${planSpan.map(f0).join(" × ")} mm` : "—");
+  row(flat ? "Largura (entre centros)" : "Planta (entre centros)", planSpan.length ? `${planSpan.map(f0).join(" × ")} mm` : "—");
   row("Altura (entre centros)", `${f0(span(1))} mm`);
   row("Níveis", String(levelsOf(model, cat).length));
-  row("Escala das plantas e vistas", fmtScale(n));
+  row(flat ? "Escala dos desenhos" : "Escala das plantas e vistas", fmtScale(n));
   row("Módulo", `${cat.settings.modulo_mm.toLocaleString("pt-BR")} mm`);
   // massa estimada (pesagens da equipe); o que não tem massa fica dito ao lado
   const mass = structureMass(model, cat);
@@ -183,7 +189,8 @@ export function coverDrawing(input: SheetInput, n: number, extra: ExtraFloor[] =
   // esquema dos pavimentos: a vista A só em linhas, com os níveis tracejados e o nome de cada um (e das plantas cortadas)
   const sy0 = yy + 8 * fs;
   const sy1 = AREA.y1 - 7 * fs;
-  if (sy1 - sy0 > 30 * fs && nodes.length) {
+  // no 2D a própria elevação já está na capa
+  if (!flat && sy1 - sy0 > 30 * fs && nodes.length) {
     y = sy0;
     const sch: Prim[] = [];
     H(sch, "PAVIMENTOS");

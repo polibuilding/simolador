@@ -2,7 +2,7 @@
 // em uso (o automático ou o já mexido) e devolvem um novo, que vai para SheetMeta.layouts do tamanho de folha atual.
 import type { SheetCut, SheetLayout, SheetMeta, SheetPaper, SheetView } from "../core/serialization";
 
-export const cloneLayout = (l: SheetLayout): SheetLayout => ({ pages: l.pages, views: l.views.map((v) => ({ ...v, cell: { ...v.cell } })) });
+export const cloneLayout = (l: SheetLayout): SheetLayout => ({ pages: l.pages, ...(l.flat ? { flat: true as const } : {}), views: l.views.map((v) => ({ ...v, cell: { ...v.cell } })) });
 
 /** Grava o arranjo de um tamanho de folha no carimbo. */
 export const withLayout = (meta: SheetMeta, paper: SheetPaper, layout: SheetLayout): SheetMeta => ({

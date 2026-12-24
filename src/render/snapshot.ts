@@ -33,8 +33,10 @@ export interface IsoImage {
 /** Renderiza o modelo em isométrica (projeção paralela) e devolve um JPEG. Null se a cena não estiver pronta. */
 export function renderIso(model: Model, widthPx = 2600): IsoImage | null {
   if (!ctx) return null;
-  const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), ISO_DIR).normalize();
-  const up = new THREE.Vector3().crossVectors(ISO_DIR, right);
+  // modo 2D: a foto é a elevação, exatamente de frente
+  const dir = model.flat === undefined ? ISO_DIR : new THREE.Vector3(0, 0, 1);
+  const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), dir).normalize();
+  const up = new THREE.Vector3().crossVectors(dir, right);
   // limites na tela: a chapa inteira e as esferas (com folga do raio)
   const pts: THREE.Vector3[] = [];
   for (const b of boardsOf(model)) {
@@ -57,7 +59,7 @@ export function renderIso(model: Model, widthPx = 2600): IsoImage | null {
 
   const D = 8000;
   const cam = new THREE.OrthographicCamera(h0, h1, v1, v0, 1, 2 * D);
-  cam.position.copy(ISO_DIR).multiplyScalar(D);
+  cam.position.copy(dir).multiplyScalar(D);
   cam.up.set(0, 1, 0);
   cam.lookAt(0, 0, 0);
   cam.updateProjectionMatrix();

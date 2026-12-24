@@ -32,6 +32,9 @@ function elevCells(): Cell[] {
   return Array.from({ length: cols }, (_, i) => ({ x: AREA.x0 + i * w, y: AREA.y0, w, h: AREA.y1 - AREA.y0 }));
 }
 
+/** A folha inteira (menos o carimbo). */
+const pageCell = (): Cell => ({ x: AREA.x0, y: AREA.y0, w: AREA.x1 - AREA.x0, h: AREA.y1 - AREA.y0 });
+
 // espaço reservado dentro de cada quadro (mm de papel)
 const PLAN_PAD = { left: 14, right: 44, top: 14, bottom: 22 };
 const ELEV_PAD = { left: 34, right: 52, top: 22, bottom: 34 };
@@ -67,6 +70,12 @@ function computeScale(input: SheetInput): number {
   const fixed = input.meta.scale ?? input.cat.settings.prancha_escala;
   if (typeof fixed === "number" && fixed > 0) return fixed;
   const { cat, model } = input;
+  if (model.flat !== undefined) {
+    // modo 2D (T8): só a elevação, na folha inteira
+    const b = withGround(bounds(itemsFor(cat, model, projector("A"))));
+    const c = inner(pageCell(), ELEV_PAD);
+    return SCALES.find((n) => (b.x1 - b.x0) / n <= c.w && (b.y1 - b.y0) / n <= c.h) ?? SCALES[SCALES.length - 1];
+  }
   const plan = bounds(itemsFor(cat, model, projector("plan")), boardFrames(model, cat).flat());
   const pc = planCells()[0];
   const ec = elevCells()[0];
@@ -359,6 +368,7 @@ function defaultTitle(ctx: Ctx, v: SheetView): [string, string] {
   }
   if (v.kind === "cut") return [(ctx.cuts.find((c) => c.id === v.cut)?.name ?? "CORTE").toUpperCase(), name];
   if (v.kind === "iso") return [`ISOMÉTRICA ${(v.iso ?? "AD").split("").join("-")}`, name];
+  if (ctx.input.model.flat !== undefined) return ["ELEVAÇÃO", name];
   return [`VISTA - ${v.kind}`, name];
 }
 
@@ -564,6 +574,8 @@ function sectionModel(cat: Catalog, model: Model, h: number, levels: number[]) {
 /** Andar a mais no esquema da capa (plantas cortadas a uma altura). */
 /** Arranjo automático: plantas por pavimento (2×2 por folha) e vistas A–D (2 por folha), como no Desafio 2022. */
 function autoLayout(ctx: Ctx): SheetLayout {
+  // modo 2D (T8): uma prancha com a elevação
+  if (ctx.input.model.flat !== undefined) return { pages: 1, flat: true, views: [{ id: "elevacao", kind: "A", page: 0, cell: pageCell() }] };
   const views: SheetView[] = [];
   let page = 0;
   const pc = planCells();
@@ -681,14 +693,17 @@ export function buildSheets(input: SheetInput): BuiltSheets {
   setPaper(input.meta);
   const n = computeScale(input);
   const ctx: Ctx = { input, levels: levelsOf(input.model, input.cat), cuts: input.meta.cuts ?? [], requests: [] };
-  const saved = input.meta.layouts?.[PAPER_NAME];
+  // o arranjo mexido vale no modo em que foi feito (T8)
+  const flat = input.model.flat !== undefined;
+  const kept = input.meta.layouts?.[PAPER_NAME];
+  const saved = !!kept?.flat === flat ? kept : undefined;
   const layout = saved ?? autoLayout(ctx);
   const pages: { title: string; prims: Prim[]; entries: string[]; scales: number[] }[] = [];
   // plantas cortadas a uma altura: entram como andares a mais no esquema da capa
   const extra = layout.views
     .filter((v) => v.kind === "plan" && v.section)
     .map((v) => ({ y: v.level ?? 0, name: entryOf(v, ...titlesOf(ctx, v)) }));
-  pages.push({ title: "Capa", prims: coverDrawing(input, n, extra), entries: ["ISOMÉTRICA", "LISTA DE PEÇAS"], scales: [] });
+  pages.push({ title: "Capa", prims: coverDrawing(input, n, extra), entries: [flat ? "ELEVAÇÃO" : "ISOMÉTRICA", "LISTA DE PEÇAS"], scales: [] });
   const ruler = ropeRulerPages(input);
   const views: ViewInfo[] = [];
   for (let p = 0; p < layout.pages; p++) {

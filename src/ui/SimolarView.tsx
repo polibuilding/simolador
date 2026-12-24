@@ -204,9 +204,9 @@ function WindPanel() {
     <>
       <p className="simv-title">Vento</p>
       {flat ? (
-        <Field label="Direção">
+        <Field label="Vem da">
           <span className="simv-seg">
-            {([[0, "Da esquerda →"], [180, "← Da direita"]] as const).map(([azimuth, label]) => (
+            {([[0, "Esquerda"], [180, "Direita"]] as const).map(([azimuth, label]) => (
               <button key={azimuth} className={wind.azimuth === azimuth ? "on" : ""} onClick={() => patch({ azimuth })}>{label}</button>
             ))}
           </span>

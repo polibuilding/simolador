@@ -84,7 +84,9 @@ export function TrashIcon() {
 const ISO_NAMES: Record<IsoCorner, string> = { AD: "frente e direita", DC: "direita e fundos", CB: "fundos e esquerda", BA: "esquerda e frente" };
 
 /** Barra lateral "Inserir" (como a paleta recolhida da montagem): plantas, vistas, isométricas, cortes e Corte. */
-export function InsertBar({ levels, cuts, armed, onArm, cutting, onCut, onDeleteCut }: {
+export function InsertBar({ flat, levels, cuts, armed, onArm, cutting, onCut, onDeleteCut }: {
+  /** modo 2D: só a elevação */
+  flat?: boolean;
   levels: Level[];
   cuts: { id: string; name: string }[];
   armed: ViewSpec | null;
@@ -96,6 +98,16 @@ export function InsertBar({ levels, cuts, armed, onArm, cutting, onCut, onDelete
 }) {
   const is = (k: ViewSpec["kind"], extra?: string) =>
     armed?.kind === k && (k === "cut" ? (armed as { cut: string }).cut === extra : k === "iso" ? (armed as { iso: string }).iso === extra : true);
+  if (flat)
+    return (
+      <nav className="sheet-tools" aria-label="Inserir desenho">
+        <span className="st-label">Inserir</span>
+        <button className={`st-btn${is("A") ? " on" : ""}`} onClick={() => onArm(is("A") ? null : { kind: "A" })} title="Inserir a elevação">
+          <CubeIcon face="A" />
+          <small>Elevação</small>
+        </button>
+      </nav>
+    );
   return (
     <nav className="sheet-tools" aria-label="Inserir desenho">
       <span className="st-label">Inserir</span>

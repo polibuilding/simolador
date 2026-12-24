@@ -259,7 +259,7 @@ export function SheetsView() {
         ? `o ${(meta.cuts?.find((c) => c.id === armed.cut)?.name ?? "corte").toLowerCase()}`
         : armed.kind === "iso"
           ? `a isométrica ${armed.iso.split("").join("-")}`
-          : `a vista ${armed.kind}`
+          : model.flat !== undefined ? "a elevação" : `a vista ${armed.kind}`
     : "";
 
   /** ponto da folha (mm de papel) sob o cursor, e o número da folha */
@@ -677,7 +677,7 @@ export function SheetsView() {
         </div>
       </header>
       <div className="sheets-body">
-      {!empty && <InsertBar levels={levels} cuts={meta.cuts ?? []} armed={armed} onArm={arm} cutting={!!cutting} onCut={startCut} onDeleteCut={removeCut} />}
+      {!empty && <InsertBar flat={model.flat !== undefined} levels={levels} cuts={meta.cuts ?? []} armed={armed} onArm={arm} cutting={!!cutting} onCut={startCut} onDeleteCut={removeCut} />}
       {empty ? (
         <p className="sheets-empty">Monte a estrutura primeiro: as pranchas saem dela.</p>
       ) : (
