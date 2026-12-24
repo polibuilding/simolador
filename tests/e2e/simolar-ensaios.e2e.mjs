@@ -171,10 +171,22 @@ export default async function () {
     );
     const tImpact = await sim(() => window.__simolador.sim.store.getState().dynInfo.tImpact);
     assert(tImpact > 0.44 && tImpact < 0.9, `a bola bate na mesa no tempo da rampa (t = ${tImpact})`);
-    const moved = await page.evaluate((b) => {
-      const q = window.__simolador.sim.project([3, 6, 3]);
-      return Math.hypot(q.x - b.x, q.y - b.y);
-    }, before);
+    // a mesa vai e volta (≈ 3,5 Hz): num instante só, ela pode estar passando pelo centro. Vale o maior afastamento num trecho.
+    const moved = await page.evaluate(
+      (b) =>
+        new Promise((done) => {
+          let max = 0;
+          const end = performance.now() + 1500;
+          const look = () => {
+            const q = window.__simolador.sim.project([3, 6, 3]);
+            max = Math.max(max, Math.hypot(q.x - b.x, q.y - b.y));
+            if (max > 2 || performance.now() > end) done(max);
+            else requestAnimationFrame(look);
+          };
+          look();
+        }),
+      before,
+    );
     assert(moved > 2, `depois da batida, a estrutura anda com a mesa (${moved.toFixed(1)} px)`);
     await page.screenshot({ path: `${OUT}/simolar-mesa.png` });
     // para sozinho: no fim (a mesa parou) ou no primeiro rompimento
