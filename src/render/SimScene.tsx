@@ -493,6 +493,32 @@ function IsoCamera() {
   return null;
 }
 
+/** Modo 2D (T7): a vista principal é a elevação de frente, paralela; o direito arrasta e a roda aproxima. */
+function FlatCamera() {
+  const box = useFrameBox();
+  const ref = useRef<THREE.OrthographicCamera>(null);
+  const controls = useThree((s) => s.controls) as unknown as { target: THREE.Vector3; update: () => void } | null;
+  const size = useThree((s) => s.size);
+  const fitRev = useSim((s) => s.fitRev);
+  const frame = useSim((s) => (s.tool === "mesa" ? "mesa" : s.tool === "vibracao" ? "mesa-v" : "estrutura"));
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    const cam = ref.current;
+    if (!controls || !cam) return;
+    const c = box.getCenter(new THREE.Vector3());
+    const s = box.getSize(new THREE.Vector3());
+    cam.position.set(c.x, c.y, c.z + 4000);
+    cam.zoom = Math.min((size.width * 0.8) / Math.max(s.x, 1), (size.height * 0.62) / Math.max(s.y, 1));
+    cam.updateProjectionMatrix();
+    controls.target.copy(c);
+    controls.update();
+    invalidate();
+    // como na isométrica: mudar a estrutura não mexe na câmera
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [controls, fitRev, frame, size.width, size.height]);
+  return <OrthographicCamera ref={ref} makeDefault position={[0, 0, 4000]} near={1} far={20000} />;
+}
+
 /** Gancho de teste: projeta um ponto do modelo (módulos) na tela da isométrica. */
 function TestHook() {
   const camera = useThree((s) => s.camera);
@@ -516,6 +542,7 @@ export function SimCanvas({ view, capture }: { view: "iso" | "plan" | Side; capt
   const tool = useSim((s) => s.tool);
   const model = useSimModel();
   const iso = view === "iso";
+  const flat = iso && model.flat !== undefined;
   const table = tool === "mesa" || tool === "vibracao";
   const analysis = useSim(analysisOn);
   const geom = useSim((s) => s.geom);
@@ -526,7 +553,7 @@ export function SimCanvas({ view, capture }: { view: "iso" | "plan" | Side; capt
       frameloop={capture ? "never" : "demand"}
       dpr={capture ? 1 : [1, 2]}
       onCreated={capture}
-      camera={iso ? { position: [400, 300, 500], fov: 35, near: 1, far: 60000 } : undefined}
+      camera={iso && !flat ? { position: [400, 300, 500], fov: 35, near: 1, far: 60000 } : undefined}
       onPointerMissed={() => iso && !capture && useSim.setState({ picked: null })}
     >
       <color attach="background" args={[sceneBackground(APPEARANCE)]} />
@@ -534,7 +561,7 @@ export function SimCanvas({ view, capture }: { view: "iso" | "plan" | Side; capt
       <hemisphereLight args={["#ffffff", "#9aa3a0", 0.9]} />
       <directionalLight position={[300, 600, 400]} intensity={1.1} />
       {!capture && <Redraw />}
-      {iso ? <IsoCamera /> : <LockedCamera view={view} />}
+      {flat ? <FlatCamera /> : iso ? <IsoCamera /> : <LockedCamera view={view} />}
       {iso && !capture && <TestHook />}
       <MovingRoot>
         {!bars && <Boards model={model} passive />}
@@ -555,7 +582,8 @@ export function SimCanvas({ view, capture }: { view: "iso" | "plan" | Side; capt
         <OrbitControls
           makeDefault
           enableDamping={false}
-          mouseButtons={{ LEFT: undefined as unknown as THREE.MOUSE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE }}
+          mouseButtons={{ LEFT: undefined as unknown as THREE.MOUSE, MIDDLE: THREE.MOUSE.PAN, RIGHT: flat ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE }}
+          enableRotate={!flat}
           maxPolarAngle={Math.PI - 0.01}
           minDistance={40}
           maxDistance={12000}

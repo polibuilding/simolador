@@ -69,12 +69,15 @@ export function SimExport({ onClose }: { onClose: () => void }) {
   const [right, setRight] = useState<View>(useSim.getState().side);
   const [job, setJob] = useState<{ label: string; done: number; total: number } | null>(null);
   const [note, setNote] = useState<{ bad: boolean; text: string } | null>(null);
-  const roots = useRef<(RootState | null)[]>([null, null]);
+  const roots = useRef<(RootState | null)[]>([]);
   const stop = useRef(false);
   const engine = useRef<Fem | null>(null);
 
   const W = (height * 16) / 9;
   const viewH = height * 0.7;
+  // modo 2D: uma vista só, a elevação, na largura toda (T7)
+  const flat = model.flat !== undefined;
+  const shown: View[] = flat ? ["iso"] : [left, right];
   const opts = { fps, speed: dyn ? speed : 1, exag, seconds, axialLim: (colors === "fixa" ? lim : [null, null]) as [number | null, number | null], axialHidden: colors === "sem" };
   const length = videoSeconds(tool, setup, run, opts);
   const tooLong = length > MAX_VIDEO_S;
@@ -110,7 +113,7 @@ export function SimExport({ onClose }: { onClose: () => void }) {
   };
 
   const go = async () => {
-    if (roots.current.some((r) => !r)) return;
+    if (shown.some((_, i) => !roots.current[i])) return;
     stop.current = false;
     setNote(null);
     // o que a tela mostrava volta no fim
@@ -128,7 +131,7 @@ export function SimExport({ onClose }: { onClose: () => void }) {
       const file = fileNameOf(name).replace(/\.mola$/, "");
       const stem = `${file} - ensaio ${{ mesa: "mesa", vibracao: "vibracao", vento: "vento" }[take.tool as string] ?? "carga"}`;
       const canvases = roots.current.map((r) => r!.gl.domElement);
-      const names = [viewTitle(left), viewTitle(right)];
+      const names = flat ? [tr("Elevação")] : shown.map(viewTitle);
       let kind = "avc";
       if (video) {
         out = await openVideo(W, height, fps);
@@ -185,8 +188,8 @@ export function SimExport({ onClose }: { onClose: () => void }) {
     <div className="simx-back" onPointerDown={(e) => e.target === e.currentTarget && !busy && onClose()}>
       {/* as vistas do vídeo, no tamanho dele, fora da tela */}
       <div className="simx-stage" aria-hidden>
-        {[left, right].map((v, i) => (
-          <div key={`${i}-${v}-${height}`} style={{ width: W / 2, height: viewH }}>
+        {shown.map((v, i) => (
+          <div key={`${i}-${v}-${height}`} style={{ width: W / shown.length, height: viewH }}>
             <SimCanvas view={v} capture={(s) => (roots.current[i] = s)} />
           </div>
         ))}
@@ -200,12 +203,12 @@ export function SimExport({ onClose }: { onClose: () => void }) {
               <label><input type="checkbox" checked={pdf} onChange={(e) => setPdf(e.target.checked)} /> Resumo em PDF</label>
             </span>
           </Field>
-          <Field label="Vistas">
+          {!flat && <Field label="Vistas">
             <span className="simx-row">
               <Pick label="Vista da esquerda" value={left} options={views} onChange={setLeft} />
               <Pick label="Vista da direita" value={right} options={views} onChange={setRight} />
             </span>
-          </Field>
+          </Field>}
           <Field label="Qualidade">
             <span className="simx-row">
               <Pick label="Resolução" value={height} options={[[1080, "1080p"], [720, "720p"]]} onChange={setHeight} />

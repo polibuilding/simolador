@@ -10,7 +10,7 @@ import { VERSION_SHORT } from "../version";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { catalog } from "../core/catalog";
 import { lumpedMasses, loadForces, plateArea, windForces } from "../core/sim/forces";
-import { AXIS_DIRS, gfToN, nToGf, SIDES, type AxisDir, type Load, type Side, type SimTool } from "../core/sim/setup";
+import { AXIS_DIRS, FLAT_DIRS, gfToN, nToGf, SIDES, type AxisDir, type Load, type Side, type SimTool } from "../core/sim/setup";
 import { ballRadiusMm } from "../core/sim/table";
 import { maxAmp, peakAccelG, shakeFreq } from "../core/sim/shake";
 import { live, SimCanvas, useSimModel, useTableRun } from "../render/SimScene";
@@ -20,7 +20,7 @@ import { runUntil, useDynamicLoop, useStaticAnalysis } from "./simRun";
 import { analysisOn, openSim, setLook, useSim } from "./simStore";
 import { AxialScale } from "./AxialScale";
 import { SimolarPanel } from "./SimolarPanel";
-import { useApp } from "./store";
+import { flatOn, useApp } from "./store";
 import { Icon } from "./Toolbar";
 
 // exportar o ensaio (vídeo e PDF) carrega só quando pedido
@@ -70,6 +70,11 @@ const HINTS: Record<SimTool, string> = {
   vibracao: "Escolha a frequência e a amplitude e ligue (Espaço). Dá para mudar com a mesa vibrando.",
 };
 
+/** No modo 2D há uma vista só, de frente (T7). */
+const HINTS_2D: Partial<Record<SimTool, string>> = {
+  forca: "Clique numa esfera para pôr uma força. Direito arrasta a vista, roda aproxima.",
+};
+
 /** Nome da peça de uma carga, para a lista. */
 function loadName(l: Load): string {
   if (l.kind === "no") return `Força · esfera`;
@@ -112,18 +117,21 @@ function LoadsPanel({ tool }: { tool: "forca" | "barra" | "sobrecarga" }) {
   const l = useSim((s) => s.setup.loads.find((x) => x.id === s.picked));
   const busy = useSim((s) => s.busy);
   const { updateLoad, removeLoad } = useSim.getState();
+  const flat = model.flat !== undefined;
   const area = l?.kind === "placa" ? plateArea(catalog, model, l.plate)?.area ?? 0 : 0;
   return (
     <>
       <p className="simv-title">{tool === "forca" ? "Força numa esfera" : tool === "barra" ? "Força na barra" : "Sobrecarga na placa"}</p>
-      {!l && <p className="simv-muted">{tool === "forca" ? "Clique numa esfera da isométrica." : tool === "barra" ? "Clique numa mola da isométrica, no ponto da força." : "Clique numa placa da isométrica."}</p>}
+      {!l && <p className="simv-muted">{flat
+        ? tool === "forca" ? "Clique numa esfera." : tool === "barra" ? "Clique numa mola, no ponto da força." : "Clique numa placa."
+        : tool === "forca" ? "Clique numa esfera da isométrica." : tool === "barra" ? "Clique numa mola da isométrica, no ponto da força." : "Clique numa placa da isométrica."}</p>}
       {l && (
         <div className="simv-load">
           <p className="simv-sub">{loadName(l)}</p>
           {l.kind !== "placa" && (
             <Field label="Direção">
               <span className="simv-dirs">
-                {AXIS_DIRS.map((d) => (
+                {(flat ? FLAT_DIRS : AXIS_DIRS).map((d) => (
                   <button key={d} className={l.dir === d ? "on" : ""} onClick={() => updateLoad(l.id, { dir: d })} title={`Para ${DIR_LABEL[d]}`}>{DIR_LABEL[d]}</button>
                 ))}
               </span>
@@ -190,11 +198,20 @@ export function fromName(az: number): string {
 }
 function WindPanel() {
   const wind = useSim((s) => s.setup.wind);
+  const flat = useApp(flatOn);
   const patch = (p: Partial<typeof wind>) => useSim.getState().patch({ wind: { ...wind, ...p } });
   return (
     <>
       <p className="simv-title">Vento</p>
-      <Field label="Direção" note={`vem do lado ${fromName(wind.azimuth)} · ${Math.round(wind.azimuth)}°`}>
+      {flat ? (
+        <Field label="Direção">
+          <span className="simv-seg">
+            {([[0, "Da esquerda →"], [180, "← Da direita"]] as const).map(([azimuth, label]) => (
+              <button key={azimuth} className={wind.azimuth === azimuth ? "on" : ""} onClick={() => patch({ azimuth })}>{label}</button>
+            ))}
+          </span>
+        </Field>
+      ) : <><Field label="Direção" note={`vem do lado ${fromName(wind.azimuth)} · ${Math.round(wind.azimuth)}°`}>
         <span className="simv-compass" title="Cada seta é o vento chegando na estrutura, do lado em que está, como na planta (frente A embaixo)">
           {WIND_GRID.map(([dx, dy], i) => {
             if (dx === 0 && dy === 0) return <span key={i} className="simv-compass-mid">◦</span>;
@@ -209,7 +226,7 @@ function WindPanel() {
       </Field>
       <Field label="Direção fina">
         <Num value={Math.round(wind.azimuth)} min={0} max={359} step={1} unit="°" label="Direção do vento (graus)" onChange={(azimuth) => patch({ azimuth: ((azimuth % 360) + 360) % 360 })} />
-      </Field>
+      </Field></>}
       <Field label="Velocidade" note="ventilador de mesa: 2–5 m/s; forte: 8–12 m/s">
         <Num value={wind.speed} min={0} max={15} step={0.5} unit="m/s" label="Velocidade do vento (m/s)" onChange={(speed) => patch({ speed })} />
       </Field>
@@ -219,15 +236,16 @@ function WindPanel() {
 
 function TablePanel() {
   const table = useSim((s) => s.setup.table);
+  const flat = useApp(flatOn);
   const patch = (p: Partial<typeof table>) => (useSim.getState().patch({ table: { ...table, ...p } }), useSim.getState().reset());
   return (
     <>
       <p className="simv-title">Mesa da competição</p>
       <Field label="Lado da batida">
         <span className="simv-seg">
-          {SIDES.map((s) => (
+          {(flat ? (["B", "D"] as Side[]) : SIDES).map((s) => (
             <button key={s} className={table.side === s ? "on" : ""} onClick={() => patch({ side: s })} title={SIDE_NAME[s]}>
-              {s}
+              {flat ? (s === "B" ? "Esquerda" : "Direita") : s}
             </button>
           ))}
         </span>
@@ -246,13 +264,15 @@ function ShakePanel() {
   const shake = useSim((s) => s.setup.shake);
   const t = useSim((s) => s.t);
   const playing = useSim((s) => s.playing);
+  const flat = useApp(flatOn);
   const patch = (p: Partial<typeof shake>) => useSim.getState().patch({ shake: { ...shake, ...p } });
   const f = playing ? shakeFreq(shake, t) : shake.mode === "seno" ? shake.freq : shake.f0;
   const lim = maxAmp(f);
   return (
     <>
       <p className="simv-title">Mesa vibratória</p>
-      <Field label="Direção">
+      {/* no 2D a mesa só vai e volta no plano */}
+      {!flat && <><Field label="Direção">
         <span className="simv-seg">
           {([["X", 0], ["Y", 90]] as const).map(([a, angle]) => (
             <button key={a} className={shake.angle === angle ? "on" : ""} onClick={() => patch({ angle })}>{a}</button>
@@ -261,7 +281,7 @@ function ShakePanel() {
       </Field>
       <Field label="Ângulo">
         <Num value={shake.angle} min={0} max={90} step={5} unit="°" label="Ângulo da vibração (graus, de X para Y)" onChange={(a) => patch({ angle: Math.min(90, Math.max(0, a)) })} />
-      </Field>
+      </Field></>}
       <Field label="Tipo">
         <span className="simv-seg">
           <button className={shake.mode === "seno" ? "on" : ""} onClick={() => patch({ mode: "seno" })} title="Uma frequência só; mude no slider com a mesa vibrando">Senoidal</button>
@@ -315,7 +335,7 @@ function Results() {
   const R = loads.total;
   const lines: [string, string][] = [];
   lines.push(["Peso próprio", setup.selfWeight ? `${gf(mass.total)} · ${n1(gfToN(mass.total), 2)} N` : "desligado"]);
-  if (setup.loads.length) lines.push(["Cargas: resultante", `${gf(nToGf(Math.hypot(R[0], R[1], R[2])))} (X ${n1(nToGf(R[0]), 0)} · Y ${n1(nToGf(R[2]), 0)} · Z ${n1(nToGf(R[1]), 0)} g)`]);
+  if (setup.loads.length) lines.push(["Cargas: resultante", `${gf(nToGf(Math.hypot(R[0], R[1], R[2])))} (X ${n1(nToGf(R[0]), 0)}${model.flat === undefined ? ` · Y ${n1(nToGf(R[2]), 0)}` : ""} · Z ${n1(nToGf(R[1]), 0)} g)`]);
   if (wind) {
     const F = Math.hypot(wind.total[0], wind.total[2]);
     lines.push(["Pressão do vento", `${n1(wind.q, 1)} Pa (½·ρ·v²)`]);
@@ -369,7 +389,7 @@ function Results() {
           </p>
         )
       )}
-      {res?.showsMode && on && <p className="simv-warn">A isométrica mostra como ela tomba (a forma, sem escala).</p>}
+      {res?.showsMode && on && <p className="simv-warn">{model.flat === undefined ? "A isométrica mostra como ela tomba (a forma, sem escala)." : "A vista mostra como ela tomba (a forma, sem escala)."}</p>}
       {resonance && <p className="simv-warn">Perto da ressonância: a frequência do ensaio está a menos de 20 % da 1ª frequência da estrutura.</p>}
       <dl>
         {lines.map(([k, v]) => (
@@ -528,7 +548,8 @@ export function SimolarView() {
 
   const hint = useSim((s) => s.hint);
   useEffect(() => useSim.setState({ hint: "" }), [tool]);
-  const shownHint = hint || (tool ? HINTS[tool] : "Escolha um ensaio na barra de cima. Direito gira a isométrica; a planta e as elevações ficam travadas.");
+  const flat = model.flat !== undefined;
+  const shownHint = hint || (tool ? (flat && HINTS_2D[tool]) || HINTS[tool] : flat ? "Escolha um ensaio na barra de cima. Direito arrasta a vista, roda aproxima." : "Escolha um ensaio na barra de cima. Direito gira a isométrica; a planta e as elevações ficam travadas.");
 
   return (
     <div className="sheets sim-env" role="dialog" aria-label="Simolar">
@@ -555,7 +576,7 @@ export function SimolarView() {
         <ViewControls />
       </header>
       <div className="simv-body">
-        <section className="simv-main" aria-label="Isométrica">
+        <section className="simv-main" aria-label={flat ? "Elevação" : "Isométrica"}>
           {!empty && <SimCanvas view="iso" />}
           {empty && <p className="sheets-empty simv-empty">Monte a estrutura primeiro: os ensaios são feitos nela.</p>}
           {!empty && (
@@ -565,7 +586,7 @@ export function SimolarView() {
             </div>
           )}
           {!empty && (
-            <button className="simv-fit" onClick={() => useSim.setState((s) => ({ fitRev: s.fitRev + 1 }))} title="Enquadrar a isométrica" aria-label="Enquadrar"><Icon d={Ico.fit} /></button>
+            <button className="simv-fit" onClick={() => useSim.setState((s) => ({ fitRev: s.fitRev + 1 }))} title={flat ? "Enquadrar" : "Enquadrar a isométrica"} aria-label="Enquadrar"><Icon d={Ico.fit} /></button>
           )}
           {tool && !empty && (
             <div className="simv-card">
@@ -597,7 +618,8 @@ export function SimolarView() {
           <p className="sheets-hint simv-hint" role="status">{shownHint}</p>
         </section>
         <aside className="simv-side" aria-label="Vistas e resultados">
-          <figure className="simv-view">
+          {/* no modo 2D a vista principal já é a elevação: ao lado, só o gráfico e os resultados (T7) */}
+          {!flat && <><figure className="simv-view">
             <figcaption>Planta superior</figcaption>
             <div className="simv-canvas">{!empty && <SimCanvas view="plan" />}</div>
           </figure>
@@ -611,7 +633,7 @@ export function SimolarView() {
               </span>
             </figcaption>
             <div className="simv-canvas">{!empty && <SimCanvas view={side} />}</div>
-          </figure>
+          </figure></>}
           {/* na mesa e na vibração, o gráfico vem antes dos resultados, junto das vistas (equipe 23/12) */}
           {dyn && !empty && (
             <section className="simv-graph">

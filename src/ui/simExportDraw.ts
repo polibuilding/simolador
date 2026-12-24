@@ -188,17 +188,16 @@ export function drawVideoFrame(g: CanvasRenderingContext2D, W: number, H: number
   g.fillRect(0, 0, W, H);
   g.textAlign = "left";
   views.forEach((v, i) => {
-    g.drawImage(v.canvas, (i * W) / 2, 0, W / 2, viewH);
+    g.drawImage(v.canvas, (i * W) / views.length, 0, W / views.length, viewH);
     g.font = `600 ${20 * u}px ${FONT}`;
     g.fillStyle = C.soft;
-    g.fillText(v.name, (i * W) / 2 + 24 * u, 38 * u);
+    g.fillText(v.name, (i * W) / views.length + 24 * u, 38 * u);
   });
   if (!t.axial.hidden) drawAxial(g, t, 24 * u, viewH - 20 * u, u, C);
   g.strokeStyle = C.rule;
   g.lineWidth = 2 * u;
   g.beginPath();
-  g.moveTo(W / 2, 0);
-  g.lineTo(W / 2, viewH);
+  if (views.length > 1) (g.moveTo(W / 2, 0), g.lineTo(W / 2, viewH));
   g.moveTo(0, viewH);
   g.lineTo(W, viewH);
   g.stroke();
@@ -271,12 +270,14 @@ export async function summaryPdf(t: Take, model: Model, title: string, views: { 
   const shot = t.shots[t.critical];
   let y = 32;
   const vw = (W - 4) / 2;
-  const vh = vw / views[0].ratio;
+  // uma vista (modo 2D) ocupa a largura toda
+  const iw = views.length > 1 ? vw : W;
+  const vh = iw / views[0].ratio;
   views.forEach((v, i) => {
     const x = L + i * (vw + 4);
-    doc.addImage(v.url, "JPEG", x, y, vw, vh);
+    doc.addImage(v.url, "JPEG", x, y, iw, vh);
     doc.setDrawColor(PAPER.rule);
-    doc.rect(x, y, vw, vh);
+    doc.rect(x, y, iw, vh);
     text(v.name, x, y + vh + 4, 8, PAPER.soft);
   });
   const when = t.dyn ? `${n1(shot.x - t.x0, 2)} s` : `${n1(shot.x * 100, 0)} %`;

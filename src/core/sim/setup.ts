@@ -119,7 +119,20 @@ export function cleanSetup(model: Model, setup: SimSetup): SimSetup {
       : l.kind === "barra" ? !!model.members[l.member]
         : !!model.plates[l.plate];
   const loads = setup.loads.filter(ok);
-  return loads.length === setup.loads.length ? setup : { ...setup, loads };
+  const kept = loads.length === setup.loads.length ? setup : { ...setup, loads };
+  return model.flat === undefined ? kept : flatSetup(kept);
+}
+
+/** Direções das forças no modo 2D: para os lados e na altura (T7). */
+export const FLAT_DIRS: AxisDir[] = ["+X", "-X", "+Z", "-Z"];
+
+/** Modo 2D (T7): forças, vento, batida e vibração só no plano da estrutura. Devolve o mesmo objeto se já está assim. */
+export function flatSetup(s: SimSetup): SimSetup {
+  const loads = s.loads.filter((l) => l.kind === "placa" || (l.dir !== "+Y" && l.dir !== "-Y"));
+  const azimuth = Math.cos((s.wind.azimuth * Math.PI) / 180) >= 0 ? 0 : 180;
+  const side: Side = s.table.side === "B" ? "B" : "D";
+  if (loads.length === s.loads.length && azimuth === s.wind.azimuth && side === s.table.side && s.shake.angle === 0) return s;
+  return { ...s, loads, wind: { ...s.wind, azimuth }, table: { ...s.table, side }, shake: { ...s.shake, angle: 0 } };
 }
 
 /* ---------- o que a tela anima ---------- */
