@@ -77,3 +77,4 @@ v3.0.0 73e0632 Linha de engenharia: flambagem do conjunto
 v3.0.1 ebcd82a Ajustes para publicar
 v3.0.2 700e661 Contato da equipe e aviso de resultados estimados
 v3.1.0 89562bb Estaticidade na montagem, giro na esfera e mola flambada
+v3.1.1 67002f8 Exportar ensaio e vibração em qualquer ângulo
