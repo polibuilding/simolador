@@ -230,7 +230,7 @@ export interface Fem {
 }
 
 // regularização: muito abaixo de qualquer rigidez real (o balanço mais mole do kit tem ~10⁻² N/mm e ~10² N·mm/rad)
-const REG_T = 1e-7;
+export const REG_T = 1e-7;
 const REG_R = 1e-5;
 
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];

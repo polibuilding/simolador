@@ -287,7 +287,7 @@ Objetivo: o siMOLAdor pode ser **baixado no site da equipe** e usado sem interne
 
 O número aparece no rodapé, depois das logos; o histórico fica em `CHANGELOG.md` e cada versão tem uma etiqueta no Git (`v1.0.0`, `v1.8.2`…).
 
-- **1.x — geométrica** (atual: 3.2.2; em andamento: §15, Fase R — R1 a R4 e R6 (em parte) feitos; R5 em estimativas, falta medir): montar com as peças e regras reais do kit e gerar as pranchas.
+- **1.x — geométrica** (atual: 3.2.3; em andamento: §15, Fase R — R1 a R4 e R6 (em parte) feitos; R5 em estimativas, falta medir): montar com as peças e regras reais do kit e gerar as pranchas.
 - **2.x — arquitetônica**: flexibilidade, ajustabilidade e criação de peças próprias para representar e simular estruturas que fogem das limitações das peças atuais do kit. O instrumento é o **Kit X** (barra, placa e RC de qualquer ângulo, catálogo próprio e arquivo `.kit`, §11).
 - **3.x — de engenharia**: deformação, estaticidade e estabilidade.
 
@@ -493,7 +493,7 @@ Trocar o grafo inteiro por matrizes agora seria arriscado: a interação e as re
 **O que é.** O Simolar é uma tela própria, como as pranchas:
 
 - **Vistas:** isométrica no centro; planta e lateral travadas ao lado.
-- **Barra de ensaios:** peso próprio (ligado ou desligado), estaticidade, força numa esfera ("dedo virtual"), força na barra, sobrecarga em placa, vento, mesa da competição (§10.0) e mesa vibratória.
+- **Barra de ensaios:** peso próprio (ligado ou desligado), estaticidade, força numa esfera ("dedo virtual"), força na barra, carga distribuída em mola ou placa (sobrecarga, até a 3.2.2), vento, mesa da competição (§10.0) e mesa vibratória.
 - **Resultados:** embaixo das vistas.
 
 A interface ficou pronta antes do cálculo, de propósito. Cada ensaio já monta **exatamente o que o cálculo vai receber**: as massas nos nós e o vetor de forças de cada caso, no núcleo puro `src/core/sim/`. Onde o número ainda não existe, a tela diz "chega com o cálculo da estrutura". Ela não desenha deformação inventada.
@@ -519,7 +519,7 @@ A interface ficou pronta antes do cálculo, de propósito. Cada ensaio já monta
 2. **Forças do usuário** (`loadForces`):
    - força numa esfera: vai direto no nó;
    - força num ponto da barra: no vetor dos nós, vai às pontas pela alavanca (estaticamente equivalente). Na 3.1, a barra é um elemento de viga e a carga entra pelas **forças de engastamento perfeito**; o momento local e a flecha no meio da mola aparecem aí;
-   - sobrecarga: igual pelos cantos, porque a placa é um corpo rígido preso pelos ímãs dos cantos (§10.2). A área para g/cm² é a da peça (centros menos o desconto).
+   - carga distribuída (3.2.3; M5): na mola, q(x) em linha reta de q0 a q1 ao longo do vão: cargas consistentes da viga no trecho que flete e a força com o momento nos braços rígidos, mais a flecha de engastamento (exata) no desenho. Na placa, um campo linear a partir de um lado; a placa é um corpo rígido preso pelos ímãs dos cantos (§10.2), então recebe a resultante e o momento dela. A área para g/cm² é a da peça (centros menos o desconto).
 3. **Vento** (`windForces`): F = Cd·q·A, com q = ½·ρ·v².
    - **Arrasto em cada peça, sem sombra.** As peças de trás recebem o mesmo vento que as da frente. Isso está a favor da segurança: numa torre de molas finas, a solidez é baixa e a sombra é pequena. Placas atrás de placas ficam superestimadas (fator de sombra a calibrar se a equipe ensaiar com ventilador).
    - **Mola:** cilindro, com a componente do vento perpendicular ao eixo (princípio da independência: A = d·L·sen φ).

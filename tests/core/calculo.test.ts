@@ -11,6 +11,7 @@ import { untilFailure } from "../../src/core/fem/until";
 import { FemEngine } from "../../src/core/fem/engine";
 import { axialTone } from "../../src/ui/simScale";
 import { gfToN, type Load } from "../../src/core/sim/setup";
+import { loadTotal } from "../../src/core/sim/forces";
 
 const M = catalog.settings.modulo_mm as number;
 /** esfera rótula perfeita (sem o giro da ponta na esfera, M14): para as contas fechadas de viga */
@@ -107,6 +108,72 @@ describe("estática", () => {
     const L = 12 * M;
     const exact = (gfToN(20) / (6 * p.EI)) * ((L / 2) ** 3 - a ** 3);
     expect(-d[mid * 3 + 1]).toBeCloseTo(exact, 3);
+  });
+  it("carga distribuída em triângulo na viga biapoiada: flecha da conta fechada; e igual a muitas forças pequenas somadas", () => {
+    const m = emptyModel();
+    m.nodes = { g1: { id: "g1", kind: "support", pos: [0, 0, 0] }, g2: { id: "g2", kind: "support", pos: [12, 0, 0] } };
+    m.members = { v: { id: "v", code: "B12", a: "g1", b: "g2" } };
+    const fem = buildFem(ideal, m);
+    const p = femParams(catalog);
+    const L = 12 * M;
+    const solve = (loads: Load[]) => {
+      const l = assembleLoads(fem, at(none, loads));
+      const s = solveStatic(fem, l.F);
+      return { u: s.u, d: dispPoints(fem, s.u, l), r: report(fem, s.u, l, s.taut) };
+    };
+    const [q0, q1] = [1, 4]; // g/cm
+    const A = solve([{ id: "1", kind: "linha", member: "v", q0, q1, dir: "-Z" }]);
+    // trabalho virtual: ∫ M·m/EI no trecho que flete (as pontas são retas), com a força de 1 no meio
+    const w = (x: number) => (gfToN(q0) + ((gfToN(q1) - gfToN(q0)) * x) / L) / 10; // N/mm
+    const [w0, w1] = [w(0), w(L)];
+    const Ra = (L * (2 * w0 + w1)) / 6;
+    const Mx = (x: number) => Ra * x - (w0 * x * x) / 2 - ((w1 - w0) * x ** 3) / (6 * L);
+    const a = p.ballR + p.terminal;
+    const n = 20000;
+    let mid = 0;
+    for (let i = 0; i < n; i++) {
+      const x = a + ((L - 2 * a) * (i + 0.5)) / n;
+      mid += (Mx(x) * Math.min(x, L - x)) / 2 / p.EI * ((L - 2 * a) / n);
+    }
+    expect(-A.d[(SAMPLES / 2) * 3 + 1]).toBeCloseTo(mid, 3);
+    // as GC seguram a carga toda
+    expect(A.r.reaction[1]).toBeCloseTo(((w0 + w1) * L) / 2, 5);
+    // 400 forças concentradas somam a mesma deformada
+    const N = 400;
+    const many = Array.from({ length: N }, (_, i): Load => {
+      const t = (i + 0.5) / N;
+      return { id: `p${i}`, kind: "barra", member: "v", t, dir: "-Z", g: ((q0 + (q1 - q0) * t) * L) / 10 / N };
+    });
+    const B = solve(many);
+    for (let k = 0; k < A.d.length; k++) expect(A.d[k]).toBeCloseTo(B.d[k], 2);
+  });
+  it("carga distribuída na placa: em triângulo, o lado cheio desce mais e as GC seguram o total; até romper mantém a forma", () => {
+    const m = emptyModel();
+    const C = [[3, 3], [9, 3], [9, 9], [3, 9]];
+    C.forEach(([x, z], i) => {
+      m.nodes[`g${i}`] = { id: `g${i}`, kind: "support", pos: [x, 0, z] };
+      m.nodes[`t${i}`] = { id: `t${i}`, kind: "sphere", pos: [x, 6, z] };
+      m.members[`p${i}`] = { id: `p${i}`, code: "B6", a: `g${i}`, b: `t${i}` };
+      m.connectors[`r${i}`] = { id: `r${i}`, code: "RC90", node: `g${i}`, dirs: [[0, 1, 0], [1, 0, 0]], base: true };
+      m.connectors[`s${i}`] = { id: `s${i}`, code: "RC90", node: `g${i}`, dirs: [[0, 1, 0], [0, 0, 1]], base: true };
+    });
+    m.plates = { q: { id: "q", code: "P6x6", corners: ["t0", "t1", "t2", "t3"] } };
+    const fem = buildFem(catalog, m);
+    const l: Load = { id: "1", kind: "placa", plate: "q", q0: 0, q1: 0.5, from: 0, dir: "-Z" };
+    const loads = assembleLoads(fem, at(none, [l]));
+    const s = solveStatic(fem, loads.F);
+    const r = report(fem, s.u, loads, s.state);
+    expect(r.reaction[1]).toBeCloseTo(gfToN(loadTotal(catalog, m, l)), 4);
+    const axial = (id: string) => -r.axial[fem.barOf.get(id)!];
+    expect(axial("p2")).toBeGreaterThan(axial("p0") * 1.5);
+    expect(axial("p2")).toBeCloseTo(axial("p3"), 3);
+    const res = untilFailure(fem, at(none, [l]), "1");
+    expect(res.kind).toBe("rompe");
+    if (res.kind === "rompe") {
+      const k = assembleLoads(fem, { ...at(none, [l]), only: { id: "1", g: res.g } });
+      const k0 = Math.max(...loads.F.map(Math.abs));
+      expect(Math.max(...k.F.map(Math.abs)) / k0).toBeCloseTo(res.g / 0.5, 6);
+    }
   });
   it("pórtico com uma diagonal: segura para um lado (folga + alongamento); para o outro vira mecanismo (esferas rótulas)", () => {
     const m = emptyModel();

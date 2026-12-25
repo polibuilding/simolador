@@ -4,7 +4,7 @@ Simulador de montagem 3D de estruturas com o [Kit Mola](https://molamodel.com) (
 
 **Abrir o programa:** https://polibuilding.github.io/simolador/ · funciona no navegador, sem instalar nada. Depois da primeira visita, abre **sem internet**. No Chrome e no Edge, dá para **instalar como aplicativo** (Configurações › Sobre).
 
-**Versão atual:** **3.2.2** (linha 3.x, "de engenharia": o Simolar, com tudo da 2.x). Desde a 2.0.0 (23/12/2026) há uma versão só no ar. O que mudou em cada versão está no [CHANGELOG.md](CHANGELOG.md).
+**Versão atual:** **3.2.3** (linha 3.x, "de engenharia": o Simolar, com tudo da 2.x). Desde a 2.0.0 (23/12/2026) há uma versão só no ar. O que mudou em cada versão está no [CHANGELOG.md](CHANGELOG.md).
 
 ## O que dá para fazer
 

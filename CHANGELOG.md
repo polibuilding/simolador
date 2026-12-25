@@ -24,6 +24,12 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 ## 3.2 — Modo 2D
 
+### 3.2.3 — Carga distribuída em molas e placas · 25/12/2026
+- **A Sobrecarga virou Carga distribuída.** No Simolar, clique numa **mola** (em g/cm) ou numa **placa** (em g/cm²). Ela pode ser **uniforme** ou **variável**, com o valor do início e o do fim: de 0 a um valor, um triângulo; com os dois, um trapézio. **Outra ponta** (ou **Outro lado**, na placa) muda onde ela começa.
+- **Em qualquer direção**, também de lado: vento numa coluna, água ou terra numa parede. O painel mostra o total em gramas e newtons, e as setas aparecem como nos livros.
+- **Até romper** aumenta a carga inteira, mantendo a forma. A exportação do ensaio também a mostra.
+- **Correção:** com peso demais, a placa escorregava inteira das esferas e o Simolar dizia que ela segurava. Agora ele avisa que a placa solta.
+
 ### 3.2.2 — Sem os pontos roxos de cúpula · 24/12/2026
 - **Saiu o botão roxo (cúpula)** da barra de baixo, com os pontos dele. Eles apareciam em qualquer torre e pediam barras que o kit não tem. Os pontos verdes, azuis, amarelos e laranja continuam iguais. A montagem de cúpulas e geodésicas vai voltar de outra forma.
 - **Teclas:** a direção das barras (Eixos, 15°, Livre) volta para **4, 5 e 6**.

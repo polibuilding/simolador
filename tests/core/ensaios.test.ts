@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { catalog } from "../../src/core/catalog";
 import { structureMass } from "../../src/core/inventory";
 import { emptyModel, type Model } from "../../src/core/model";
-import { cleanSetup, defaultSetup, dirVector, gfToN, nToGf, type SimSetup, shakeDir } from "../../src/core/sim/setup";
-import { loadForces, lumpedMasses, plateArea, selfWeightForces, staticForces, windForces } from "../../src/core/sim/forces";
+import { cleanSetup, defaultSetup, dirVector, gfToN, nToGf, type SimSetup, shakeDir, worldOf } from "../../src/core/sim/setup";
+import { loadForces, loadTotal, lumpedMasses, plateArea, plateLoad, selfWeightForces, staticForces, windForces } from "../../src/core/sim/forces";
 import { FemEngine } from "../../src/core/fem/engine";
 import { ballAt, ballRadiusMm, exitSpeed, isSmallSide, smallSide, tableAt, tableRect, tableRun } from "../../src/core/sim/table";
 import { maxAmp, peakAccelG, shakeStart, shakeStep } from "../../src/core/sim/shake";
@@ -66,14 +66,41 @@ describe("cargas do usuário", () => {
   });
   it("força num ponto da barra vai às pontas pela alavanca (soma e momento iguais)", () => {
     const m = portal();
-    const f = loadForces(m, [{ id: "1", kind: "barra", member: "v", t: 0.25, dir: "-Z", g: 100 }]);
+    const f = loadForces(catalog, m, [{ id: "1", kind: "barra", member: "v", t: 0.25, dir: "-Z", g: 100 }]);
     expect(f.f.a[1]).toBeCloseTo(-gfToN(75), 9);
     expect(f.f.b[1]).toBeCloseTo(-gfToN(25), 9);
   });
-  it("sobrecarga da placa vai igual para os cantos", () => {
+  it("carga distribuída na mola: em triângulo, um terço vai para a ponta do zero e dois terços para a outra", () => {
     const m = portal();
-    const f = loadForces(m, [{ id: "1", kind: "placa", plate: "q", g: 80 }]);
-    for (const c of ["a", "b", "c", "d"]) expect(f.f[c][1]).toBeCloseTo(-gfToN(20), 9);
+    const total = (6 * (catalog.settings.modulo_mm as number)) / 10 / 2 * 10; // 0 a 10 g/cm
+    const l = { id: "1", kind: "linha", member: "v", q0: 0, q1: 10, dir: "-Z" } as const;
+    expect(loadTotal(catalog, m, l)).toBeCloseTo(total, 9);
+    const f = loadForces(catalog, m, [l]);
+    expect(f.f.a[1]).toBeCloseTo(-gfToN(total / 3), 9);
+    expect(f.f.b[1]).toBeCloseTo(-gfToN((2 * total) / 3), 9);
+  });
+  it("carga distribuída na placa: uniforme, igual para os cantos; em triângulo, metade do total a um terço do lado cheio", () => {
+    const m = portal();
+    const area = plateArea(catalog, m, "q")!.area / 100;
+    const l = { id: "1", kind: "placa", plate: "q", q0: 1, q1: 1, from: 0, dir: "-Z" } as const;
+    const f = loadForces(catalog, m, [l]);
+    for (const c of ["a", "b", "c", "d"]) expect(f.f[c][1]).toBeCloseTo(-gfToN(area / 4), 9);
+    for (const from of [0, 1, 2, 3]) {
+      const t = { ...l, q0: 0, q1: 2, from };
+      const w = plateLoad(catalog, m, "q", 0, 2, from)!;
+      expect(w.g).toBeCloseTo(area, 6);
+      // resultante a 1/6 do lado, do centro para o lado cheio
+      const c = plateArea(catalog, m, "q")!.center;
+      expect(Math.hypot(...w.at.map((v, i) => v - c[i]))).toBeCloseTo((Math.sqrt(area) * 10) / 6, 6);
+      const g = loadForces(catalog, m, [t]);
+      expect(g.total[1]).toBeCloseTo(-gfToN(area), 9);
+      // a mesma resultante no mesmo ponto: soma e momento iguais
+      for (const k of [0, 2]) {
+        const mom = Object.entries(g.f).reduce((s, [id, v]) => s + v[1] * worldOf(catalog, m.nodes[id].pos)[k], 0);
+        expect(mom / g.total[1]).toBeCloseTo(w.at[k], 6);
+      }
+      expect(m.plates.q.corners.map((id, i) => [id, w.pts[i].q] as const).filter(([, q]) => q < 1e-9).length).toBe(2);
+    }
   });
   it("área da placa é a da peça (com o desconto), não a dos centros", () => {
     const g = plateArea(catalog, portal(), "q")!;

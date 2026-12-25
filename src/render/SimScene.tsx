@@ -10,13 +10,14 @@ import { Canvas, useFrame, useThree, type RootState, type ThreeEvent } from "@re
 import { Html, Line, OrbitControls, OrthographicCamera } from "@react-three/drei";
 import { catalog } from "../core/catalog";
 import type { Model, Vec3 } from "../core/model";
-import { lumpedMasses, memberPoint, plateArea, windForces } from "../core/sim/forces";
-import { dirVector, nToGf, shakeDir, SIDE_OUT, worldOf, type Load, type Side } from "../core/sim/setup";
+import { defaultDistDir, loadTotal, lumpedMasses, memberPoint, plateLoad, windForces } from "../core/sim/forces";
+import { dirVector, isDist, loadTarget, nToGf, shakeDir, SIDE_OUT, worldOf, type DistLoad, type Load, type Side } from "../core/sim/setup";
 import { TABLE_THICK_MM, tableRect, tableRun, type TableRun } from "../core/sim/table";
 import { structureMass } from "../core/inventory";
 import { sceneBackground } from "../ui/prefs";
 import { useApp, workingModel } from "../ui/store";
 import { analysisOn, useSim } from "../ui/simStore";
+import { loadText, loadUnit } from "../ui/simLoads";
 import { DeformedView } from "./SimDeformed";
 import { Boards } from "./Boards";
 import { APPEARANCE, DARK, GhostView, ModelGroup, SimShowView } from "./SceneModel";
@@ -77,7 +78,7 @@ function useFrameBox(): THREE.Box3 {
 
 /* ---------- peças ---------- */
 
-const LOAD_COLOR = { no: "#d6336c", barra: "#e8590c", placa: "#7048e8" } as const;
+const LOAD_COLOR = { no: "#d6336c", barra: "#e8590c", linha: "#7048e8", placa: "#7048e8" } as const;
 const WIND_COLOR = "#1c7ed6";
 const SELF_COLOR = DARK ? "#9aa3a0" : "#5c6663";
 
@@ -107,8 +108,8 @@ const arrowLen = (g: number) => 20 + 30 * Math.log10(1 + Math.max(0, g) / 4);
 
 const V = (v: Vec3) => new THREE.Vector3(v[0], v[1], v[2]);
 
-/** Onde cada carga aparece: ponto, direção e o rótulo. */
-function loadMarks(model: Model, l: Load): { at: THREE.Vector3; dir: THREE.Vector3; len: number }[] {
+/** Onde a força aparece: ponto, direção e tamanho da seta. */
+function loadMarks(model: Model, l: Exclude<Load, DistLoad>): { at: THREE.Vector3; dir: THREE.Vector3; len: number }[] {
   if (l.kind === "no") {
     const n = model.nodes[l.node];
     if (!n) return [];
@@ -117,22 +118,130 @@ function loadMarks(model: Model, l: Load): { at: THREE.Vector3; dir: THREE.Vecto
     // a seta encosta na superfície da esfera
     return [{ at: at.addScaledVector(dir, -8), dir, len: arrowLen(l.g) }];
   }
-  if (l.kind === "barra") {
-    const p = memberPoint(catalog, model, l.member, l.t);
-    if (!p) return [];
-    const dir = V(dirVector(l.dir));
-    return [{ at: V(p).addScaledVector(dir, -4), dir, len: arrowLen(l.g) }];
+  const p = memberPoint(catalog, model, l.member, l.t);
+  if (!p) return [];
+  const dir = V(dirVector(l.dir));
+  return [{ at: V(p).addScaledVector(dir, -4), dir, len: arrowLen(l.g) }];
+}
+
+interface DistShape {
+  dir: THREE.Vector3;
+  arrows: { at: THREE.Vector3; len: number }[];
+  /** contorno da carga (mm, mundo): as pontas das setas, as caudas e o preenchimento; vazio quando a carga corre ao longo da peça */
+  lines: THREE.Vector3[][];
+  fill: number[];
+  labels: { at: THREE.Vector3; q: number }[];
+}
+
+/**
+ * Desenho da carga distribuída, como nos livros: setas ao longo da peça com o tamanho pelo valor em cada ponto e as
+ * caudas ligadas por uma reta (na placa, por um plano): retângulo, triângulo ou trapézio.
+ */
+function distShape(model: Model, l: DistLoad): DistShape | null {
+  const dir = V(dirVector(l.dir));
+  const peak = Math.max(l.q0, l.q1);
+  const H = peak > 0 ? Math.min(60, Math.max(22, arrowLen(loadTotal(catalog, model, l)) * 0.7)) : 0;
+  const up = (p: THREE.Vector3, h: number) => p.clone().addScaledVector(dir, -h);
+  const tris = (...t: THREE.Vector3[]) => t.flatMap((p) => [p.x, p.y, p.z]);
+  if (l.kind === "linha") {
+    const p0 = memberPoint(catalog, model, l.member, 0);
+    const p1 = memberPoint(catalog, model, l.member, 1);
+    if (!p0 || !p1) return null;
+    const [a, b] = [V(p0), V(p1)];
+    const axis = b.clone().sub(a);
+    const L = axis.length();
+    axis.divideScalar(L);
+    const n = Math.max(4, Math.min(14, Math.round(L / 13)));
+    const along = Math.abs(axis.dot(dir)) > 0.95;
+    // as setas param logo acima da mola; ao longo do eixo, correm ao lado dela
+    const off = along ? new THREE.Vector3(0, 0, 1).cross(axis).setLength(11) : dir.clone().multiplyScalar(-9);
+    const at = (t: number) => a.clone().lerp(b, t).add(off);
+    const q = (t: number) => (peak > 0 ? (l.q0 + (l.q1 - l.q0) * t) / peak : 0);
+    const arrows = Array.from({ length: n + (along ? 0 : 1) }, (_, i) => {
+      const t = along ? (i + 0.5) / n : i / n;
+      return along ? { at: at(t).addScaledVector(dir, (0.4 * L * q(t)) / n), len: (0.8 * L * q(t)) / n } : { at: at(t), len: H * q(t) };
+    });
+    const [A, B] = [at(0), at(1)];
+    const [A2, B2] = [up(A, H * q(0)), up(B, H * q(1))];
+    const tip = along ? off.clone().setLength(9) : dir.clone().multiplyScalar(-8);
+    return {
+      dir, arrows,
+      lines: along ? [] : [[A, B, B2, A2, A]],
+      fill: along ? [] : tris(A, B, B2, A, B2, A2),
+      labels: l.q0 === l.q1 ? [{ at: A2.clone().lerp(B2, 0.5).add(tip), q: l.q0 }] : [{ at: A2.clone().add(tip), q: l.q0 }, { at: B2.clone().add(tip), q: l.q1 }],
+    };
   }
-  const g = plateArea(catalog, model, l.plate);
-  const p = model.plates[l.plate];
-  if (!g || !p) return [];
-  const c = V(g.center);
-  const corners = p.corners.map((id) => V(worldOf(catalog, model.nodes[id].pos)));
-  const dir = new THREE.Vector3(0, -1, 0);
-  const len = arrowLen(l.g / p.corners.length) * 0.8;
-  // uma seta no centro e uma a meio caminho de cada canto: "carga espalhada"
-  const top = Math.max(g.normal[1] >= 0 ? 4 : -4, 4);
-  return [c, ...corners.map((k) => c.clone().lerp(k, 0.6))].map((at) => ({ at: at.clone().setY(at.y + top), dir, len }));
+  const w = plateLoad(catalog, model, l.plate, l.q0, l.q1, l.from);
+  if (!w) return null;
+  const N = V(w.normal);
+  const along = Math.abs(N.dot(dir)) < 0.2;
+  const off = along ? N.clone().multiplyScalar(5) : dir.clone().multiplyScalar(-4);
+  const h = (q: number) => (peak > 0 ? ((along ? 14 : H) * q) / peak : 0);
+  const P = w.pts.map((x) => ({ p: V(x.p).add(off), q: x.q }));
+  const n = P.length;
+  const mix = (s: { p: THREE.Vector3; q: number }[], k: number[]) => ({
+    p: s.reduce((t, x, i) => t.addScaledVector(x.p, k[i]), new THREE.Vector3()),
+    q: s.reduce((t, x, i) => t + x.q * k[i], 0),
+  });
+  const grid: { p: THREE.Vector3; q: number }[] = [];
+  if (n === 4) {
+    // malha pelos dois sentidos, com uma seta a cada 2 cm, mais ou menos
+    const nu = Math.max(3, Math.min(6, Math.round(P[0].p.distanceTo(P[1].p) / 26)));
+    const nv = Math.max(3, Math.min(6, Math.round(P[1].p.distanceTo(P[2].p) / 26)));
+    for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) {
+      const [u, v] = [i / nu, j / nv];
+      grid.push(mix(P, [(1 - u) * (1 - v), u * (1 - v), u * v, (1 - u) * v]));
+    }
+  } else {
+    const c = mix(P, P.map(() => 1 / n));
+    grid.push(c);
+    for (const r of [0.5, 1]) P.forEach((x, i) => grid.push(mix([c, x], [1 - r, r]), mix([c, x, P[(i + 1) % n]], [1 - r, r / 2, r / 2])));
+  }
+  const top = P.map((x) => up(x.p, h(x.q)));
+  const fill: number[] = [];
+  if (!along) for (let i = 1; i + 1 < n; i++) fill.push(...tris(top[0], top[i], top[i + 1]));
+  // rótulos no meio do lado do início e no ponto mais longe dele
+  const ends = [l.q0, l.q1].map((q) => {
+    const e = P.map((x, i) => ({ x, t: top[i] })).filter(({ x }) => Math.abs(x.q - q) < 1e-6 * Math.max(1, peak));
+    return e.reduce((t, x) => t.addScaledVector(x.t, 1 / e.length), new THREE.Vector3()).addScaledVector(dir, -8);
+  });
+  return {
+    dir,
+    arrows: grid.map((x) => ({ at: along ? x.p.clone().addScaledVector(dir, h(x.q) / 2) : x.p, len: h(x.q) })),
+    lines: along ? [] : [[...top, top[0]], ...P.map((x, i) => [x.p, top[i]])],
+    fill,
+    labels: l.q0 === l.q1 ? [{ at: mix(P, P.map(() => 1 / n)).p.addScaledVector(dir, -h(l.q0) - 8), q: l.q0 }] : [{ at: ends[0], q: l.q0 }, { at: ends[1], q: l.q1 }],
+  };
+}
+
+function DistMark({ l, on, labels }: { l: DistLoad; on: boolean; labels: boolean }) {
+  const model = useSimModel();
+  const s = useMemo(() => distShape(model, l), [model, l]);
+  const geo = useMemo(() => {
+    if (!s?.fill.length) return null;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(s.fill, 3));
+    return g;
+  }, [s]);
+  useEffect(() => () => geo?.dispose(), [geo]);
+  if (!s) return null;
+  const color = LOAD_COLOR[l.kind];
+  return (
+    <group>
+      {geo && (
+        <mesh geometry={geo} raycast={() => null} renderOrder={9}>
+          <meshBasicMaterial color={color} transparent opacity={on ? 0.24 : 0.15} depthTest={false} depthWrite={false} side={THREE.DoubleSide} />
+        </mesh>
+      )}
+      {s.lines.map((p, i) => <Line key={`${i}:${p.length}`} points={p} color={color} lineWidth={on ? 1.8 : 1.2} depthTest={false} renderOrder={10} raycast={() => null} />)}
+      {s.arrows.map((a, i) => (a.len < 3 ? null : <Arrow key={i} at={a.at} dir={s.dir} len={a.len} color={color} width={on ? 1.1 : 0.8} front />))}
+      {labels && s.labels.map((k, i) => (
+        <Html key={i} position={k.at} center zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
+          <span className={`sim-tag${on ? " on" : ""}`} style={{ borderColor: color }}>{k.q === 0 && l.q0 !== l.q1 ? "0" : `${k.q.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} ${loadUnit(l)}`}</span>
+        </Html>
+      ))}
+    </group>
+  );
 }
 
 function LoadArrows({ labels }: { labels: boolean }) {
@@ -142,8 +251,9 @@ function LoadArrows({ labels }: { labels: boolean }) {
   return (
     <>
       {loads.map((l) => {
-        const marks = loadMarks(model, l);
         const on = l.id === picked;
+        if (isDist(l)) return <DistMark key={l.id} l={l} on={on} labels={labels} />;
+        const marks = loadMarks(model, l);
         return (
           <group key={l.id}>
             {marks.map((k, i) => (
@@ -151,7 +261,7 @@ function LoadArrows({ labels }: { labels: boolean }) {
             ))}
             {labels && marks[0] && (
               <Html position={marks[0].at.clone().addScaledVector(marks[0].dir, -marks[0].len - 6)} center zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
-                <span className={`sim-tag${on ? " on" : ""}`} style={{ borderColor: LOAD_COLOR[l.kind] }}>{`${Math.round(l.g)} g`}</span>
+                <span className={`sim-tag${on ? " on" : ""}`} style={{ borderColor: LOAD_COLOR[l.kind] }}>{loadText(l)}</span>
               </Html>
             )}
           </group>
@@ -301,7 +411,7 @@ function SimModelView() {
   const moving = useApp((s) => (s.ghost?.kind === "group" ? s.ghost : s.simShow));
   const hover = useSim((s) => s.hover);
   const picked = useSim((s) => s.setup.loads.find((l) => l.id === s.picked));
-  const target = picked ? (picked.kind === "no" ? picked.node : picked.kind === "barra" ? picked.member : picked.plate) : null;
+  const target = picked ? loadTarget(picked) : null;
   const shown = useMemo(() => {
     if (!moving) return model;
     const keep = (id: string) => !moving.ids.has(id);
@@ -324,7 +434,7 @@ function TargetMarks() {
   const model = useSimModel();
   const hover = useSim((s) => s.hover);
   const picked = useSim((s) => s.setup.loads.find((l) => l.id === s.picked));
-  const target = picked ? (picked.kind === "no" ? picked.node : picked.kind === "barra" ? picked.member : picked.plate) : null;
+  const target = picked ? loadTarget(picked) : null;
   const where = (id: string | null): THREE.Vector3 | null => {
     if (!id) return null;
     if (model.nodes[id]) return toWorld(model.nodes[id].pos);
@@ -363,7 +473,7 @@ function PickLayer() {
   const over = (id: string) => (e: ThreeEvent<PointerEvent>) => (e.stopPropagation(), set(id));
   const out = () => set(null);
   const add = useSim.getState().addLoad;
-  const g0 = tool === "sobrecarga" ? 50 : 20;
+  const g0 = 20;
   if (tool === "forca")
     return (
       <>
@@ -376,41 +486,41 @@ function PickLayer() {
         ))}
       </>
     );
-  if (tool === "barra")
+  const bars = Object.values(model.members).filter((m) => catalog.pieces[m.code]?.type === "bar").map((m) => {
+    const a = toWorld(model.nodes[m.a].pos);
+    const b = toWorld(model.nodes[m.b].pos);
+    const d = b.clone().sub(a);
+    const L = d.length();
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
     return (
-      <>
-        {Object.values(model.members).filter((m) => catalog.pieces[m.code]?.type === "bar").map((m) => {
-          const a = toWorld(model.nodes[m.a].pos);
-          const b = toWorld(model.nodes[m.b].pos);
-          const d = b.clone().sub(a);
-          const L = d.length();
-          const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
-          return (
-            <mesh key={m.id} position={a.clone().lerp(b, 0.5)} quaternion={q} onPointerMove={over(m.id)} onPointerOut={out}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (e.delta >= 5) return;
-                // posição do clique ao longo da barra, de 5 em 5 %
-                const t = Math.round((e.point.clone().sub(a).dot(d) / (L * L)) * 20) / 20;
-                add({ kind: "barra", member: m.id, t: Math.min(0.95, Math.max(0.05, t)), dir: "-Z", g: g0 });
-              }}>
-              <cylinderGeometry args={[6, 6, Math.max(1, L - 16), 8]} />
-              {invisible}
-            </mesh>
-          );
-        })}
-      </>
+      <mesh key={m.id} position={a.clone().lerp(b, 0.5)} quaternion={q} onPointerMove={over(m.id)} onPointerOut={out}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (e.delta >= 5) return;
+          if (tool === "sobrecarga") return add({ kind: "linha", member: m.id, q0: 5, q1: 5, dir: defaultDistDir(catalog, model, "linha", m.id) });
+          // posição do clique ao longo da barra, de 5 em 5 %
+          const t = Math.round((e.point.clone().sub(a).dot(d) / (L * L)) * 20) / 20;
+          add({ kind: "barra", member: m.id, t: Math.min(0.95, Math.max(0.05, t)), dir: "-Z", g: g0 });
+        }}>
+        <cylinderGeometry args={[6, 6, Math.max(1, L - 16), 8]} />
+        {invisible}
+      </mesh>
     );
+  });
+  if (tool === "barra") return <>{bars}</>;
+  // carga distribuída: molas e placas
   return (
     <>
+      {bars}
       {Object.values(model.plates).map((p) => (
-        <PlatePick key={p.id} model={model} id={p.id} onOver={over(p.id)} onOut={out} onPick={() => add({ kind: "placa", plate: p.id, g: g0 })} />
+        <PlatePick key={p.id} model={model} id={p.id} onOver={over(p.id)} onOut={out}
+          onPick={() => add({ kind: "placa", plate: p.id, q0: 0.5, q1: 0.5, from: 0, dir: defaultDistDir(catalog, model, "placa", p.id) })} />
       ))}
     </>
   );
 }
 
-/** Placa invisível para o clique da sobrecarga (leque de triângulos pelos cantos). */
+/** Placa invisível para o clique da carga distribuída (leque de triângulos pelos cantos). */
 function PlatePick({ model, id, onOver, onOut, onPick }: { model: Model; id: string; onOver: (e: ThreeEvent<PointerEvent>) => void; onOut: () => void; onPick: () => void }) {
   const p = model.plates[id];
   const geo = useMemo(() => {
@@ -433,7 +543,14 @@ function PlatePick({ model, id, onOver, onOut, onPick }: { model: Model; id: str
 
 /** Vista travada (planta ou lateral): câmera paralela enquadrando a caixa; acompanha o tamanho da janela. */
 function LockedCamera({ view }: { view: "plan" | Side }) {
-  const box = useFrameBox();
+  const frame = useFrameBox();
+  // com carga, uma folga em cima para as setas não saírem cortadas na elevação
+  const loaded = useSim((s) => s.setup.loads.length > 0);
+  const box = useMemo(() => {
+    const b = frame.clone();
+    if (loaded && view !== "plan") b.max.y += 55;
+    return b;
+  }, [frame, loaded, view]);
   const ref = useRef<THREE.OrthographicCamera>(null);
   const size = useThree((s) => s.size);
   const invalidate = useThree((s) => s.invalidate);

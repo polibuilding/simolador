@@ -1,10 +1,10 @@
 // Cargas, solução estática, esforços e conferências de rompimento (3.1, plano §10.8; regras M10–M12).
 import { buckling, secondOrder, type Buckling } from "./buckling";
 import type { Vec3 } from "../model";
-import { G, dirVector, gfToN, type Load, type SimSetup } from "../sim/setup";
-import { windForces } from "../sim/forces";
-import { fixedFixedDeflection, mat12Tvec, mat12vec, pointLoadLocal, uniformLoadLocal, type MemberLoad } from "./beam";
-import { cross, dot, nodeDisp, rotSpring, type Fem, type FemFric, type FemLeg } from "./build";
+import { G, dirVector, gfToN, loadPeak, withPeak, type Load, type SimSetup } from "../sim/setup";
+import { plateLoad, windForces } from "../sim/forces";
+import { fixedFixedDeflection, linearLoadLocal, mat12Tvec, mat12vec, pointLoadLocal, uniformLoadLocal, type MemberLoad } from "./beam";
+import { cross, dot, nodeDisp, REG_T, rotSpring, type Fem, type FemFric, type FemLeg } from "./build";
 import type { Skyline } from "./skyline";
 
 /* ---------- cargas ---------- */
@@ -78,30 +78,70 @@ export function assembleLoads(fem: Fem, lc: LoadCase): Loads {
       if (d >= 0) F[d] += fn[k];
     }
   };
-  const plateAt = (pi: number, f: Vec3) => {
+  // carga distribuída na barra toda, de qa (centro da esfera a) a qb (N/mm), na direção v: no trecho flexível, cargas
+  // consistentes; nos braços rígidos, a força e o momento de cada pedaço. Tudo entra como carga da barra: a força do ímã
+  // da ponta sai com ela inteira.
+  const alongBar = (bi: number, v: Vec3, qa: number, qb: number) => {
+    const b = fem.bars[bi];
+    const R = b.R;
+    const loc: Vec3 = [dot([R[0], R[1], R[2]], v), dot([R[3], R[4], R[5]], v), dot([R[6], R[7], R[8]], v)];
+    const at = (s: number) => qa + ((qb - qa) * s) / b.L;
+    const [q1, q2] = [at(b.oa), at(b.L - b.ob)];
+    const la: Vec3 = [loc[0] * q1, loc[1] * q1, loc[2] * q1];
+    const lb: Vec3 = [loc[0] * q2, loc[1] * q2, loc[2] * q2];
+    bar[bi].loads.push({ kind: "lin", qa: la, qb: lb });
+    const fn = mat12Tvec(b.A, linearLoadLocal(la, lb, b.Lf));
+    const turn = cross(b.d, v);
+    for (const [o, len, near, end, sg] of [[0, b.oa, qa, q1, 1], [6, b.ob, qb, q2, -1]] as const) {
+      const f = (len * (near + end)) / 2;
+      const m = (sg * len * len * (near + 2 * end)) / 6;
+      for (let k = 0; k < 3; k++) (fn[o + k] += v[k] * f), (fn[o + 3 + k] += turn[k] * m);
+    }
+    for (let k = 0; k < 12; k++) {
+      bar[bi].feq[k] += fn[k];
+      const d = b.dofs[k];
+      if (d >= 0) F[d] += fn[k];
+    }
+  };
+  // força na placa, no ponto `at` (sem ele, no centro): fora do centro, o corpo rígido recebe também o momento
+  const plateAt = (pi: number, f: Vec3, at?: Vec3) => {
     const p = fem.plates[pi];
     for (let k = 0; k < 3; k++) if (p.dofs[k] >= 0) F[p.dofs[k]] += f[k];
+    if (!at) return;
+    const m = cross([at[0] - p.center[0], at[1] - p.center[1], at[2] - p.center[2]], f);
+    for (let k = 0; k < 3; k++) if (p.dofs[3 + k] >= 0) F[p.dofs[3 + k]] += m[k];
   };
   // peso próprio: g → kg × 9,81 m/s² = N, em cada nó
   if (lc.selfWeight) for (let i = 0; i < fem.nodes.length; i++) atNode(i, [0, -(fem.massG[i] / 1000) * G, 0]);
   const fac = lc.factor ?? 1;
-  for (const l of lc.loads) {
-    const g = (lc.only && lc.only.id === l.id ? lc.only.g : l.g) * (lc.only ? 1 : fac);
-    if (!(g > 0)) continue;
-    const Fv = gfToN(g);
+  for (const l0 of lc.loads) {
+    const size = lc.only ? (lc.only.id === l0.id ? lc.only.g : loadPeak(l0)) : loadPeak(l0) * fac;
+    if (!(size > 0)) continue;
+    const l = withPeak(l0, size);
+    if (l.kind === "linha") {
+      const bi = fem.barOf.get(l.member);
+      // g/cm → N/mm
+      if (bi !== undefined) alongBar(bi, dirVector(l.dir), gfToN(l.q0) / 10, gfToN(l.q1) / 10);
+      continue;
+    }
+    if (l.kind === "placa") {
+      const pi = fem.plates.findIndex((p) => p.id === l.plate);
+      const w = pi >= 0 ? plateLoad(fem.cat, fem.model, l.plate, l.q0, l.q1, l.from) : null;
+      const v = dirVector(l.dir);
+      if (w) plateAt(pi, [v[0] * gfToN(w.g), v[1] * gfToN(w.g), v[2] * gfToN(w.g)], w.at);
+      continue;
+    }
+    const Fv = gfToN(l.g);
     if (l.kind === "no") {
       const i = fem.index.get(l.node);
       if (i === undefined) continue;
       const v = dirVector(l.dir);
       atNode(i, [v[0] * Fv, v[1] * Fv, v[2] * Fv]);
-    } else if (l.kind === "barra") {
+    } else {
       const bi = fem.barOf.get(l.member);
       if (bi === undefined) continue;
       const v = dirVector(l.dir);
       onBar(bi, [v[0] * Fv, v[1] * Fv, v[2] * Fv], fem.bars[bi].L * l.t);
-    } else {
-      const pi = fem.plates.findIndex((p) => p.id === l.plate);
-      if (pi >= 0) plateAt(pi, [0, -Fv, 0]);
     }
   }
   if (lc.wind && lc.wind.speed > 0) {
@@ -633,13 +673,18 @@ export function report(fem: Fem, u: Float64Array, loads: Loads, state?: FemState
     const isCc = v.code === "CC" || v.code === "CC90";
     push({ kind: isCc ? "cc" : "rc", where: { kind: "connector", id: conn }, node: fem.nodes[v.node], ratio: r, text: () => `a ${v.code} escorrega (momento ${f1(v.m, 1)} N·mm; solta com ${f1(v.cap, 0)} N·mm)` });
   }
-  // placas: o canto que escorrega de lado vira estado (segura com o atrito); rompe o ímã que descola
+  // placas: o canto que escorrega de lado vira estado (segura com o atrito); rompe o ímã que descola e a placa que
+  // escorrega inteira (o canto saiu da esfera: mais de um raio de escorregamento)
+  const away = new Float64Array(fem.plates.length);
+  const held = new Float64Array(fem.plates.length);
   fem.legs.forEach((l, li) => {
     const f = legForce(fem, st, li, u);
+    if (st?.legSlip[li]) away[l.plate] = Math.max(away[l.plate], Math.hypot(...cross(legGap(l, u), l.inward)));
     for (let k = 0; k < 3; k++) onNode[3 * l.node + k] -= f[k];
     const T = dot(f, l.inward);
     const S = Math.hypot(...cross(f, l.inward));
     const capS = legShearCap(fem, T);
+    held[l.plate] += capS;
     const slid = !!st?.legSlip[li];
     const r = slid ? Math.max(T > 0 ? T / P.capPlate : 0, 0.9) : T >= 0 ? T / P.capPlate + S / capS : S / capS;
     plateUtil[l.plate] = Math.max(plateUtil[l.plate], r);
@@ -652,6 +697,14 @@ export function report(fem: Fem, u: Float64Array, loads: Loads, state?: FemState
             ? `o ímã de um canto da placa solta (puxa ${f1(T)} N; segura ${f1(P.capPlate)} N)`
             : `um canto da placa escorrega na esfera (de lado ${f1(S)} N; segura ${f1(capS)} N)`,
     });
+  });
+  fem.plates.forEach((p, i) => {
+    if (away[i] <= P.ballR) return;
+    // o que sobra sem apoio é o que a regularização (quase nada de rigidez) está segurando
+    const loose = REG_T * Math.hypot(...[0, 1, 2].map((k) => (p.dofs[k] >= 0 ? u[p.dofs[k]] : 0)));
+    const r = 1 + loose / Math.max(held[i], 1e-9);
+    plateUtil[i] = Math.max(plateUtil[i], r);
+    push({ kind: "placa", where: { kind: "plate", id: p.id }, ratio: r, text: () => `a placa solta: os cantos escorregam das esferas (juntos seguram ${f1(held[i])} N de lado)` });
   });
   // GC: a chapa segura o que as peças fazem nela, menos o que está aplicado direto na GC (o peso dela)
   const reaction: Vec3 = [0, 0, 0];

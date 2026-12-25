@@ -163,6 +163,23 @@ export function uniformLoadLocal(q: Vec3, L: number): Float64Array {
   return f;
 }
 
+/** Cargas nodais consistentes (locais) de uma carga que varia em linha reta, de `qa` a `qb` (N/mm, local), no trecho flexível. */
+export function linearLoadLocal(qa: Vec3, qb: Vec3, L: number): Float64Array {
+  const f = new Float64Array(12);
+  f[0] = (L * (2 * qa[0] + qb[0])) / 6;
+  f[6] = (L * (qa[0] + 2 * qb[0])) / 6;
+  const L2 = L * L;
+  f[1] = (L * (7 * qa[1] + 3 * qb[1])) / 20;
+  f[7] = (L * (3 * qa[1] + 7 * qb[1])) / 20;
+  f[5] = (L2 * (3 * qa[1] + 2 * qb[1])) / 60;
+  f[11] = -(L2 * (2 * qa[1] + 3 * qb[1])) / 60;
+  f[2] = (L * (7 * qa[2] + 3 * qb[2])) / 20;
+  f[8] = (L * (3 * qa[2] + 7 * qb[2])) / 20;
+  f[4] = -(L2 * (3 * qa[2] + 2 * qb[2])) / 60;
+  f[10] = (L2 * (2 * qa[2] + 3 * qb[2])) / 60;
+  return f;
+}
+
 /** Flecha de engastamento perfeito (a parte que as funções de Hermite não veem), num ponto x do trecho flexível. */
 export function fixedFixedDeflection(EI: number, L: number, loads: MemberLoad[], x: number): [number, number] {
   let v = 0;
@@ -172,6 +189,13 @@ export function fixedFixedDeflection(EI: number, L: number, loads: MemberLoad[],
       const k = (x * x * (L - x) ** 2) / (24 * EI);
       v += l.q[1] * k;
       w += l.q[2] * k;
+    } else if (l.kind === "lin") {
+      // a parte uniforme (qa) mais o triângulo que vai de 0 a qb − qa
+      const s = x * x * (L - x) ** 2;
+      const k = s / (24 * EI);
+      const kt = (s * (x + 2 * L)) / (120 * EI * L);
+      v += l.qa[1] * k + (l.qb[1] - l.qa[1]) * kt;
+      w += l.qa[2] * k + (l.qb[2] - l.qa[2]) * kt;
     } else {
       const a = Math.min(L, Math.max(0, l.x));
       const b = L - a;
@@ -184,5 +208,5 @@ export function fixedFixedDeflection(EI: number, L: number, loads: MemberLoad[],
   return [v, w];
 }
 
-/** Carga numa barra (local, no trecho flexível): concentrada em x ou uniforme. */
-export type MemberLoad = { kind: "point"; x: number; p: Vec3 } | { kind: "udl"; q: Vec3 };
+/** Carga numa barra (local, no trecho flexível): concentrada em x, uniforme ou em linha reta de qa a qb. */
+export type MemberLoad = { kind: "point"; x: number; p: Vec3 } | { kind: "udl"; q: Vec3 } | { kind: "lin"; qa: Vec3; qb: Vec3 };

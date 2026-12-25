@@ -11,12 +11,13 @@ import { tr } from "./i18n";
 import { profileLine, readProfile } from "./prefs";
 import { shotFreq, type Shot, type Take } from "./simExportRun";
 import { fromName } from "./SimolarView";
+import { loadText } from "./simLoads";
 
 const n1 = (x: number, d = 1) => x.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
 const mm = (x: number) => `${n1(x, Math.abs(x) < 1 ? 2 : 1)} mm`;
 
 export const testName = (t: Take) =>
-  ({ mesa: "Mesa da competição", vibracao: "Mesa vibratória", vento: "Vento", forca: "Força", barra: "Força", sobrecarga: "Sobrecarga", estaticidade: "" })[t.tool];
+  ({ mesa: "Mesa da competição", vibracao: "Mesa vibratória", vento: "Vento", forca: "Força", barra: "Força", sobrecarga: "Carga distribuída", estaticidade: "" })[t.tool];
 
 /** Uma linha com o que foi escolhido no ensaio. */
 export function testLine(t: Take): string {
@@ -25,7 +26,7 @@ export function testLine(t: Take): string {
   if (t.tool === "vibracao") return `${tr("direção")} ${n1(s.shake.angle, 0)}° · ${s.shake.mode === "seno" ? `${n1(s.shake.freq, 1)} Hz` : `${n1(s.shake.f0, 1)}–${n1(s.shake.f1, 1)} Hz`} · ±${n1(s.shake.ampMm, 1)} mm`;
   if (t.tool === "vento") return `${n1(s.wind.speed, 1)} m/s · ${tr("vem do lado")} ${fromName(s.wind.azimuth)} · ${n1(s.wind.azimuth, 0)}°`;
   const l = s.loads[0];
-  return s.loads.length === 1 ? `${n1(l.g, 0)} g${l.kind === "placa" ? "" : ` ${l.dir}`}` : `${s.loads.length} ${tr("cargas")}`;
+  return s.loads.length === 1 ? `${loadText(l)} ${l.dir}` : `${s.loads.length} ${tr("cargas")}`;
 }
 
 /** Valores do quadro (na faixa do vídeo) ou do resumo do ensaio (`all`: o PDF). */
@@ -54,7 +55,7 @@ export function values(t: Take, shot: Shot, model: Model, all = false): [string,
       add("Vento", `${n1(s.wind.speed * Math.sqrt(shot.x), 1)} m/s`);
       add("Força do vento", `${n1(nToGf(Math.hypot(...w.total)), 0)} g`);
     } else {
-      const R = loadForces(model, s.loads).total;
+      const R = loadForces(catalog, model, s.loads).total;
       add("Carga", `${n1(shot.x * 100, 0)} %`);
       add("Resultante", `${n1(nToGf(Math.hypot(...R)) * shot.x, 1)} g`);
     }

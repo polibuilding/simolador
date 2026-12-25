@@ -117,15 +117,65 @@ export default async function () {
     const bar = L.find((l) => l.kind === "barra");
     assert(bar && bar.member === "v0" && Math.abs(bar.t - 0.5) <= 0.1, `força no meio da mola (${JSON.stringify(bar)})`);
 
-    // sobrecarga na placa (clique no meio da placa, um pouco para dentro)
-    await tool(/Sobrecarga/);
+    // carga distribuída na viga (3.2.3, M5): uniforme de saída; variável começa em zero (triângulo) e troca de ponta
+    await tool(/Carga distribuída/);
+    await clickModel([6, 6, 3]);
+    const dist = async () => (await loads()).at(-1);
+    let D = await dist();
+    assert(D.kind === "linha" && D.member === "v0" && D.q0 === 5 && D.q1 === 5 && D.dir === "-Z", `distribuída na viga (${JSON.stringify(D)})`);
+    await page.getByRole("button", { name: "Variável" }).click();
+    D = await dist();
+    assert(D.q0 === 0 && D.q1 === 5, `triângulo (${JSON.stringify(D)})`);
+    const end = page.getByLabel("Valor final").last();
+    await end.fill("8,5");
+    await end.press("Enter");
+    assert((await dist()).q1 === 8.5, "valor final digitado");
+    assert(/total 38 g/.test(await page.locator(".simv-card").innerText()), "o painel mostra o total");
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${OUT}/simolar-distribuida-mola.png` });
+    await page.getByRole("button", { name: "Outra ponta" }).click();
+    D = await dist();
+    assert(D.q0 === 8.5 && D.q1 === 0, "o início troca de ponta");
+    // até romper mantém a forma
+    await page.getByRole("button", { name: "Até romper" }).click();
+    await page.locator(".simv-hint").getByText(/^Rompe com .* g\/cm/).waitFor({ timeout: 20000 });
+    D = await dist();
+    assert(D.q0 > 8.5 && D.q1 === 0, `até romper mantém o triângulo (${JSON.stringify(D)})`);
+    // coluna: a carga sai de lado
+    await clickModel([9, 3, 9]);
+    D = await dist();
+    assert(D.kind === "linha" && D.dir === "+X", `na coluna, de lado (${JSON.stringify(D)})`);
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${OUT}/simolar-distribuida-coluna.png` });
+    await page.keyboard.press("Delete");
+    await page.locator(".simv-loads li").last().locator(".simv-loads-item").click();
+    await page.keyboard.press("Delete");
+    await page.waitForTimeout(150);
+
+    // distribuída na placa (clique no meio da placa, um pouco para dentro)
     await clickModel([6.5, 6, 6.5]);
     L = await loads();
-    assert(L.some((l) => l.kind === "placa" && l.plate === "q"), `sobrecarga na placa (${JSON.stringify(L)})`);
+    assert(L.length === 3 && L.some((l) => l.kind === "placa" && l.plate === "q" && l.q0 === 0.5 && l.q1 === 0.5), `distribuída na placa (${JSON.stringify(L)})`);
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${OUT}/simolar-distribuida-placa.png` });
+    await page.getByRole("button", { name: "Variável" }).click();
+    await page.getByRole("button", { name: "Outro lado" }).click();
+    D = await dist();
+    assert(D.q0 === 0 && D.q1 === 0.5 && D.from === 1, `triângulo na placa, de outro lado (${JSON.stringify(D)})`);
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${OUT}/simolar-distribuida-placa-triangulo.png` });
+    // numa tela de 1280 px, os ensaios continuam numa linha só
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.waitForTimeout(200);
+    const tops = await page.locator(".simv-tools button").evaluateAll((b) => b.map((x) => Math.round(x.getBoundingClientRect().top)));
+    assert(new Set(tops).size === 1, `barra de ensaios numa linha (${tops})`);
+    await page.screenshot({ path: `${OUT}/simolar-1280.png` });
+    await page.setViewportSize(await page.evaluate(() => ({ width: 1400, height: 900 })));
+    await page.waitForTimeout(200);
     // Delete tira a carga escolhida
     await page.keyboard.press("Delete");
     await page.waitForTimeout(150);
-    assert((await loads()).length === 2, "Delete tirou a sobrecarga");
+    assert((await loads()).length === 2, "Delete tirou a carga da placa");
     // lista discreta das cargas no canto de baixo; clicar numa abre a edição dela
     const dock = page.locator(".simv-loads li");
     assert((await dock.count()) === 2, "a lista de cargas mostra as duas");

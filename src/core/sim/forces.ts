@@ -5,7 +5,7 @@ import type { Catalog } from "../catalog";
 import { structureMass } from "../inventory";
 import { isRopeCode } from "../rope";
 import { nodeCode, type Model, type Vec3 } from "../model";
-import { dirVector, gfToN, worldOf, type Load, type SimSetup } from "./setup";
+import { dirVector, gfToN, isDist, worldOf, type AxisDir, type Load, type SimSetup } from "./setup";
 
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const len = (a: Vec3) => Math.hypot(a[0], a[1], a[2]);
@@ -92,29 +92,126 @@ export function selfWeightForces(cat: Catalog, model: Model, masses = lumpedMass
  * Cargas do usuário, passadas para os nós. A força num ponto da barra vai para as pontas pela regra da alavanca
  * (estaticamente equivalente: é a reação de uma barra biapoiada). O cálculo da 3.1 usa a força no próprio ponto
  * (forças de engastamento perfeito da viga); a soma e o momento em relação a qualquer ponto não mudam.
- * A sobrecarga da placa vai igual para os cantos (a placa é um corpo rígido preso pelos ímãs dos cantos).
+ * A carga distribuída também: na barra, a parte de cada ponta; na placa (corpo rígido preso pelos ímãs dos cantos),
+ * a parte de cada canto que dá a mesma resultante, no mesmo ponto.
  */
-export function loadForces(model: Model, loads: Load[]): NodalForces {
+export function loadForces(cat: Catalog, model: Model, loads: Load[]): NodalForces {
   const out: NodalForces = { f: {}, total: [0, 0, 0] };
   for (const l of loads) {
+    if (l.kind === "linha") {
+      const m = model.members[l.member];
+      const L = memberCm(cat, model, l.member);
+      if (!m || !(L > 0)) continue;
+      const v = dirVector(l.dir);
+      addF(out, m.a, scale(v, gfToN((L * (2 * l.q0 + l.q1)) / 6)));
+      addF(out, m.b, scale(v, gfToN((L * (l.q0 + 2 * l.q1)) / 6)));
+      continue;
+    }
+    if (l.kind === "placa") {
+      const p = plateLoad(cat, model, l.plate, l.q0, l.q1, l.from);
+      if (!p || !(p.g > 0)) continue;
+      const v = dirVector(l.dir);
+      cornerShares(model.plates[l.plate].corners.map((c) => worldOf(cat, model.nodes[c].pos)), p.at).forEach((w, i) => addF(out, model.plates[l.plate].corners[i], scale(v, gfToN(p.g) * w)));
+      continue;
+    }
     if (!(l.g > 0)) continue;
     const F = gfToN(l.g);
     if (l.kind === "no") {
       if (model.nodes[l.node]) addF(out, l.node, scale(dirVector(l.dir), F));
-    } else if (l.kind === "barra") {
+    } else {
       const m = model.members[l.member];
       if (!m) continue;
       const t = Math.min(1, Math.max(0, l.t));
       const v = dirVector(l.dir);
       addF(out, m.a, scale(v, F * (1 - t)));
       addF(out, m.b, scale(v, F * t));
-    } else {
-      const p = model.plates[l.plate];
-      if (!p) continue;
-      for (const c of p.corners) addF(out, c, [0, -F / p.corners.length, 0]);
     }
   }
   return out;
+}
+
+/** Comprimento de uma barra (cm), de centro a centro das esferas: é o vão da carga distribuída. */
+export function memberCm(cat: Catalog, model: Model, member: string): number {
+  const m = model.members[member];
+  const a = m && model.nodes[m.a];
+  const b = m && model.nodes[m.b];
+  return a && b ? len(sub(worldOf(cat, b.pos), worldOf(cat, a.pos))) / 10 : 0;
+}
+
+/** Total de uma carga (gramas-força): o valor dela ou, na distribuída, a soma ao longo da peça. */
+export function loadTotal(cat: Catalog, model: Model, l: Load): number {
+  if (!isDist(l)) return l.g;
+  if (l.kind === "linha") return (memberCm(cat, model, l.member) * (l.q0 + l.q1)) / 2;
+  return plateLoad(cat, model, l.plate, l.q0, l.q1, l.from)?.g ?? 0;
+}
+
+/**
+ * Carga distribuída numa placa (g/cm²): `q0` ao longo do lado `from`, `q1` no canto (ou lado) mais longe, em linha reta.
+ * Devolve o total (g), o ponto da resultante (mm, mundo) e o valor em cada canto da peça. A placa encosta nas esferas
+ * pela borda: os cantos são os da peça (o contorno dos centros encolhido até dar a área dela, a de `plateArea`).
+ */
+export function plateLoad(cat: Catalog, model: Model, plate: string, q0: number, q1: number, from = 0): { g: number; at: Vec3; pts: { p: Vec3; q: number }[]; normal: Vec3 } | null {
+  const pl = model.plates[plate];
+  const A = plateArea(cat, model, plate);
+  if (!pl || !A || !(A.area > 0)) return null;
+  const c = pl.corners.map((id) => worldOf(cat, model.nodes[id].pos));
+  const n = c.length;
+  const tri = (a: Vec3, b: Vec3, d: Vec3) => len(cross(sub(b, a), sub(d, a))) / 2;
+  let full = 0;
+  for (let i = 1; i + 1 < n; i++) full += tri(c[0], c[i], c[i + 1]);
+  const k = Math.sqrt(A.area / full);
+  const P = c.map((x): Vec3 => [0, 1, 2].map((j) => A.center[j] + (x[j] - A.center[j]) * k) as Vec3);
+  // distância de cada canto ao lado onde a carga começa, no plano da placa
+  const i0 = ((from % n) + n) % n;
+  const edge = sub(P[(i0 + 1) % n], P[i0]);
+  const inward = cross(A.normal, edge);
+  const s = P.map((p) => Math.abs(sub(p, P[i0]).reduce((t, v, j) => t + v * inward[j], 0)));
+  const far = Math.max(...s);
+  const q = s.map((v) => q0 + ((q1 - q0) * v) / far);
+  // soma e momento exatos de um campo linear em cada triângulo
+  let g = 0;
+  const m: Vec3 = [0, 0, 0];
+  for (let i = 1; i + 1 < n; i++) {
+    const T = [0, i, i + 1];
+    const a = tri(P[0], P[i], P[i + 1]) / 100; // cm²
+    const sq = q[0] + q[i] + q[i + 1];
+    g += (a * sq) / 3;
+    for (let j = 0; j < 3; j++) m[j] += (a / 12) * (sq * (P[0][j] + P[i][j] + P[i + 1][j]) + T.reduce((t, e) => t + q[e] * P[e][j], 0));
+  }
+  return { g, at: g > 0 ? scale(m, 1 / g) : A.center, pts: P.map((p, i) => ({ p, q: q[i] })), normal: A.normal };
+}
+
+/** Quanto de uma força no ponto `at` vai para cada canto (soma 1 e mesma resultante; no centro, partes iguais). */
+function cornerShares(P: Vec3[], at: Vec3): number[] {
+  const n = P.length;
+  const c = [0, 1, 2].map((j) => P.reduce((t, p) => t + p[j], 0) / n) as Vec3;
+  const e1 = scale(sub(P[1], P[0]), 1 / len(sub(P[1], P[0])));
+  let nn = cross(e1, sub(P[2], P[0]));
+  nn = scale(nn, 1 / len(nn));
+  const e2 = cross(nn, e1);
+  const d = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const xy = P.map((p) => [d(sub(p, c), e1), d(sub(p, c), e2)]);
+  const [x, y] = [d(sub(at, c), e1), d(sub(at, c), e2)];
+  let [xx, yy, xz] = [0, 0, 0];
+  for (const [u, v] of xy) (xx += u * u), (yy += v * v), (xz += u * v);
+  const det = xx * yy - xz * xz;
+  const [ka, kb] = [(yy * x - xz * y) / det, (xx * y - xz * x) / det];
+  return xy.map(([u, v]) => 1 / n + ka * u + kb * v);
+}
+
+/**
+ * Direção de saída de uma carga distribuída nova: para baixo; numa barra em pé, para o lado (+X); numa parede, contra a
+ * face dela (como a pressão da água ou da terra).
+ */
+export function defaultDistDir(cat: Catalog, model: Model, kind: "linha" | "placa", id: string): AxisDir {
+  if (kind === "linha") {
+    const m = model.members[id];
+    const v = sub(model.nodes[m.b].pos, model.nodes[m.a].pos);
+    return Math.abs(v[1]) > 0.9 * len(v) ? "+X" : "-Z";
+  }
+  const n = plateArea(cat, model, id)?.normal ?? [0, 1, 0];
+  if (Math.abs(n[1]) > 0.5 || model.flat !== undefined) return "-Z";
+  return Math.abs(n[0]) >= Math.abs(n[2]) ? "+X" : "+Y";
 }
 
 /** Ponto de uma barra (mm, mundo) na posição `t`. */
@@ -236,7 +333,7 @@ export function windForces(cat: Catalog, model: Model, azimuthDeg: number, speed
 /** Todas as forças estáticas ligadas (peso próprio, cargas do usuário e, se pedido, vento). */
 export function staticForces(cat: Catalog, model: Model, setup: SimSetup, withWind: boolean): NodalForces {
   const out: NodalForces = { f: {}, total: [0, 0, 0] };
-  const parts: NodalForces[] = [loadForces(model, setup.loads)];
+  const parts: NodalForces[] = [loadForces(cat, model, setup.loads)];
   if (setup.selfWeight) parts.push(selfWeightForces(cat, model));
   if (withWind && setup.wind.speed > 0) parts.push(windForces(cat, model, setup.wind.azimuth, setup.wind.speed));
   for (const p of parts) for (const [id, v] of Object.entries(p.f)) addF(out, id, v);

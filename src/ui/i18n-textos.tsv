@@ -943,7 +943,6 @@ Peso próprio: as massas das peças (planilha) puxando para baixo, em todos os e
 Estaticidade	Statics	Estaticidad
 Força	Force	Fuerza
 Força na barra	Force on a bar	Fuerza en la barra
-Sobrecarga	Surface load	Sobrecarga
 Vento	Wind	Viento
 Mesa	Table	Mesa
 Vibração	Vibration	Vibración
@@ -951,27 +950,21 @@ Ensaios	Tests	Ensayos
 Iso, hiper ou hipostática; movimentos livres e o que falta travar	Statically determinate, indeterminate or unstable; free motions and what is missing to lock	Iso, hiper o hipostática; movimientos libres y lo que falta trabar
 Força numa esfera (dedo virtual): clique na esfera, escolha a direção e o valor	Force on a sphere (virtual finger): click the sphere, choose the direction and the value	Fuerza en una esfera (dedo virtual): haga clic en la esfera, elija la dirección y el valor
 Força num ponto de uma mola: clique na mola, no ponto	Force at a point of a spring: click the spring at the point	Fuerza en un punto de un resorte: haga clic en el resorte, en el punto
-Carga espalhada numa placa: clique na placa	Load spread over a plate: click the plate	Carga repartida en una placa: haga clic en la placa
 Vento de uma direção, com a velocidade	Wind from one direction, with its speed	Viento de una dirección, con su velocidad
 Ensaio da competição: a bola desce a rampa e bate na mesa	Competition test: the ball rolls down the ramp and hits the table	Ensayo de la competencia: la bola baja por la rampa y golpea la mesa
 Mesa vibratória: frequência e amplitude, mudando com o ensaio rodando	Shake table: frequency and amplitude, changing while the test runs	Mesa vibratoria: frecuencia y amplitud, cambiando con el ensayo en marcha
 Estaticidade de cada parte. ▶ mostra o movimento livre; passe o mouse numa sugestão para ver onde ela entra.	Statics of each part. ▶ shows the free motion; hover a suggestion to see where it goes.	Estaticidad de cada parte. ▶ muestra el movimiento libre; pase el mouse sobre una sugerencia para ver dónde entra.
 Clique numa esfera para pôr uma força. Direito gira, roda aproxima.	Click a sphere to add a force. Right button rotates, wheel zooms.	Haga clic en una esfera para poner una fuerza. El derecho gira, la rueda acerca.
 Clique numa mola, no ponto onde a força entra.	Click a spring at the point where the force acts.	Haga clic en un resorte, en el punto donde entra la fuerza.
-Clique numa placa para pôr carga espalhada sobre ela.	Click a plate to put a spread load on it.	Haga clic en una placa para poner carga repartida sobre ella.
 Escolha de onde o vento vem e a velocidade. As setas azuis são a força em cada peça.	Choose where the wind comes from and its speed. The blue arrows are the force on each piece.	Elija de dónde viene el viento y la velocidad. Las flechas azules son la fuerza en cada pieza.
 Escolha o lado da batida, a bola e a altura, e solte (Espaço).	Choose the impact side, the ball and the height, and release (Space).	Elija el lado del golpe, la bola y la altura, y suelte (Espacio).
 Escolha a frequência e a amplitude e ligue (Espaço). Dá para mudar com a mesa vibrando.	Choose the frequency and amplitude and start (Space). You can change them while the table shakes.	Elija la frecuencia y la amplitud y encienda (Espacio). Se pueden cambiar con la mesa vibrando.
 Força · esfera	Force · sphere	Fuerza · esfera
 Força · mola, a {1} %	Force · spring, at {1} %	Fuerza · resorte, al {1} %
-Sobrecarga · placa	Surface load · plate	Sobrecarga · placa
 Força numa esfera	Force on a sphere	Fuerza en una esfera
-Sobrecarga na placa	Load on the plate	Sobrecarga en la placa
 Clique numa esfera da isométrica.	Click a sphere in the isometric.	Haga clic en una esfera de la isométrica.
 Clique numa mola da isométrica, no ponto da força.	Click a spring in the isometric, at the point of the force.	Haga clic en un resorte de la isométrica, en el punto de la fuerza.
-Clique numa placa da isométrica.	Click a plate in the isometric.	Haga clic en una placa de la isométrica.
 Para {1}	Towards {1}	Hacia {1}
-Total na placa	Total on the plate	Total en la placa
 Posição na mola	Position on the spring	Posición en el resorte
 Valor da carga (g)	Load value (g)	Valor de la carga (g)
 Posição na mola (%)	Position on the spring (%)	Posición en el resorte (%)
@@ -1327,3 +1320,26 @@ Só compressão ou tração	Compression or tension only	Solo compresión o tracc
 Voltar às cores pelo valor da força	Back to colours by force value	Volver a los colores por el valor de la fuerza
 Só duas cores: toda compressão vermelha e toda tração azul	Two colours only: all compression red and all tension blue	Solo dos colores: toda compresión roja y toda tracción azul
 Vermelho: comprimida. Azul: tracionada. Cinza: sem força ao longo dela.	Red: in compression. Blue: in tension. Grey: no force along it.	Rojo: comprimida. Azul: traccionada. Gris: sin fuerza a lo largo.
+Carga distribuída	Distributed load	Carga distribuida
+Carga espalhada numa mola ou numa placa, uniforme ou variando do início ao fim (triângulo)	Load spread over a spring or a plate, uniform or varying from start to end (triangle)	Carga repartida en un resorte o en una placa, uniforme o variando del inicio al fin (triángulo)
+Clique numa mola ou numa placa para pôr carga distribuída nela.	Click a spring or a plate to put a distributed load on it.	Haga clic en un resorte o en una placa para poner carga distribuida en él.
+Clique numa mola ou numa placa da isométrica.	Click a spring or a plate in the isometric.	Haga clic en un resorte o en una placa de la isométrica.
+Clique numa mola ou numa placa.	Click a spring or a plate.	Haga clic en un resorte o en una placa.
+Distribuída · mola	Distributed · spring	Distribuida · resorte
+Distribuída · placa	Distributed · plate	Distribuida · placa
+Forma	Shape	Forma
+Uniforme	Uniform	Uniforme
+Variável	Varying	Variable
+Início	Start	Inicio
+Fim	End	Fin
+Começa em	Starts at	Empieza en
+Outra ponta	Other end	Otra punta
+Outro lado	Other side	Otro lado
+Troca o início com o fim	Swaps start and end	Cambia el inicio con el fin
+Passa o início para o próximo lado da placa	Moves the start to the next side of the plate	Pasa el inicio al lado siguiente de la placa
+Valor inicial	Start value	Valor inicial
+Valor final	End value	Valor final
+Valor da carga	Load value	Valor de la carga
+Rompe com {1} g/cm: {2}.	Breaks at {1} g/cm: {2}.	Se rompe con {1} g/cm: {2}.
+Rompe com {1} g/cm²: {2}.	Breaks at {1} g/cm²: {2}.	Se rompe con {1} g/cm²: {2}.
+a placa solta: os cantos escorregam das esferas (juntos seguram {1} N de lado)	the plate comes off: its corners slide off the spheres (together they hold {1} N sideways)	la placa se suelta: las esquinas resbalan de las esferas (juntas sostienen {1} N de lado)

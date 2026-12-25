@@ -6,6 +6,7 @@ import type { DynInfo, FemFrame, FemGeometry } from "../core/fem/engine";
 import { caseOf } from "../core/fem/solve";
 import { catalog } from "../core/catalog";
 import { ballAt, type TableRun } from "../core/sim/table";
+import { isDist, withPeak } from "../core/sim/setup";
 import { shakeFreq } from "../core/sim/shake";
 import { live, redrawAll } from "../render/SimScene";
 import { femLive } from "../render/SimDeformed";
@@ -14,6 +15,7 @@ import { analysisOn, keepSign, useSim } from "./simStore";
 import { autoScale, axialLimits, type AxialLim } from "./simScale";
 
 export { autoScale };
+import { loadText } from "./simLoads";
 import { useApp, workingModel } from "./store";
 
 let uiAt = 0;
@@ -154,10 +156,13 @@ export async function runUntil(loadId: string) {
       useSim.setState({ hint: "Não rompe nem com 100 kg nesta carga.", until: null });
       return;
     }
-    const g = r.kind === "rompe" ? Math.round(r.g * 10) / 10 : 0;
-    if (r.kind === "rompe") st.updateLoad(loadId, { g });
+    const load = st.setup.loads.find((l) => l.id === loadId)!;
+    // a distribuída cresce inteira, com a mesma forma; `g` é o maior valor dela (g/cm ou g/cm²)
+    const g = r.kind !== "rompe" ? 0 : isDist(load) ? Math.ceil(r.g * 100) / 100 : Math.round(r.g * 10) / 10;
+    const broken = withPeak(load, g);
+    if (r.kind === "rompe") st.updateLoad(loadId, isDist(broken) ? { q0: broken.q0, q1: broken.q1 } : { g });
     applyFrame(r.frame, r.geometry, false);
-    const text = r.kind === "rompe" ? `Rompe com ${g.toLocaleString("pt-BR")} g: ${r.check.text}.` : `Já rompe sem esta carga: ${r.check.text}.`;
+    const text = r.kind === "rompe" ? `Rompe com ${isDist(broken) ? loadText(broken) : `${g.toLocaleString("pt-BR")} g`}: ${r.check.text}.` : `Já rompe sem esta carga: ${r.check.text}.`;
     useSim.setState({ until: { loadId, g, text }, hint: text });
   } finally {
     useSim.setState({ busy: false });

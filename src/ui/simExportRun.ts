@@ -1,12 +1,12 @@
 // Exportar o ensaio (3.1.1, plano §10.9, regra M17), a conta: o ensaio roda de novo, com o passo de tempo do vídeo e
 // num motor próprio, e fica guardado quadro a quadro. É o mesmo cálculo da tela (`FemEngine`), não um segundo ensaio.
 // - Mesa e vibração: no tempo, até romper, parar ou acabar o tempo pedido.
-// - Força, sobrecarga e vento: a carga sobe de 0 até o valor escolhido (ou até romper).
+// - Força, carga distribuída e vento: a carga sobe de 0 até o valor escolhido (ou até romper).
 import { catalog } from "../core/catalog";
 import type { DynInfo, FemFrame, FemGeometry } from "../core/fem/engine";
 import { caseOf } from "../core/fem/solve";
 import type { Model } from "../core/model";
-import type { SimSetup, SimTool } from "../core/sim/setup";
+import { loadPeak, withPeak, type SimSetup, type SimTool } from "../core/sim/setup";
 import { shakeFreq } from "../core/sim/shake";
 import type { TableRun } from "../core/sim/table";
 import type { Fem } from "./femClient";
@@ -125,7 +125,7 @@ export async function computeTake(
       if (k % 5 === 0) progress(k, total);
     }
   } else {
-    const at = (s: number) => caseOf({ ...setup, loads: setup.loads.map((l) => ({ ...l, g: l.g * s })), wind: { ...setup.wind, speed: setup.wind.speed * Math.sqrt(s) } }, tool === "vento");
+    const at = (s: number) => caseOf({ ...setup, loads: setup.loads.map((l) => withPeak(l, loadPeak(l) * s)), wind: { ...setup.wind, speed: setup.wind.speed * Math.sqrt(s) } }, tool === "vento");
     const keys: Shot[] = [];
     let fall: FemFrame | null = null;
     geometry = null as unknown as FemGeometry;

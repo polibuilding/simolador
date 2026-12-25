@@ -47,11 +47,34 @@ export type Load =
   | { id: string; kind: "no"; node: string; dir: AxisDir; g: number }
   /** força num ponto de uma barra; `t` = posição de 0 (ponta a) a 1 (ponta b) */
   | { id: string; kind: "barra"; member: string; t: number; dir: AxisDir; g: number }
-  /** sobrecarga uniforme numa placa, para baixo; `g` = total sobre a placa */
-  | { id: string; kind: "placa"; plate: string; g: number };
+  /** carga distribuída numa barra (M5, 3.2.3), em g/cm ao longo dela: `q0` na ponta a, `q1` na ponta b, em linha reta entre as duas */
+  | { id: string; kind: "linha"; member: string; q0: number; q1: number; dir: AxisDir }
+  /** carga distribuída numa placa, em g/cm²: `q0` no lado `from` (entre os cantos from e from + 1), `q1` no ponto mais longe dele */
+  | { id: string; kind: "placa"; plate: string; q0: number; q1: number; from: number; dir: AxisDir };
+
+/** Carga distribuída (barra ou placa). */
+export type DistLoad = Extract<Load, { q0: number }>;
+export const isDist = (l: Load): l is DistLoad => l.kind === "linha" || l.kind === "placa";
+/** Tamanho da carga: o valor (g) ou, na distribuída, o maior dos dois (g/cm ou g/cm²). */
+export const loadPeak = (l: Load): number => (isDist(l) ? Math.max(l.q0, l.q1) : l.g);
+/** A mesma carga com outro tamanho: a distribuída mantém a forma (a razão entre os dois valores). */
+export function withPeak<L extends Load>(l: L, v: number): L {
+  if (!isDist(l)) return { ...l, g: v };
+  const p = loadPeak(l);
+  return p > 0 ? { ...l, q0: (l.q0 * v) / p, q1: (l.q1 * v) / p } : { ...l, q0: v, q1: v };
+}
+/** A peça onde a carga está. */
+export const loadTarget = (l: Load): string => (l.kind === "no" ? l.node : l.kind === "placa" ? l.plate : l.member);
+export function loadExists(model: Model, l: Load): boolean {
+  if (l.kind === "no") return !!model.nodes[l.node] && model.nodes[l.node].kind !== "support";
+  return l.kind === "placa" ? !!model.plates[l.plate] : !!model.members[l.member];
+}
 
 /** Carga ainda sem número (o ambiente dá o id). */
 export type NewLoad = Load extends infer L ? (L extends Load ? Omit<L, "id"> : never) : never;
+
+/** O que o painel muda numa carga. */
+export type LoadPatch = Partial<{ dir: AxisDir; g: number; t: number; q0: number; q1: number; from: number }>;
 
 /** Vento uniforme e horizontal. `azimuth` em graus, na planta: 0 = sopra para +X, 90 = para +Y. */
 export interface WindSetup {
@@ -114,11 +137,7 @@ export function defaultSetup(cat: Catalog, side: Side = "D"): SimSetup {
 
 /** Tira as cargas cujas peças saíram da estrutura (a montagem mudou). Devolve o mesmo objeto se nada mudou. */
 export function cleanSetup(model: Model, setup: SimSetup): SimSetup {
-  const ok = (l: Load) =>
-    l.kind === "no" ? !!model.nodes[l.node] && model.nodes[l.node].kind !== "support"
-      : l.kind === "barra" ? !!model.members[l.member]
-        : !!model.plates[l.plate];
-  const loads = setup.loads.filter(ok);
+  const loads = setup.loads.filter((l) => loadExists(model, l));
   const kept = loads.length === setup.loads.length ? setup : { ...setup, loads };
   return model.flat === undefined ? kept : flatSetup(kept);
 }
@@ -128,7 +147,7 @@ export const FLAT_DIRS: AxisDir[] = ["+X", "-X", "+Z", "-Z"];
 
 /** Modo 2D (T7): forças, vento, batida e vibração só no plano da estrutura. Devolve o mesmo objeto se já está assim. */
 export function flatSetup(s: SimSetup): SimSetup {
-  const loads = s.loads.filter((l) => l.kind === "placa" || (l.dir !== "+Y" && l.dir !== "-Y"));
+  const loads = s.loads.filter((l) => l.dir !== "+Y" && l.dir !== "-Y");
   const azimuth = Math.cos((s.wind.azimuth * Math.PI) / 180) >= 0 ? 0 : 180;
   const side: Side = s.table.side === "B" ? "B" : "D";
   if (loads.length === s.loads.length && azimuth === s.wind.azimuth && side === s.table.side && s.shake.angle === 0) return s;

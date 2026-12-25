@@ -5,7 +5,7 @@ import { catalog } from "../core/catalog";
 import type { FemGeometry } from "../core/fem/engine";
 import type { Check } from "../core/fem/solve";
 import type { Vec3 } from "../core/model";
-import { cleanSetup, defaultSetup, type AxisDir, type Load, type NewLoad, type Side, type SimSetup, type SimTool } from "../core/sim/setup";
+import { cleanSetup, defaultSetup, type Load, type LoadPatch, type NewLoad, type Side, type SimSetup, type SimTool } from "../core/sim/setup";
 import { smallSide, tableRect } from "../core/sim/table";
 import type { AxialLim } from "./simScale";
 import { workingModel, useApp } from "./store";
@@ -106,7 +106,7 @@ export interface SimState {
   setTool: (t: SimTool | null) => void;
   patch: (p: Partial<SimSetup>) => void;
   addLoad: (l: NewLoad) => void;
-  updateLoad: (id: string, p: Partial<{ dir: AxisDir; g: number; t: number }>) => void;
+  updateLoad: (id: string, p: LoadPatch) => void;
   removeLoad: (id: string) => void;
   play: (on: boolean) => void;
   reset: () => void;

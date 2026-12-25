@@ -1,6 +1,6 @@
 // Ambiente de ensaios do Simolar (2.0.0-beta.27, plano §10.8, regras M4–M9). Tela própria, como as pranchas:
 // isométrica no centro, planta superior e uma elevação travadas ao lado, e na barra de cima os ensaios (estaticidade, peso
-// próprio, força numa esfera, força na barra, sobrecarga, vento, mesa da competição e mesa vibratória).
+// próprio, força numa esfera, força na barra, carga distribuída, vento, mesa da competição e mesa vibratória).
 //
 // O que já é conta de verdade: massas nos nós, forças de cada carga, vento (Cd·q·A), a bola na rampa, a batida e
 // o movimento da mesa, a mesa vibratória. O que ainda é prévia: a estrutura anda junto com a mesa, sem deformar. A
@@ -9,8 +9,8 @@
 import { VERSION_SHORT } from "../version";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { catalog } from "../core/catalog";
-import { lumpedMasses, loadForces, plateArea, windForces } from "../core/sim/forces";
-import { AXIS_DIRS, FLAT_DIRS, gfToN, nToGf, SIDES, type AxisDir, type Load, type Side, type SimTool } from "../core/sim/setup";
+import { lumpedMasses, loadForces, loadTotal, windForces } from "../core/sim/forces";
+import { AXIS_DIRS, FLAT_DIRS, gfToN, isDist, loadExists, loadPeak, nToGf, SIDES, type DistLoad, type Load, type LoadPatch, type Side, type SimTool } from "../core/sim/setup";
 import { ballRadiusMm } from "../core/sim/table";
 import { barSymbols } from "../core/sim/symbols";
 import { maxAmp, peakAccelG, shakeFreq } from "../core/sim/shake";
@@ -19,6 +19,7 @@ import { femLive } from "../render/SimDeformed";
 import { femDynStop } from "./femClient";
 import { runUntil, useDynamicLoop, useStaticAnalysis } from "./simRun";
 import { analysisOn, openSim, setLook, useSim } from "./simStore";
+import { DIR_LABEL, loadName, loadText, loadUnit } from "./simLoads";
 import { AxialScale } from "./AxialScale";
 import { SimolarPanel } from "./SimolarPanel";
 import { flatOn, useApp } from "./store";
@@ -32,7 +33,6 @@ const SimExport = lazy(() => import("./SimExport").then((m) => ({ default: m.Sim
 const n1 = (x: number, d = 1) => x.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
 const gf = (g: number) => (g >= 1000 ? `${n1(g / 1000, 2)} kg` : `${n1(g, g < 10 ? 1 : 0)} g`);
 export const SIDE_NAME: Record<Side, string> = { A: "A · frente", B: "B · esquerda", C: "C · fundos", D: "D · direita" };
-const DIR_LABEL: Record<AxisDir, string> = { "+X": "+X", "-X": "−X", "+Y": "+Y", "-Y": "−Y", "+Z": "+Z ↑", "-Z": "−Z ↓" };
 
 const Ico = {
   back: <path d="M9.5 3.5 5 8l4.5 4.5" />,
@@ -41,6 +41,9 @@ const Ico = {
   force: <path d="M8 1.8v6.6M5.6 6.2 8 8.6l2.4-2.4M8 10.3a2 2 0 1 1 0 4 2 2 0 0 1 0-4" />,
   bar: <path d="M2 12.5h12M8 3v6.6M5.8 7.4 8 9.6l2.2-2.2M2 11v3M14 11v3" />,
   surface: <path d="M2 12.5h12M4 3.5v5M8 3.5v5M12 3.5v5M2.8 7.2 4 8.6l1.2-1.4M6.8 7.2 8 8.6l1.2-1.4M10.8 7.2 12 8.6l1.2-1.4" />,
+  even: <path d="M2.5 4.5h11v7h-11z" />,
+  slope: <path d="M2.5 11.5h11v-7z" />,
+  swap: <path d="M3 5.5h9.5L10 3M13 10.5H3.5L6 13" />,
   wind: <path d="M2 6h7.5a2 2 0 1 0-2-2M2 9.5h10a2 2 0 1 1-2 2M2 13h5" />,
   table: <path d="M1.5 11h9.5M2.5 11v2.5M10 11v2.5M11.5 3l3 3.4M14.5 6.4l-3 4.6" />,
   shake: <path d="M1 8h2l1.6-4.2 3 8.4 3-8.4L12.2 8H15" />,
@@ -55,7 +58,7 @@ const TOOLS: { id: SimTool; label: string; title: string; icon: JSX.Element }[] 
   { id: "estaticidade", label: "Estaticidade", title: "Iso, hiper ou hipostática; movimentos livres e o que falta travar", icon: Ico.statics },
   { id: "forca", label: "Força", title: "Força numa esfera (dedo virtual): clique na esfera, escolha a direção e o valor", icon: Ico.force },
   { id: "barra", label: "Força na barra", title: "Força num ponto de uma mola: clique na mola, no ponto", icon: Ico.bar },
-  { id: "sobrecarga", label: "Sobrecarga", title: "Carga espalhada numa placa: clique na placa", icon: Ico.surface },
+  { id: "sobrecarga", label: "Carga distribuída", title: "Carga espalhada numa mola ou numa placa, uniforme ou variando do início ao fim (triângulo)", icon: Ico.surface },
   { id: "vento", label: "Vento", title: "Vento de uma direção, com a velocidade", icon: Ico.wind },
   { id: "mesa", label: "Mesa", title: "Ensaio da competição: a bola desce a rampa e bate na mesa", icon: Ico.table },
   { id: "vibracao", label: "Vibração", title: "Mesa vibratória: frequência e amplitude, mudando com o ensaio rodando", icon: Ico.shake },
@@ -65,7 +68,7 @@ const HINTS: Record<SimTool, string> = {
   estaticidade: "Estaticidade de cada parte. ▶ mostra o movimento livre; passe o mouse numa sugestão para ver onde ela entra.",
   forca: "Clique numa esfera para pôr uma força. Direito gira, roda aproxima.",
   barra: "Clique numa mola, no ponto onde a força entra.",
-  sobrecarga: "Clique numa placa para pôr carga espalhada sobre ela.",
+  sobrecarga: "Clique numa mola ou numa placa para pôr carga distribuída nela.",
   vento: "Escolha de onde o vento vem e a velocidade. As setas azuis são a força em cada peça.",
   mesa: "Escolha o lado da batida, a bola e a altura, e solte (Espaço).",
   vibracao: "Escolha a frequência e a amplitude e ligue (Espaço). Dá para mudar com a mesa vibrando.",
@@ -75,13 +78,6 @@ const HINTS: Record<SimTool, string> = {
 const HINTS_2D: Partial<Record<SimTool, string>> = {
   forca: "Clique numa esfera para pôr uma força. Direito arrasta a vista, roda aproxima.",
 };
-
-/** Nome da peça de uma carga, para a lista. */
-function loadName(l: Load): string {
-  if (l.kind === "no") return `Força · esfera`;
-  if (l.kind === "barra") return `Força · mola, a ${Math.round(l.t * 100)} %`;
-  return "Sobrecarga · placa";
-}
 
 /* ---------- painéis ---------- */
 
@@ -113,34 +109,39 @@ function Num({ value, min, max, step, unit, onChange, label, slider = true }: { 
   );
 }
 
-function LoadsPanel({ tool }: { tool: "forca" | "barra" | "sobrecarga" }) {
+type LoadTool = "forca" | "barra" | "sobrecarga";
+const LOAD_TITLE: Record<LoadTool, string> = { forca: "Força numa esfera", barra: "Força na barra", sobrecarga: "Carga distribuída" };
+const LOAD_ASK: Record<LoadTool, [string, string]> = {
+  forca: ["Clique numa esfera da isométrica.", "Clique numa esfera."],
+  barra: ["Clique numa mola da isométrica, no ponto da força.", "Clique numa mola, no ponto da força."],
+  sobrecarga: ["Clique numa mola ou numa placa da isométrica.", "Clique numa mola ou numa placa."],
+};
+
+function LoadsPanel({ tool }: { tool: LoadTool }) {
   const model = useSimModel();
   const l = useSim((s) => s.setup.loads.find((x) => x.id === s.picked));
   const busy = useSim((s) => s.busy);
   const { updateLoad, removeLoad } = useSim.getState();
   const flat = model.flat !== undefined;
-  const area = l?.kind === "placa" ? plateArea(catalog, model, l.plate)?.area ?? 0 : 0;
   return (
     <>
-      <p className="simv-title">{tool === "forca" ? "Força numa esfera" : tool === "barra" ? "Força na barra" : "Sobrecarga na placa"}</p>
-      {!l && <p className="simv-muted">{flat
-        ? tool === "forca" ? "Clique numa esfera." : tool === "barra" ? "Clique numa mola, no ponto da força." : "Clique numa placa."
-        : tool === "forca" ? "Clique numa esfera da isométrica." : tool === "barra" ? "Clique numa mola da isométrica, no ponto da força." : "Clique numa placa da isométrica."}</p>}
+      <p className="simv-title">{LOAD_TITLE[tool]}</p>
+      {!l && <p className="simv-muted">{LOAD_ASK[tool][flat ? 1 : 0]}</p>}
       {l && (
         <div className="simv-load">
           <p className="simv-sub">{loadName(l)}</p>
-          {l.kind !== "placa" && (
-            <Field label="Direção">
-              <span className="simv-dirs">
-                {(flat ? FLAT_DIRS : AXIS_DIRS).map((d) => (
-                  <button key={d} className={l.dir === d ? "on" : ""} onClick={() => updateLoad(l.id, { dir: d })} title={`Para ${DIR_LABEL[d]}`}>{DIR_LABEL[d]}</button>
-                ))}
-              </span>
+          <Field label="Direção">
+            <span className="simv-dirs">
+              {(flat ? FLAT_DIRS : AXIS_DIRS).map((d) => (
+                <button key={d} className={l.dir === d ? "on" : ""} onClick={() => updateLoad(l.id, { dir: d })} title={`Para ${DIR_LABEL[d]}`}>{DIR_LABEL[d]}</button>
+              ))}
+            </span>
+          </Field>
+          {isDist(l) ? <DistFields key={l.id} l={l} /> : (
+            <Field label="Valor" note={`${n1(gfToN(l.g), 3)} N`}>
+              <Num value={l.g} min={0} max={500} step={1} unit="g" label="Valor da carga (g)" onChange={(g) => updateLoad(l.id, { g })} />
             </Field>
           )}
-          <Field label={l.kind === "placa" ? "Total na placa" : "Valor"} note={l.kind === "placa" && area > 0 ? `${n1(l.g / (area / 100), 2)} g/cm² · ${n1(gfToN(l.g), 2)} N` : `${n1(gfToN(l.g), 3)} N`}>
-            <Num value={l.g} min={0} max={500} step={1} unit="g" label="Valor da carga (g)" onChange={(g) => updateLoad(l.id, { g })} />
-          </Field>
           {l.kind === "barra" && (
             <Field label="Posição na mola">
               <Num value={Math.round(l.t * 100)} min={5} max={95} step={5} unit="%" label="Posição na mola (%)" onChange={(t) => updateLoad(l.id, { t: Math.min(0.95, Math.max(0.05, t / 100)) })} />
@@ -151,6 +152,54 @@ function LoadsPanel({ tool }: { tool: "forca" | "barra" | "sobrecarga" }) {
             <button className="simv-danger" onClick={() => removeLoad(l.id)} title="Tirar esta carga (Delete)"><Icon d={Ico.trash} /> Tirar</button>
           </div>
         </div>
+      )}
+    </>
+  );
+}
+
+/**
+ * Carga distribuída (M5, equipe 25/12): uniforme (um valor) ou variável, com o valor do início e o do fim (de 0 a um
+ * valor, um triângulo). Na mola, em g/cm; na placa, em g/cm². O início muda de ponta (ou de lado) pelo botão.
+ */
+function DistFields({ l }: { l: DistLoad }) {
+  const model = useSimModel();
+  const [varies, setVaries] = useState(l.q0 !== l.q1);
+  const up = (p: LoadPatch) => useSim.getState().updateLoad(l.id, p);
+  const total = loadTotal(catalog, model, l);
+  const unit = loadUnit(l);
+  const num = (value: number, label: string, onChange: (v: number) => void) => (
+    <Num value={value} min={0} max={l.kind === "linha" ? 50 : 5} step={l.kind === "linha" ? 0.5 : 0.1} unit={unit} label={label} onChange={onChange} />
+  );
+  const note = `total ${loadText({ id: "", kind: "no", node: "", dir: l.dir, g: total })} · ${n1(gfToN(total), 2)} N`;
+  const shape = (on: boolean) => {
+    if (on === varies) return;
+    setVaries(on);
+    // variável começa como triângulo; de volta à uniforme, fica o maior valor
+    up(on ? { q0: 0 } : { q0: loadPeak(l), q1: loadPeak(l) });
+  };
+  return (
+    <>
+      <Field label="Forma">
+        <span className="simv-shape">
+          <button className={varies ? "" : "on"} aria-pressed={!varies} onClick={() => shape(false)}><Icon d={Ico.even} /> Uniforme</button>
+          <button className={varies ? "on" : ""} aria-pressed={varies} onClick={() => shape(true)}><Icon d={Ico.slope} /> Variável</button>
+        </span>
+      </Field>
+      {varies ? (
+        <>
+          <Field label="Início">{num(l.q0, "Valor inicial", (q0) => up({ q0 }))}</Field>
+          <Field label="Fim" note={note}>{num(l.q1, "Valor final", (q1) => up({ q1 }))}</Field>
+          <Field label="Começa em">
+            <button
+              onClick={() => up(l.kind === "linha" ? { q0: l.q1, q1: l.q0 } : { from: (l.from + 1) % model.plates[l.plate].corners.length })}
+              title={l.kind === "linha" ? "Troca o início com o fim" : "Passa o início para o próximo lado da placa"}
+            >
+              <Icon d={l.kind === "linha" ? Ico.swap : Ico.reset} /> {l.kind === "linha" ? "Outra ponta" : "Outro lado"}
+            </button>
+          </Field>
+        </>
+      ) : (
+        <Field label="Valor" note={note}>{num(l.q1, "Valor da carga", (q) => up({ q0: q, q1: q }))}</Field>
       )}
     </>
   );
@@ -173,7 +222,7 @@ function LoadsDock() {
           <li key={x.id} className={x.id === picked ? "on" : ""}>
             <button className="simv-loads-item" onClick={() => open(x)} title="Editar esta carga">
               <span>{loadName(x)}</span>
-              <b>{`${gf(x.g)}${x.kind === "placa" ? " ↓" : ` ${DIR_LABEL[x.dir]}`}`}</b>
+              <b>{`${loadText(x)} ${DIR_LABEL[x.dir]}`}</b>
             </button>
             <button className="simv-loads-x" onClick={() => useSim.getState().removeLoad(x.id)} title="Tirar esta carga" aria-label="Tirar esta carga">×</button>
           </li>
@@ -349,7 +398,7 @@ function Results() {
   const on = useSim(analysisOn);
   const run = useTableRun();
   const mass = useMemo(() => lumpedMasses(catalog, model), [model]);
-  const loads = useMemo(() => loadForces(model, setup.loads), [model, setup.loads]);
+  const loads = useMemo(() => loadForces(catalog, model, setup.loads), [model, setup.loads]);
   const wind = useMemo(() => (tool === "vento" ? windForces(catalog, model, setup.wind.azimuth, setup.wind.speed) : null), [tool, model, setup.wind]);
   const R = loads.total;
   const lines: [string, string][] = [];
@@ -529,7 +578,7 @@ export function SimolarView() {
   // a montagem mudou (ex.: pôs uma diagonal sugerida): tira as cargas de peças que sumiram
   useEffect(() => {
     useSim.setState((s) => {
-      const loads = s.setup.loads.filter((l) => (l.kind === "no" ? model.nodes[l.node] : l.kind === "barra" ? model.members[l.member] : model.plates[l.plate]));
+      const loads = s.setup.loads.filter((l) => loadExists(model, l));
       return loads.length === s.setup.loads.length ? {} : { setup: { ...s.setup, loads }, picked: loads.some((l) => l.id === s.picked) ? s.picked : null };
     });
   }, [model]);
