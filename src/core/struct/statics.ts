@@ -354,6 +354,20 @@ export function modeLocks(cat: Catalog, inv: InventoryConfig, model: Model, moti
       }
     }
   }
+  // CC (3.2.4): a esfera do meio de duas molas alinhadas que sai da reta (o pilar emendado); trava os dois planos
+  if (cat.pieces.CC) {
+    for (const n of Object.values(model.nodes)) {
+      if (n.kind !== "sphere") continue;
+      for (const spec of connectorSpecs(cat, model, "CC", n.id)) {
+        const cond = connCondition(cat, model, { id: "_sugestao", ...spec } as Connector);
+        if (cond?.kind !== "cc") continue;
+        const [va, vb, v] = [mv(cond.ends[0]), mv(cond.ends[1]), mv(n.id)];
+        const rate = Math.hypot(...[0, 1, 2].map((k) => v[k] - cond.wa * va[k] - cond.wb * vb[k])) / big;
+        if (rate < 0.02) continue;
+        cands.push({ code: "CC", what: "cc", rate, key: `CC:${n.id}:${JSON.stringify(spec.dirs)}:${JSON.stringify(spec.side ?? null)}`, spec, same: `${n.id}|${[...cond.ends].sort().join("|")}` });
+      }
+    }
+  }
   cands.sort((x, y) => y.rate - x.rate);
   const out: LockSuggestion[] = [];
   let cur = model;

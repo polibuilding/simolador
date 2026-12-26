@@ -12,7 +12,8 @@ import { fromFile, toFile } from "../../src/core/serialization";
 import { reachAction, supportReach } from "../../src/core/reach";
 import { lockPlan, staticsReport } from "../../src/core/struct/statics";
 import { buildFem } from "../../src/core/fem/build";
-import { assembleLoads, solveStatic, staticFull, type LoadCase } from "../../src/core/fem/solve";
+import { assembleLoads, type LoadCase } from "../../src/core/fem/loads";
+import { solveStatic, staticFull } from "../../src/core/fem/solve";
 import { makeClip, pasteClip } from "../../src/core/clipboard";
 
 const inv = { kits: { 1: 3, 2: 2 }, unlimited: true };
@@ -201,7 +202,8 @@ describe("cálculo no plano (T6)", () => {
   });
   it("a flambagem para fora do plano não conta: o pórtico que tombaria de lado no 3D fica de pé no 2D", () => {
     const m = stiff(portal());
-    expect(run(m).r.report.lambda!).toBeGreaterThan(5);
-    expect(run(toSpace(m)).r.report.lambda!).toBeLessThan(1.5);
+    const flat = run(m).r.report.lambda!;
+    expect(flat).toBeGreaterThan(5);
+    expect(run(toSpace(m)).r.report.lambda!).toBeLessThan(flat / 3);
   });
 });

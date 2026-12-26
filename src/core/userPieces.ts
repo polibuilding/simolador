@@ -8,8 +8,6 @@ import type { Model, Vec3 } from "./model";
 /** Kit X: o kit ajustável, sem limite, identificado pelo preto (§11). */
 export const KIT_X = "X";
 export const KIT_X_COLOR = "#000000";
-/** cor das peças criadas e guardadas: cinza mais escuro que as peças de hoje (§11.3) */
-export const USER_PIECE_COLOR = "#3a3f44";
 
 /** Tipos de peça que o Kit X cria: barra, tirante (`cable`, como a diagonal), placa e ligação ajustáveis. */
 const USER_TYPES: PieceType[] = ["bar", "cable", "plate", "connector"];

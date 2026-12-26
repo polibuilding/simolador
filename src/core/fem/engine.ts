@@ -8,7 +8,10 @@ import { shakeStart, shakeStep, type ShakeState } from "../sim/shake";
 import { tableRun } from "../sim/table";
 import { buildFem, nodeDisp, type Fem } from "./build";
 import { DynSession, firstFrequency } from "./dynamic";
-import { assembleLoads, dispPoints, report, restPoints, solveStatic, staticFull, withState, type Check, type FemState, type LoadCase, type Report } from "./solve";
+import { tangent } from "./buckling";
+import { assembleLoads, type LoadCase } from "./loads";
+import { dispPoints, restPoints, type Check, type Report } from "./report";
+import { staticFull, withState, type FemState } from "./solve";
 import { untilFailure } from "./until";
 
 export interface FemGeometry {
@@ -118,13 +121,13 @@ function geometryOf(fem: Fem): FemGeometry {
   };
 }
 
-function frameOf(fem: Fem, u: Float64Array, r: Report, loads: ReturnType<typeof assembleLoads>, t: number, base: Vec3): FemFrame {
+function frameOf(fem: Fem, u: Float64Array, r: Report, loads: ReturnType<typeof assembleLoads>, t: number, base: Vec3, N: ArrayLike<number> | null): FemFrame {
   const node = new Float32Array(fem.pos.length);
   fem.nodes.forEach((_, i) => {
     const d = nodeDisp(fem, u, i);
     for (let k = 0; k < 3; k++) node[3 * i + k] = d[k] - base[k];
   });
-  const points = dispPoints(fem, u, loads, base);
+  const points = dispPoints(fem, u, loads, base, N);
   // o maior deslocamento conta também os pontos ao longo das molas (a flecha no meio de uma viga entre esferas é o
   // que se vê; só com os nós, a escala automática ampliava 1000× e a viga "caía" metros)
   let maxDisp = r.maxDisp;
@@ -140,10 +143,8 @@ function frameOf(fem: Fem, u: Float64Array, r: Report, loads: ReturnType<typeof 
 
 /** Flambagem do conjunto com as cargas fixas (peso próprio e as cargas), parada. */
 function standing(fem: Fem, lc: LoadCase): number | null {
-  const loads = assembleLoads(fem, lc);
-  const s = solveStatic(fem, loads.F);
-  if (s.singular) return 0;
-  return report(fem, s.u, loads, s.state, { buckling: true }).lambda;
+  const s = staticFull(fem, assembleLoads(fem, lc));
+  return s.singular ? 0 : s.report.lambda;
 }
 
 /** Modo (graus de fem) → deslocamento de cada nó, com o maior valendo 1. */
@@ -160,10 +161,14 @@ function modeNodes(fem: Fem, mode: Float64Array): Float32Array {
   return out;
 }
 
-/** 1ª frequência da estrutura com a base parada (Hz), no estado da estática (atrito, molas flambadas). */
-function fixedFrequency(fem: Fem, st: FemState): number {
+/**
+ * 1ª frequência da estrutura com a base parada (Hz), no estado da estática (atrito, molas flambadas) e com a compressão
+ * do peso, que a deixa mais lenta: f = f₀·√(1 − P/Pcr).
+ */
+function fixedFrequency(fem: Fem, st: FemState, N: ArrayLike<number> | null): number {
   // tirantes pela metade, nos dois sentidos: num X, um puxa de cada lado (a frequência "das pequenas vibrações")
-  const K = withState(fem, st, (i) => fem.ties[i].k / 2);
+  const half = (i: number) => fem.ties[i].k / 2;
+  const K = (N && tangent(fem, st, N, half)) || withState(fem, st, half);
   return K.factor() ? firstFrequency(K, fem.M) : 0;
 }
 
@@ -207,7 +212,7 @@ export class FemEngine {
     const fem = buildFem(req.catalog, req.model);
     const loads = assembleLoads(fem, req.lc);
     const s = staticFull(fem, loads);
-    return { geometry: geometryOf(fem), frame: frameOf(fem, s.u, s.report, loads, 0, [0, 0, 0]), singular: s.singular, f1: 0 };
+    return { geometry: geometryOf(fem), frame: frameOf(fem, s.u, s.report, loads, 0, [0, 0, 0], s.N), singular: s.singular, f1: 0 };
   }
 
   until(req: UntilRequest): UntilReply {
@@ -216,7 +221,7 @@ export class FemEngine {
     if (res.kind === "nao") return res;
     const g = res.kind === "rompe" ? res.g : 0;
     const loads = assembleLoads(fem, { ...req.lc, only: { id: req.loadId, g } });
-    const frame = frameOf(fem, res.u, res.report, loads, 0, [0, 0, 0]);
+    const frame = frameOf(fem, res.u, res.report, loads, 0, [0, 0, 0], res.N);
     return res.kind === "rompe" ? { kind: "rompe", g, check: res.check, geometry: geometryOf(fem), frame } : { kind: "ja", check: res.check, geometry: geometryOf(fem), frame };
   }
 
@@ -240,8 +245,8 @@ export class FemEngine {
       this.shakeAxis = push;
       this.top = topNode(fem);
       const f = this.dyn.frame();
-      const f1Fixed = fixedFrequency(fixed, this.dyn.state);
-      return { geometry: geometryOf(fem), frame: frameOf(fem, f.u, f.report, this.dyn.loads, 0, [0, 0, 0]), f1: this.dyn.f1, f1Fixed, tImpact: run.tImpact, v0, tableMassG, stand: standing(fixed, req.lc) };
+      const f1Fixed = fixedFrequency(fixed, this.dyn.state, this.dyn.N);
+      return { geometry: geometryOf(fem), frame: frameOf(fem, f.u, f.report, this.dyn.loads, 0, [0, 0, 0], this.dyn.N), f1: this.dyn.f1, f1Fixed, tImpact: run.tImpact, v0, tableMassG, stand: standing(fixed, req.lc) };
     }
     const axis = shakeDir(req.angle ?? 0);
     this.dyn = new DynSession(fixed, req.lc, { shakeAxis: axis, dt: DT });
@@ -249,8 +254,8 @@ export class FemEngine {
     this.shake = shakeStart();
     this.top = topNode(fixed);
     const f = this.dyn.frame();
-    const f1Fixed = fixedFrequency(fixed, this.dyn.state);
-    return { geometry: geometryOf(fixed), frame: frameOf(fixed, f.u, f.report, this.dyn.loads, 0, [0, 0, 0]), f1: this.dyn.f1, f1Fixed, stand: standing(fixed, req.lc) };
+    const f1Fixed = fixedFrequency(fixed, this.dyn.state, this.dyn.N);
+    return { geometry: geometryOf(fixed), frame: frameOf(fixed, f.u, f.report, this.dyn.loads, 0, [0, 0, 0], this.dyn.N), f1: this.dyn.f1, f1Fixed, stand: standing(fixed, req.lc) };
   }
 
   /** Avança até o tempo `t` (s, do começo do movimento). Para no primeiro rompimento. */
@@ -293,7 +298,7 @@ export class FemEngine {
     const f = d.frame();
     // na vibração, u já é relativo à base; na mesa, desconta o tampo
     const rel: Vec3 = fem.tableDof >= 0 ? base : [0, 0, 0];
-    const frame = frameOf(fem, f.u, f.report, d.loads, d.t, rel);
+    const frame = frameOf(fem, f.u, f.report, d.loads, d.t, rel, d.N);
     frame.base = base;
     return { frame, trace, failed };
   }

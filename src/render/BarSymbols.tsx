@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { FemGeometry } from "../core/fem/engine";
-import { SAMPLES } from "../core/fem/solve";
+import { SAMPLES } from "../core/fem/report";
 import { barSymbols } from "../core/sim/symbols";
 import { sceneBackground } from "../ui/prefs";
 import { APPEARANCE, DARK } from "./SceneModel";

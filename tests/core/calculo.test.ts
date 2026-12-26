@@ -4,13 +4,15 @@ import { describe, expect, it } from "vitest";
 import { catalog } from "../../src/core/catalog";
 import { emptyModel, type Model } from "../../src/core/model";
 import { buildFem, femParams } from "../../src/core/fem/build";
-import { assembleLoads, dispPoints, fricCap, report, SAMPLES, solveStatic, staticFull, type LoadCase } from "../../src/core/fem/solve";
+import { assembleLoads, type LoadCase } from "../../src/core/fem/loads";
+import { dispPoints, report, SAMPLES } from "../../src/core/fem/report";
+import { fricCap, solveStatic, staticFull } from "../../src/core/fem/solve";
 import { DynSession } from "../../src/core/fem/dynamic";
 import { Skyline, rcm } from "../../src/core/fem/skyline";
 import { untilFailure } from "../../src/core/fem/until";
 import { FemEngine } from "../../src/core/fem/engine";
 import { axialTone } from "../../src/ui/simScale";
-import { gfToN, type Load } from "../../src/core/sim/setup";
+import { G, gfToN, type Load } from "../../src/core/sim/setup";
 import { loadTotal } from "../../src/core/sim/forces";
 
 const M = catalog.settings.modulo_mm as number;
@@ -249,14 +251,51 @@ describe("estática", () => {
     expect(gfToN(res.g)).toBeCloseTo(p.mRc / (6 * M), 2);
     expect(res.check.kind).toBe("rc");
   });
-  it("flambagem: B12 rótula–rótula, Euler com o trecho flexível", () => {
+  it("flambagem: B12 entre GC e esfera ≈ 95 g com a rótula perfeita e ≈ 125 g com o giro na esfera (V6)", () => {
     const m = emptyModel();
     m.nodes = { a: { id: "a", kind: "support", pos: [0, 0, 0] }, b: { id: "b", kind: "sphere", pos: [0, 12, 0] } };
     m.members = { c: { id: "c", code: "B12", a: "a", b: "b" } };
-    const fem = buildFem(catalog, m);
-    const p = femParams(catalog);
-    const Lf = 12 * M - 2 * (p.ballR + p.terminal);
-    expect(fem.bars[0].Pcr).toBeCloseTo((Math.PI ** 2 * p.EI) / Lf ** 2, 6);
+    const grams = (cat: typeof catalog) => (buildFem(cat, m).bars[0].Pcr / 9.81) * 1000;
+    // com as pontas retas, a mola flamba entre os comprimentos de esfera a esfera (94 g) e só do trecho flexível (123 g)
+    expect(grams(ideal)).toBeGreaterThan(93);
+    expect(grams(ideal)).toBeLessThan(96);
+    expect(grams(catalog)).toBeGreaterThan(118);
+    expect(grams(catalog)).toBeLessThan(130);
+  });
+  it("a RC90 segura a mola num plano só: no outro, a B12 flamba quase como sem ligação (3.2.4)", () => {
+    const m = emptyModel();
+    m.nodes = {
+      a: { id: "a", kind: "support", pos: [0, 0, 0] }, b: { id: "b", kind: "support", pos: [12, 0, 0] },
+      c: { id: "c", kind: "sphere", pos: [0, 12, 0] }, d: { id: "d", kind: "sphere", pos: [12, 12, 0] },
+    };
+    m.members = { p: { id: "p", code: "B12", a: "a", b: "c" }, q: { id: "q", code: "B12", a: "b", b: "d" }, v: { id: "v", code: "B12", a: "c", b: "d" } };
+    const free = buildFem(catalog, m).bars[0].Pcr;
+    m.connectors = {
+      r: { id: "r", code: "RC90", node: "a", dirs: [[0, 1, 0], [1, 0, 0]], base: true },
+      s: { id: "s", code: "RC90", node: "c", dirs: [[0, -1, 0], [1, 0, 0]] },
+    };
+    const held = buildFem(catalog, m).bars[0].Pcr;
+    // antes: 3,73 N (Euler com K = 0,7, como se travasse nos dois planos)
+    expect(held).toBeLessThan(1.8);
+    // e pôr uma ligação nunca deixa a mola mais fraca
+    expect(held).toBeGreaterThan(free * 0.95);
+  });
+  it("o peso da mola e o da placa passam pela mola e pelos cantos; a reação é o peso todo", () => {
+    const m = emptyModel();
+    m.nodes = { a: { id: "a", kind: "support", pos: [0, 0, 0] }, b: { id: "b", kind: "support", pos: [12, 0, 0] } };
+    m.members = { v: { id: "v", code: "B12", a: "a", b: "b" } };
+    const fem = buildFem(ideal, m);
+    const loads = assembleLoads(fem, { selfWeight: true, loads: [] });
+    const s = staticFull(fem, loads);
+    const b = fem.bars[0];
+    const q = ((catalog.pieces.B12.weightG! / 1000) * G) / b.L;
+    const mid = dispPoints(fem, s.u, loads)[3 * (SAMPLES / 2) + 1];
+    // viga biapoiada com pontas retas: entre a flecha do trecho flexível e a do vão inteiro
+    expect(-mid).toBeGreaterThan((5 * q * b.Lf ** 4) / (384 * b.EI));
+    expect(-mid).toBeLessThan((5 * q * b.L ** 4) / (384 * b.EI));
+    expect(s.report.reaction[1]).toBeCloseTo((fem.massG.reduce((x, y) => x + y, 0) / 1000) * G, 4);
+    // cada ímã segura de lado metade do peso da mola
+    expect(s.report.memberUtil[0]).toBeCloseTo((q * b.L) / 2 / fem.P.capBarShear, 2);
   });
 });
 

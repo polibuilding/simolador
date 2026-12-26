@@ -11,7 +11,6 @@ export const PLATE_W = s.chapa_modulos_x * M;
 export const PLATE_D = s.chapa_modulos_y * M;
 
 export const toWorld = (p: Vec3) => new THREE.Vector3(p[0] * M, BASE_Y + p[1] * M, p[2] * M);
-export const fromWorldOnPlate = (v: THREE.Vector3) => ({ x: v.x / M, z: v.z / M });
 
 const APPEARANCE = readAppearance();
 

@@ -1,6 +1,6 @@
 # Física das peças e ligações do Kit Mola
 
-Versão 1.8 · 23/12/2026 (1.8: giro da ponta da mola na esfera, mola flambada e canto de placa que escorrega no cálculo da 3.1.0, §8d; 1.7: flambagem do conjunto no programa, §5.1; 1.6: revisão das estimativas com o cálculo, §8c; 1.5: parâmetros da mesa, da bola, da rampa e do vento na aba Física, §5.4; 1.4: a mesa do ensaio da competição medida no vídeo da equipe, §5.4, e o ensaio T15; 1.3: estimativas para tudo o que faltava medir, na aba Física da planilha e nas Configurações › Física, §8b; 1.2: massas pesadas pela equipe, formato da CC e da CC90 pelas fotos, passo do cabo medido; 1.1: dissertação de Oliveira, 2008). Base de dados física para a linha **3.x** (simulação). Reúne o que se sabe sobre massa, rigidez, resistência e comportamento dinâmico de cada peça e de cada ligação, com a fonte e o grau de confiança de cada número. Dimensões geométricas: `kit-mola-pecas.md`. Plano da simulação: `plano-simolador.md` §10. Regras de montagem: `regras-de-encaixe.md`.
+Versão 1.9 · 26/12/2026 (1.9: flambagem no plano fraco, diagonais pelo pior lado e o 2 da compressão no giro na esfera, §8e; 1.8: giro da ponta da mola na esfera, mola flambada e canto de placa que escorrega no cálculo da 3.1.0, §8d; 1.7: flambagem do conjunto no programa, §5.1; 1.6: revisão das estimativas com o cálculo, §8c; 1.5: parâmetros da mesa, da bola, da rampa e do vento na aba Física, §5.4; 1.4: a mesa do ensaio da competição medida no vídeo da equipe, §5.4, e o ensaio T15; 1.3: estimativas para tudo o que faltava medir, na aba Física da planilha e nas Configurações › Física, §8b; 1.2: massas pesadas pela equipe, formato da CC e da CC90 pelas fotos, passo do cabo medido; 1.1: dissertação de Oliveira, 2008). Base de dados física para a linha **3.x** (simulação). Reúne o que se sabe sobre massa, rigidez, resistência e comportamento dinâmico de cada peça e de cada ligação, com a fonte e o grau de confiança de cada número. Dimensões geométricas: `kit-mola-pecas.md`. Plano da simulação: `plano-simolador.md` §10. Regras de montagem: `regras-de-encaixe.md`.
 
 **Status dos valores** (o mesmo da planilha `parametros.xlsx`):
 
@@ -561,6 +561,24 @@ A revisão com a torre "abece-risole" da equipe (1,66 kg, 7 pavimentos) mostrou 
 | Flambagem do conjunto | a iteração dava 1,48 com K − K_G não positiva | conferida pela fatoração (bisseção quando a iteração não confirma) |
 
 O que mais decide: **`esfera_giro_fator`** (com 3, a risole sem diagonais ficaria de pé). Se a equipe montar a risole e ela ficar de pé, o giro é maior do que a conta: subir o fator até bater (T4: pendurar peso na ponta de uma B6 presa numa esfera, sem RC, e medir o ângulo).
+
+### 8e. Revisão das contas (3.2.4, 26/12/2026)
+
+**1. O giro na esfera com compressão vale o dobro.** Rolando um ângulo θ, o contato sai r·θ do eixo da mola: a compressão C faz um momento C·r·θ que traz a ponta de volta (é o que a 3.1.0 contava). Mas a própria mola também anda r·θ para o lado em que encostou, e a parte reta de raio r deixa de desestabilizar. É a conta clássica do bloco sobre um cilindro: em pé enquanto a metade da espessura é menor que o raio. Com o giro em volta do centro da esfera, isso pede **k = fator × (F + 2C) × r**. Uma coluna de duas B6 com uma esfera no meio, sem CC, segura 2F·r/(L − 4r) ≈ 0,5 N (≈ 52 g).
+
+**2. A ponta com RC90 também está encostada na esfera.** No plano em que a RC90 não trava, a ponta tem o mesmo giro de uma ponta sem ligação, mais o pouco da RC fora do plano. Antes, pôr uma RC90 soltava a mola no outro plano.
+
+**3. Flambagem de cada mola, no plano mais fraco** (N; entre parênteses, gramas):
+
+| Mola | Rótula perfeita | GC e esfera, com o giro (M14) | Antes (3.2.3), sem ligação | Antes, RC90 nas duas pontas |
+|---|---|---|---|---|
+| B4 | 9,0 (915) | depende do que há em volta | 21,5 | — |
+| B6 | 3,8 (385) | idem | 6,6 | — |
+| B12 | 0,92 (94) | 1,22 (124) | 1,21 | 3,72 (errado: a RC90 trava um plano só; no pilar de um pórtico, dá 1,40, ou 143 g) |
+
+**4. Diagonais em X.** Ao tombar, a diagonal esticada também comprime o pilar, que encurta e afrouxa as outras. Contar as duas pela metade é a média dos dois lados; quem decide é o pior. Na risole, as ≈ 20 diagonais que "seguravam" com 1,45× não seguram. Seguindo as sugestões do programa (agora com CC nas emendas dos pilares, além de RC90 e diagonais), ela chega a ficar de pé com ≈ 1,04×.
+
+**O que mais decide continua sendo o T4** (giro na esfera e RC90) e o T2 (ímãs).
 
 ## 9. Perguntas para a equipe
 

@@ -4,7 +4,7 @@
 // - Força, carga distribuída e vento: a carga sobe de 0 até o valor escolhido (ou até romper).
 import { catalog } from "../core/catalog";
 import type { DynInfo, FemFrame, FemGeometry } from "../core/fem/engine";
-import { caseOf } from "../core/fem/solve";
+import { caseOf } from "../core/fem/loads";
 import type { Model } from "../core/model";
 import { loadPeak, withPeak, type SimSetup, type SimTool } from "../core/sim/setup";
 import { shakeFreq } from "../core/sim/shake";

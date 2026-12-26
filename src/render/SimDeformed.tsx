@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import type { FemFrame, FemGeometry } from "../core/fem/engine";
-import { SAMPLES } from "../core/fem/solve";
+import { SAMPLES } from "../core/fem/report";
 import { DARK } from "./SceneModel";
 import { axialTone } from "../ui/simScale";
 import { BarSymbols } from "./BarSymbols";

@@ -406,13 +406,6 @@ export function globalMoveAt(cat: Catalog, model: Model, ref: MoveRef, scope: Mo
   return g;
 }
 
-/** Texto curto da mobilidade de uma peça (painel). */
-export function mobilityText(g: GlobalMove): string {
-  if (g.mode === "locked") return g.reason.startsWith("Travado") ? "travada (o conjunto não deixa mexer)" : g.reason;
-  if (g.mode === "path") return "1 grau de liberdade: anda num caminho";
-  return `livre: ${g.hand} graus de liberdade aqui`;
-}
-
 /** Mobilidade de uma peça sem traçar o caminho (para o painel): 0 = travada, 1 = caminho, 2+ = livre. */
 export function pieceMobility(cat: Catalog, model: Model, ref: MoveRef): { hand: number; dof: number; free: boolean; tie?: "dois" | "um" | "nenhum" } | null {
   const nodes = handNodes(model, ref).filter((id) => model.nodes[id]);
@@ -431,28 +424,6 @@ export interface PartMobility {
   nodes: number;
   supports: number;
   dof: number;
-}
-
-/**
- * Graus de liberdade de cada parte da estrutura (as GC separam as partes: são fixas). Diagonais e cabos não entram
- * (seguram só um sentido). Partes sem GC aparecem com `supports: 0` (soltas).
- */
-export function structureMobility(cat: Catalog, model: Model): PartMobility[] {
-  const seen = new Set<string>();
-  const out: PartMobility[] = [];
-  for (const n of Object.values(model.nodes)) {
-    if (seen.has(n.id) || n.kind === "support" || n.kind === "clip" || n.kind === "ring") continue; // ponto de cabo e anel: só cabos (não seguram a forma)
-    const comp = mechComponent(cat, model, [n.id]);
-    for (const id of comp) if (model.nodes[id].kind !== "support") seen.add(id);
-    const supports = [...comp].filter((id) => model.nodes[id].kind === "support").length;
-    if (!supports) {
-      out.push({ nodes: comp.size, supports: 0, dof: 6 });
-      continue;
-    }
-    const mech = buildMech(cat, model, comp);
-    out.push({ nodes: comp.size - supports, supports, dof: mobility(mech, positionsOf(model, mech), []).dof });
-  }
-  return out;
 }
 
 /**

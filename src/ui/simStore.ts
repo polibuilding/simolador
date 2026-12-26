@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import { catalog } from "../core/catalog";
 import type { FemGeometry } from "../core/fem/engine";
-import type { Check } from "../core/fem/solve";
+import type { Check } from "../core/fem/report";
 import type { Vec3 } from "../core/model";
 import { cleanSetup, defaultSetup, type Load, type LoadPatch, type NewLoad, type Side, type SimSetup, type SimTool } from "../core/sim/setup";
 import { smallSide, tableRect } from "../core/sim/table";

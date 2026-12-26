@@ -287,7 +287,7 @@ Objetivo: o siMOLAdor pode ser **baixado no site da equipe** e usado sem interne
 
 O número aparece no rodapé, depois das logos; o histórico fica em `CHANGELOG.md` e cada versão tem uma etiqueta no Git (`v1.0.0`, `v1.8.2`…).
 
-- **1.x — geométrica** (atual: 3.2.3; em andamento: §15, Fase R — R1 a R4 e R6 (em parte) feitos; R5 em estimativas, falta medir): montar com as peças e regras reais do kit e gerar as pranchas.
+- **1.x — geométrica** (atual: 3.2.4; em andamento: §15, Fase R — R1 a R4 e R6 (em parte) feitos; R5 em estimativas, falta medir): montar com as peças e regras reais do kit e gerar as pranchas.
 - **2.x — arquitetônica**: flexibilidade, ajustabilidade e criação de peças próprias para representar e simular estruturas que fogem das limitações das peças atuais do kit. O instrumento é o **Kit X** (barra, placa e RC de qualquer ângulo, catálogo próprio e arquivo `.kit`, §11).
 - **3.x — de engenharia**: deformação, estaticidade e estabilidade.
 
@@ -519,6 +519,7 @@ A interface ficou pronta antes do cálculo, de propósito. Cada ensaio já monta
 2. **Forças do usuário** (`loadForces`):
    - força numa esfera: vai direto no nó;
    - força num ponto da barra: no vetor dos nós, vai às pontas pela alavanca (estaticamente equivalente). Na 3.1, a barra é um elemento de viga e a carga entra pelas **forças de engastamento perfeito**; o momento local e a flecha no meio da mola aparecem aí;
+   - **revisão do cálculo (3.2.4; M10, M12, M14, M15)**: viga-coluna exata (`fem/column.ts`), carga crítica de cada mola no plano mais fraco (`fem/member.ts`), diagonais só à tração pelo pior lado (`fem/ties.ts`: a energia uᵀK₁u − Σk·mín(0, b·u)² tem de ser positiva para todo u; método da potência generalizado no espaço das diagonais), equilíbrio de segunda ordem por voltas com o estado (`equilibrium` em `solve.ts`), P-Δ e pseudoforças para tirantes e molas flambadas na dinâmica. Casos da literatura e leis gerais: `casos-de-validacao.md` §5. Limites que ficam: a compressão na dinâmica é a das cargas fixas (não acompanha a vibração); com amortecimento zero, os tirantes que batem somam um pouco de energia com o passo de 2 ms (o amortecimento de 3 % tira muito mais do que isso); o escorregamento da ponta (translação) ainda não existe;
    - carga distribuída (3.2.3; M5): na mola, q(x) em linha reta de q0 a q1 ao longo do vão: cargas consistentes da viga no trecho que flete e a força com o momento nos braços rígidos, mais a flecha de engastamento (exata) no desenho. Na placa, um campo linear a partir de um lado; a placa é um corpo rígido preso pelos ímãs dos cantos (§10.2), então recebe a resultante e o momento dela. A área para g/cm² é a da peça (centros menos o desconto).
 3. **Vento** (`windForces`): F = Cd·q·A, com q = ½·ρ·v².
    - **Arrasto em cada peça, sem sombra.** As peças de trás recebem o mesmo vento que as da frente. Isso está a favor da segurança: numa torre de molas finas, a solidez é baixa e a sombra é pequena. Placas atrás de placas ficam superestimadas (fator de sombra a calibrar se a equipe ensaiar com ventilador).

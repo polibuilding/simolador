@@ -84,6 +84,11 @@ export function collisionErrors(cat: Catalog, model: Model, a: Vec3, b: Vec3, fr
     const hi = Math.min(L, Math.max(sp.t, sq.t));
     if (hi - lo > EPS) return ["Já existe uma peça nesse trecho."];
   }
+  // C7 com as peças que saem da mesma esfera: a barra quase paralela a uma diagonal (3.2.4)
+  if (!targetId) {
+    const hit = sphereOnMember(cat, model, b);
+    if (hit) return [hit];
+  }
   return [];
 }
 /** Passo de inclinação das barras (graus); 0 = só nos eixos. */
@@ -103,22 +108,6 @@ export function inStepPlane(cat: Catalog, v: Vec3): boolean {
   if (!step) return false;
   const r = ((ang % step) + step) % step;
   return Math.min(r, step - r) < 0.2;
-}
-/**
- * Diagonal num painel inclinado: as pontas estão à distância da diagonal de um retângulo a × b
- * e existe uma esfera num dos outros cantos desse retângulo (lados a e b, a 90°).
- */
-
-export function inclinedPanel(model: Model, p: Vec3, q: Vec3, a: number, b: number, tol: number): boolean {
-  if (Math.abs(len(sub(q, p)) - Math.hypot(a, b)) > tol) return false;
-  return Object.values(model.nodes).some((k) => {
-    const u = sub(k.pos, p);
-    const v = sub(q, k.pos);
-    const lu = len(u);
-    const lv = len(v);
-    const sizes = (Math.abs(lu - a) <= tol && Math.abs(lv - b) <= tol) || (Math.abs(lu - b) <= tol && Math.abs(lv - a) <= tol);
-    return sizes && Math.abs(dot(u, v)) / (lu * lv) < 1e-3;
-  });
 }
 // ---------------- Conflitos entre peças na mesma esfera / no mesmo vão ----------------
 /** Ângulo (graus) abaixo do qual duas peças disputam o mesmo ponto de ligação na esfera. */

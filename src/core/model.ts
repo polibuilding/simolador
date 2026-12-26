@@ -52,8 +52,6 @@ export interface Member {
 
 /** Pedaço de cabo a que o membro pertence. */
 export const chainOf = (m: Member) => m.chain ?? m.id;
-/** Trechos do mesmo pedaço de cabo (o próprio membro incluído). */
-export const chainMembers = (model: Model, m: Member) => Object.values(model.members).filter((o) => chainOf(o) === chainOf(m));
 
 /** Placa ligada a 4 esferas (cantos em ordem ao redor do retângulo). */
 export interface Plate {
@@ -117,7 +115,6 @@ export const emptyModel = (): Model => ({ nodes: {}, members: {}, plates: {}, co
  * na tela, (X, Y, Z) = (x, z, y). A troca é a mesma nos dois sentidos.
  */
 export const toDisp = (p: Vec3): Vec3 => [p[0], p[2], p[1]];
-export const fromDisp = toDisp;
 /** Nome do eixo interno na tela: x → X, y → Z (altura), z → Y. */
 export const DISP_AXIS = ["X", "Z", "Y"] as const;
 

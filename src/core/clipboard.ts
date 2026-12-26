@@ -10,9 +10,8 @@ import {
 } from "./model";
 import { validateConnector, validateMember, validateMovedModel, validateSupport, type Check } from "./rules";
 import { validateRope } from "./rulesCable";
-import { validatePolyPlate } from "./rulesPlates";
-import { validatePlate } from "./rulesPlates";
-import { type PlateGeom } from "./rulesPlates";
+import { sphereOnMember } from "./rulesGeom";
+import { validatePlate, validatePolyPlate, type PlateGeom } from "./rulesPlates";
 
 export interface Clip {
   nodes: { key: string; kind: NodeKind; rel: Vec3; ring?: string; ball?: string }[];
@@ -103,6 +102,8 @@ export interface PasteResult {
   added: number;
 }
 
+/** Peças que não terminam neste nó. */
+const others = (m: Model, nid: string) => Object.fromEntries(Object.entries(m.members).filter(([, x]) => x.a !== nid && x.b !== nid));
 const unlimited = (inv: InventoryConfig): InventoryConfig => ({ ...inv, unlimited: true });
 const without = <T,>(rec: Record<string, T>, id: string) => Object.fromEntries(Object.entries(rec).filter(([k]) => k !== id));
 
@@ -179,6 +180,9 @@ export function pasteClip(cat: Catalog, inv: InventoryConfig, model: Model, clip
         break;
       }
     }
+    // C7 (3.2.4): nem em cima de uma peça que já existia
+    const hit = n.kind === "clip" ? null : sphereOnMember(cat, { ...m, members: others(m, nid) }, n.pos);
+    if (hit) errors.push(hit);
   }
   for (const mid of newMembers) {
     const mb = m.members[mid];

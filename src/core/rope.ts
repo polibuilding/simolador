@@ -10,7 +10,6 @@
 // bolinha da ponta do pendural. No modelo, essa bolinha vira um ponto de cabo (nó "clip") que divide o cabo principal
 // em trechos do mesmo pedaço (`chain`); o pendural começa ali. Tudo fica esticado (1.x): reto entre os pontos.
 import type { Catalog } from "./catalog";
-import type { InventoryConfig } from "./inventory";
 import type { Member, Model, Vec3 } from "./model";
 import { add, addRing, chainOf, len, membersAt, scale, splitRope, sub } from "./model";
 
@@ -147,8 +146,6 @@ export const endMm = (sp: RopeSpec, e: RopeEnd) =>
   e === "sphere" ? sp.end : e === "multi" ? sp.multi : e === "tap" ? sp.tap : e === "join" ? sp.join : e === "ring-p" ? sp.ringP : e === "ring-m" ? sp.ringM : 0;
 /** ponta presa numa esfera ou GC (com CABLE C) */
 export const sphereEnd = (e: RopeEnd) => e === "sphere" || e === "multi";
-/** ponta presa num anel */
-export const ringEnd = (e: RopeEnd) => e === "ring-p" || e === "ring-m";
 
 /**
  * Bolinhas de um trecho de `Lmm` (centro a centro dos nós): distância de cada uma até a ponta `a` (mm). Num ponto de
@@ -544,13 +541,6 @@ export function kit3Usage(cat: Catalog, model: Model): Record<string, number> {
 /** Texto curto de um pedaço: "25 bolinhas · 8,0 cm". */
 export const ropeText = (balls: number, cutMm: number) =>
   `${balls} bolinhas · ${(cutMm / 10).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} cm`;
-
-/** Cabo disponível no estoque (mm e bolinhas); Infinity sem limite. */
-export function ropeStock(cat: Catalog, inv: InventoryConfig, availableRolls: number): { rolls: number; mm: number; balls: number } {
-  const sp = ropeSpec(cat);
-  if (inv.unlimited || !Number.isFinite(availableRolls)) return { rolls: Infinity, mm: Infinity, balls: Infinity };
-  return { rolls: availableRolls, mm: availableRolls * sp.roll, balls: availableRolls * ballsPerRoll(sp) };
-}
 
 /** Código da ferramenta "Enrijecedor" na paleta (escolhe BS6 ou BS12 pela mola clicada). */
 export const STIFF_TOOL = "BS";

@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import type { DynInfo, FemFrame, FemGeometry } from "../core/fem/engine";
-import { caseOf } from "../core/fem/solve";
+import { caseOf } from "../core/fem/loads";
 import { catalog } from "../core/catalog";
 import { ballAt, type TableRun } from "../core/sim/table";
 import { isDist, withPeak } from "../core/sim/setup";
@@ -164,6 +164,8 @@ export async function runUntil(loadId: string) {
     applyFrame(r.frame, r.geometry, false);
     const text = r.kind === "rompe" ? `Rompe com ${isDist(broken) ? loadText(broken) : `${g.toLocaleString("pt-BR")} g`}: ${r.check.text}.` : `Já rompe sem esta carga: ${r.check.text}.`;
     useSim.setState({ until: { loadId, g, text }, hint: text });
+  } catch (err) {
+    useSim.setState({ hint: `O cálculo falhou: ${(err as Error).message}`, until: null });
   } finally {
     useSim.setState({ busy: false });
   }

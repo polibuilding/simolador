@@ -14,13 +14,6 @@ export interface PlateGeom {
   corners: Vec3[];
   normal: Vec3;
 }
-/** Ordem dos cantos ao redor do retângulo. */
-
-export function plateCorners(origin: Vec3, u: Vec3, a: number, v: Vec3, b: number): PlateGeom {
-  const p1 = add(origin, scale(u, a));
-  const p3 = add(origin, scale(v, b));
-  return { corners: [origin, p1, add(p1, scale(v, b)), p3], normal: norm(cross(u, v)) };
-}
 /** Duas placas no mesmo plano (qualquer orientação) se sobrepõem? Eixos separadores = lados das duas. */
 export function platesOverlap(a: Vec3[], b: Vec3[]): boolean {
   if (!isRectangle(a, 1e-2) || !isRectangle(b, 1e-2)) return polygonsCross(a, b, 1e-3); // placa da 2.x

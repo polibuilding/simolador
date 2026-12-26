@@ -202,26 +202,6 @@ export const Icon = ({ d }: { d: JSX.Element }) => (
   </svg>
 );
 
-/**
- * Símbolo do siMOLAdor: o hexágono do Mola (seis triângulos em volta do centro), com os triângulos
- * alternando o azul e o amarelo da Poli Building. Por enquanto só no ícone da aba (public/favicon.svg).
- */
-export function SoftwareMark({ size = 22 }: { size?: number }) {
-  // hexágono de vértice para cima, centro (16, 16)
-  const V = [[16, 3], [27.3, 9.5], [27.3, 22.5], [16, 29], [4.7, 22.5], [4.7, 9.5]] as const;
-  const tri = (i: number) => `M16 16L${V[i][0]} ${V[i][1]}L${V[(i + 1) % 6][0]} ${V[(i + 1) % 6][1]}Z`;
-  return (
-    <svg className="soft-mark" viewBox="0 0 32 32" width={size} height={size} aria-hidden>
-      {V.map((_, i) => <path key={i} d={tri(i)} fill={i % 2 ? "#F6B035" : "#165078"} />)}
-      <g fill="none" stroke="#1d2422" strokeWidth="1.6" strokeLinejoin="round">
-        <path d={`M${V.map((v) => v.join(" ")).join("L")}Z`} />
-        <path d="M16 3V29M4.7 9.5 27.3 22.5M27.3 9.5 4.7 22.5" />
-      </g>
-      {[...V, [16, 16] as const].map(([x, y], k) => <circle key={k} cx={x} cy={y} r="1.9" fill="#1d2422" />)}
-    </svg>
-  );
-}
-
 /** Logos do Mola e da Poli Building (links) e o nome do programa. */
 function Brand() {
   const [ok, setOk] = useState<Record<string, boolean>>({ "logo-mola": true, "logo-grupo": true });

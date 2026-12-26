@@ -2,7 +2,7 @@
   "_meta": {
     "generatedBy": "scripts/gerar-dados.mjs",
     "source": "data/parametros.xlsx",
-    "generatedAt": "2026-12-23T22:22:21.331Z",
+    "generatedAt": "2026-12-26T11:37:20.239Z",
     "doNotEdit": "Arquivo gerado. Edite data/parametros.xlsx e rode npm run dados."
   },
   "schemaVersion": 2,
@@ -881,7 +881,7 @@
       "key": "esfera_giro_fator",
       "group": "Ímãs",
       "unit": "×",
-      "text": "Giro da ponta da mola na esfera: a ponta rola na esfera e o ímã a puxa de volta para o centro, com rigidez fator × (ímã + compressão) × raio da esfera (≈ 15 N·mm/rad sem carga). Escorrega quando o momento passa de atrito × (ímã + compressão) × raio. 0 = esfera rótula perfeita",
+      "text": "Giro da ponta da mola na esfera: a ponta rola na esfera e o ímã a puxa de volta para o centro, com rigidez fator × (ímã + 2 × compressão) × raio da esfera (≈ 15 N·mm/rad sem carga). Escorrega quando o momento passa de atrito × (ímã + compressão) × raio. 0 = esfera rótula perfeita",
       "source": "[nós] (3.1.0): conta do contato da face plana do ímã rolando na esfera, com a força do ímã; vale o T4",
       "status": "estimado",
       "test": "T4"

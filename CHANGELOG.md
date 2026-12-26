@@ -24,6 +24,24 @@ Toda entrega publicada ganha número. Em 28/10/2026 as versões antigas (1.0 a 1
 
 ## 3.2 — Modo 2D
 
+### 3.2.4 — Revisão geral do cálculo e do código · 26/12/2026
+O cálculo foi conferido contra 13 casos da literatura, contra um programa de estruturas independente (200 estruturas sorteadas, ≤ 0,1 % de diferença na carga crítica das que ficam de pé) e contra ele mesmo por dois caminhos (o que a estática diz que fica de pé tem de continuar de pé no ensaio no tempo). A lista está em `docs/casos-de-validacao.md`, §5.
+
+**Erros corrigidos** (os resultados mudam):
+- **Força de lado nas GC.** Com a estrutura pesada, a conta dizia que a chapa segurava mais do que a força aplicada (1,2 a 4 vezes mais), e a GC "escorregava" cedo demais. Agora a reação é exatamente a carga.
+- **Flambagem de uma mola com RC90.** A RC90 trava um plano só, mas a conta usava como se travasse os dois: uma B12 com RC90 nas duas pontas "aguentava" 379 g; no plano livre, flamba com 143 g. Cada mola agora flamba no plano mais fraco, com o que existe de verdade em cada ponta.
+- **Diagonais em X.** Num X, uma diagonal estica e a outra afrouxa. A conta usava a média dos dois lados, e estruturas "de pé com 1,15×" tombavam no ensaio da mesa vibratória. Agora vale o pior lado.
+- **Flambagem que não aparecia**: a de uma mola só, entre as esferas, saía até 22 % acima do certo ou nem era avisada.
+- **Giro na esfera (M14)**: a compressão segura o dobro do que a conta dava, e a ponta com RC90 continua apoiada na esfera no plano em que a RC não trava.
+- **Peso das molas e das placas**: passa pelas molas (que descem com o próprio peso) e pelos ímãs; antes ia direto para as esferas.
+- **Colar e girar** podiam deixar uma esfera em cima de uma mola ou diagonal que já existia.
+
+**Mais completo:**
+- Na mesa e na vibração, o peso também amolece a estrutura (P-Δ): a frequência cai e quem está perto de tombar tomba.
+- "O que segura" (Estaticidade) sugere também a **CC** na emenda de um pilar.
+
+**Mais rápido:** escolher ou pôr uma mola numa torre grande, 2 a 4 vezes; ensaios no tempo, ≈ 25 a 35 % em torres. Em troca, o equilíbrio de uma torre com muitas diagonais leva mais (≈ 0,3 s, fora da tela). O pacote para uso sem internet ficou 385 kB menor.
+
 ### 3.2.3 — Carga distribuída em molas e placas · 25/12/2026
 - **A Sobrecarga virou Carga distribuída.** No Simolar, clique numa **mola** (em g/cm) ou numa **placa** (em g/cm²). Ela pode ser **uniforme** ou **variável**, com o valor do início e o do fim: de 0 a um valor, um triângulo; com os dois, um trapézio. **Outra ponta** (ou **Outro lado**, na placa) muda onde ela começa.
 - **Em qualquer direção**, também de lado: vento numa coluna, água ou terra numa parede. O painel mostra o total em gramas e newtons, e as setas aparecem como nos livros.

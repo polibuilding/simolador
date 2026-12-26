@@ -5,19 +5,18 @@ import { rcSpots } from "./adjustRc";
 import { polyNormal } from "./geom";
 import { alongFlat, isFlat, onFlat } from "./flat";
 import type { InventoryConfig } from "./inventory";
+import { boxOf, cutter } from "./near";
 import { boardAt, boardSize, frameRadAt, fromBoardLocal, nearestBoard, toBoardLocal } from "./boards";
 import {
   AXES, DEFAULT_BOARD, DIR_TOL, EPS, UP, type Board, type Model, boardsOf, type Vec3, add, addConnector, addMember, addPlate, addSupport, canonicalDir, cross, dot,
   findNodeAt, len, membersAt, directionFrom, norm, plateKey, rotDir, samePos, scale, sidesAround, sub, toDisp,
 } from "./model";
 import {
-  validateConnector, validateMember, validateSupport,
-  type Check, type ConnectorSpec,
+  memberStock, validateConnector, validateMember, validateSupport,
+  type Check, type ConnectorSpec, type MemberStock,
 } from "./rules";
 import { inclineStep } from "./rulesGeom";
-import { validatePolyPlate } from "./rulesPlates";
-import { validatePlate } from "./rulesPlates";
-import { type PlateGeom } from "./rulesPlates";
+import { validatePlate, validatePolyPlate, type PlateGeom } from "./rulesPlates";
 import { topologyOf } from "./struct/topology";
 
 export type Candidate =
@@ -27,8 +26,6 @@ export type Candidate =
   | { kind: "plate"; code: string; geom: PlateGeom; check: Check }
   /** `at`: ponto do canto (RC criada na 2.x): o ponto verde e o clique ficam no canto, não na esfera */
   | { kind: "connector"; spec: ConnectorSpec; check: Check; at?: Vec3 };
-
-export const candidateCode = (c: Candidate) => (c.kind === "connector" ? c.spec.code : c.code);
 
 /** Onde fica o marcador verde da candidata (em módulos). */
 export function markerPos(model: Model, c: Candidate): Vec3 {
@@ -103,19 +100,19 @@ export interface CandidateOptions {
 
 /** Barras e diagonais que saem de uma esfera. No modo 2D, só as que ficam no plano (T2). */
 export function memberCandidates(
-  cat: Catalog, inv: InventoryConfig, model: Model, code: string, fromId: string, opts: CandidateOptions = {},
+  cat: Catalog, inv: InventoryConfig, model: Model, code: string, fromId: string, opts: CandidateOptions = {}, stock?: MemberStock,
 ): Candidate[] {
-  const all = memberCandidatesIn(cat, inv, model, code, fromId, opts);
+  const all = memberCandidatesIn(cat, inv, model, code, fromId, opts, stock ?? memberStock(cat, inv, model, code));
   return isFlat(model) ? all.filter((c) => c.kind === "member" && onFlat(model, c.toPos)) : all;
 }
 function memberCandidatesIn(
-  cat: Catalog, inv: InventoryConfig, model: Model, code: string, fromId: string, opts: CandidateOptions = {},
+  cat: Catalog, inv: InventoryConfig, model: Model, code: string, fromId: string, opts: CandidateOptions, stock: MemberStock,
 ): Candidate[] {
   const piece = cat.pieces[code];
   const from = model.nodes[fromId];
   if (!piece || !from || !piece.spanM) return [];
   const mk = (toPos: Vec3, inclined = false): Candidate => ({
-    kind: "member", code, fromId, toPos, inclined, check: validateMember(cat, inv, model, code, fromId, toPos),
+    kind: "member", code, fromId, toPos, inclined, check: validateMember(cat, inv, model, code, fromId, toPos, { stock }),
   });
   // chapa girada: os eixos da estrutura giram junto
   const fr = frameRadAt(cat, boardsOf(model), from.pos[0], from.pos[2]);
@@ -357,7 +354,13 @@ export function allCandidates(cat: Catalog, inv: InventoryConfig, model: Model, 
   if (t === "plate") return plateCandidates(cat, inv, model, code);
   const ids = Object.keys(model.nodes);
   if (t === "connector") return ids.flatMap((id) => connectorCandidates(cat, inv, model, code, id));
-  return ids.flatMap((id) => memberCandidates(cat, inv, model, code, id, opts));
+  // barras e diagonais: cada esfera confere só com a vizinhança (o alcance da peça + 2 M), e o estoque é contado uma vez
+  const span = cat.pieces[code]?.spanM;
+  if (!span) return [];
+  const stock = memberStock(cat, inv, model, code);
+  const cut = cutter(model);
+  const reach = Math.hypot(...span) + 2;
+  return ids.flatMap((id) => memberCandidates(cat, inv, cut(boxOf([model.nodes[id].pos], reach)), code, id, opts, stock));
 }
 
 /**
@@ -370,26 +373,10 @@ function userPlateCandidates(cat: Catalog, model: Model, code: string): Candidat
   const places = congruentPlacements(cat, model, outline);
   if (!places.length) return [];
   // a conferência de cada lugar olha só as peças perto dele (caixa envolvente + 1 M), não a estrutura inteira
-  type Box = [number, number, number, number, number, number];
-  const boxOf = (ps: Vec3[]): Box => {
-    const b: Box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
-    for (const p of ps) for (let k = 0; k < 3; k++) (b[k] = Math.min(b[k], p[k])), (b[k + 3] = Math.max(b[k + 3], p[k]));
-    return b;
-  };
-  const meets = (a: Box, b: Box) => a[0] <= b[3] && b[0] <= a[3] && a[1] <= b[4] && b[1] <= a[4] && a[2] <= b[5] && b[2] <= a[5];
-  const P = (id: string) => model.nodes[id].pos;
-  const members = Object.values(model.members).map((m) => ({ m, b: boxOf([P(m.a), P(m.b)]) }));
-  const plates = Object.values(model.plates).map((p) => ({ p, b: boxOf(p.corners.map(P)) }));
+  const cut = cutter(model);
   return places.map((ids) => {
-    const corners = ids.map(P);
-    const bb = boxOf(corners);
-    const big: Box = [bb[0] - 1, bb[1] - 1, bb[2] - 1, bb[3] + 1, bb[4] + 1, bb[5] + 1];
-    const local: Model = { ...model, nodes: {}, members: {}, plates: {}, connectors: {} };
-    const keepNode = (id: string) => (local.nodes[id] = model.nodes[id]);
-    for (const n of Object.values(model.nodes)) if (meets(boxOf([n.pos]), big)) keepNode(n.id);
-    for (const { m, b } of members) if (meets(b, big)) ((local.members[m.id] = m), keepNode(m.a), keepNode(m.b));
-    for (const { p, b } of plates) if (meets(b, big)) ((local.plates[p.id] = p), p.corners.forEach(keepNode));
-    for (const c of Object.values(model.connectors)) if (local.nodes[c.node]) local.connectors[c.id] = c;
+    const corners = ids.map((id) => model.nodes[id].pos);
+    const local = cut(boxOf(corners, 1));
     return { kind: "plate" as const, code, geom: { corners, normal: polyNormal(corners) }, check: validatePolyPlate(cat, local, ids) };
   });
 }

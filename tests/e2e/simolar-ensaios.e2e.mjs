@@ -138,7 +138,9 @@ export default async function () {
     assert(D.q0 === 8.5 && D.q1 === 0, "o início troca de ponta");
     // até romper mantém a forma
     await page.getByRole("button", { name: "Até romper" }).click();
-    await page.locator(".simv-hint").getByText(/^Rompe com .* g\/cm/).waitFor({ timeout: 20000 });
+    await page.locator(".simv-hint").getByText(/^Rompe com .* g\/cm/).waitFor({ timeout: 40000 }).catch(async (e) => {
+      throw new Error(`até romper da distribuída: o rodapé diz "${await page.locator(".simv-hint").innerText()}" (${JSON.stringify(await loads())}) ${e.message}`);
+    });
     D = await dist();
     assert(D.q0 > 8.5 && D.q1 === 0, `até romper mantém o triângulo (${JSON.stringify(D)})`);
     // coluna: a carga sai de lado

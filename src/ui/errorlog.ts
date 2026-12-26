@@ -21,8 +21,6 @@ export function logError(where: string, err: unknown): void {
   if (log.length > MAX) log.shift();
 }
 
-export const errorCount = () => log.length;
-
 let started = false;
 export function initErrorLog(): void {
   if (started) return;

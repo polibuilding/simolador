@@ -2,6 +2,7 @@
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
@@ -50,6 +51,9 @@ export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   // bibliotecas em arquivos à parte: mudam pouco, então o navegador guarda e, a cada versão nova, só o código do
   // programa é baixado de novo. As pranchas (e o PDF) vêm sob demanda, quando são abertas.
+  // o jsPDF carrega estas três só para transformar página HTML em PDF, o que o programa não faz: de fora do pacote
+  // (e do que fica guardado para usar sem internet), são 385 kB a menos
+  resolve: { alias: Object.fromEntries(["html2canvas", "dompurify", "canvg"].map((n) => [n, fileURLToPath(new URL("./scripts/vazio.js", import.meta.url))])) },
   build: {
     chunkSizeWarningLimit: 900,
     rollupOptions: {

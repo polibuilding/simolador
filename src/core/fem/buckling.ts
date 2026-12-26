@@ -1,283 +1,314 @@
-// Flambagem do conjunto (2.0.0 → 3.1.0, plano §10.3, etapa 3.3; regra M12): a carga crítica da estrutura inteira,
-// pelo problema de autovalor (K + λ·K_G)·φ = 0, com as forças normais da estática. λ é quantas vezes as cargas de
-// agora (peso próprio, cargas e vento) a estrutura aguenta antes de flambar: λ < 1 flamba.
+// Flambagem do conjunto e segunda ordem (regras M10 e M12; plano §10.3, etapa 3.3).
 //
-// Pega o que a conferência de cada mola (Euler, pontas travadas de lado) não pega: o pilar em balanço, o pórtico que
-// desloca de lado (P-Δ) e a treliça que perde a estabilidade lateral. Uma viga por mola basta para esses modos (o
-// balanço sai com erro < 1 %); a flambagem de uma mola travada nas pontas continua pela conferência de Euler.
+// λ é quantas vezes as cargas de agora (peso próprio, cargas e vento) a estrutura aguenta antes de flambar: λ < 1 não
+// fica de pé. Desde a 3.2.4 a conta é exata: a rigidez de cada mola com a força normal λ·N vem das funções de
+// estabilidade (`column.ts`), e a carga crítica é o menor λ em que a matriz deixa de ser positiva definida (contagem
+// de Wittrick e Williams, 1970, com as molas engastadas abaixo de 4π²EI/L²). Pega o pilar em balanço, o pórtico que
+// anda de lado, a treliça que sai do plano e também a mola que flamba sozinha entre as esferas, com uma viga por mola.
 //
-// Conta: iteração em subespaço (6 vetores) com Rayleigh–Ritz e Jacobi no problema pequeno. K já fatorada pela estática.
-import { congruent, localGeometric } from "./beam";
+// Caminho: um chute por cima (autovalor linear, iteração em subespaço) e a conferência pela fatoração; se o certo é
+// mais baixo, a busca usa a forma do modo (quociente de Rayleigh) e termina em poucas fatorações.
+import { congruent, localGeometric, localStiffness } from "./beam";
 import { rotSpring, type Fem } from "./build";
-import { Skyline } from "./skyline";
-import { freshState, stateForces, tieStretch, withState, type FemState } from "./solve";
+import { clampedLoad, columnShapes, localColumn } from "./column";
+import { dotv, subspace, unit } from "./eigen";
+import { criticalOf } from "./member";
+import type { Skyline } from "./skyline";
+import { tieStretch, withState, type FemState } from "./solve";
+import { settle, tieSpace, worstLean } from "./ties";
 
 export interface Buckling {
   /** fator de carga crítico (λ; Infinity se as cargas não comprimem nada que flambe) */
   lambda: number;
-  /** nó que mais anda no modo */
+  /** nó que mais anda no modo (−1: nenhum) */
   node: number;
+  /** a mola que flamba sozinha, entre as esferas (as esferas quase não andam); −1: é o conjunto */
+  bar: number;
   /** forma do modo (graus de liberdade de fem; o maior vale 1) */
   mode?: Float64Array;
 }
 
-/** −K_G (positiva onde a compressão desestabiliza), no mesmo perfil de K. */
-function geometric(fem: Fem, axial: ArrayLike<number>, taut?: Uint8Array, st?: FemState | null): Skyline {
-  const bent = st?.buckled;
-  const G = fem.K.clone();
-  G.val.fill(0);
-  const add = (ds: ArrayLike<number>, M: ArrayLike<number>, m: number) => {
-    for (let i = 0; i < m; i++) {
-      const di = ds[i];
-      if (di < 0) continue;
-      for (let j = i; j < m; j++) {
-        const dj = ds[j];
-        if (dj < 0) continue;
-        const v = -M[i * m + j];
-        if (v === 0) continue;
-        if (di === dj) G.add(di, dj, i === j ? v : 2 * v);
-        else G.add(di, dj, v);
-      }
+const addTo = (K: Skyline, ds: ArrayLike<number>, M: ArrayLike<number>, m: number, scale = 1) => {
+  for (let i = 0; i < m; i++) {
+    const di = ds[i];
+    if (di < 0) continue;
+    for (let j = i; j < m; j++) {
+      const dj = ds[j];
+      if (dj < 0) continue;
+      const v = scale * M[i * m + j];
+      if (v === 0) continue;
+      if (di === dj) K.add(di, dj, i === j ? v : 2 * v);
+      else K.add(di, dj, v);
     }
-  };
-  fem.bars.forEach((b, i) => {
-    const N = axial[i];
-    if (!(Math.abs(N) > 1e-9)) return;
-    if (bent?.[i]) {
-      // mola flambada (M15): a flexão dela já é a flambagem; para o conjunto, só a corda (P-Δ entre as esferas)
-      const L = b.L;
-      const M = new Float64Array(144);
-      for (let p = 0; p < 3; p++)
-        for (let q = 0; q < 3; q++) {
-          const v = (N / L) * ((p === q ? 1 : 0) - b.d[p] * b.d[q]);
-          M[p * 12 + q] = v;
-          M[(p + 6) * 12 + q + 6] = v;
-          M[p * 12 + q + 6] = -v;
-          M[(p + 6) * 12 + q] = -v;
-        }
-      add(b.dofs, M, 12);
-      return;
+  }
+};
+
+/** N/L·(I − d·dᵀ) entre os dois nós, em blocos de 3 afastados `gap` (3 no tirante, 6 na barra). */
+function chord(N: number, L: number, d: ArrayLike<number>, m: number): Float64Array {
+  const M = new Float64Array(m * m);
+  const h = m / 2;
+  for (let p = 0; p < 3; p++)
+    for (let q = 0; q < 3; q++) {
+      const v = (N / L) * ((p === q ? 1 : 0) - d[p] * d[q]);
+      M[p * m + q] = v;
+      M[(p + h) * m + q + h] = v;
+      M[p * m + q + h] = -v;
+      M[(p + h) * m + q] = -v;
     }
-    add(b.dofs, congruent(localGeometric(N, b.Lf), b.A), 12);
-    // trechos retos das pontas (esfera e ligação): também carregam N; girando θ, a ponta anda θ×r e a energia é
-    // N·a·|θ⊥|²/2 → N·a·(I − d·dᵀ) nas rotações da ponta (sem isso, um pilar quase rígido sobre a RC sairia com k/L_f)
-    for (const [arm, r0] of [[b.oa, 3], [b.ob, 9]] as const) {
-      const M = new Float64Array(9);
-      for (let p = 0; p < 3; p++) for (let q = 0; q < 3; q++) M[p * 3 + q] = N * arm * ((p === q ? 1 : 0) - b.d[p] * b.d[q]);
-      add([b.dofs[r0], b.dofs[r0 + 1], b.dofs[r0 + 2]], M, 3);
-    }
-  });
-  // giro da ponta na esfera (M14): a compressão aperta a ponta contra a esfera e a segura mais (fator·C·r); cresce
-  // com a carga, então entra aqui (estabiliza: negativo em −K_G)
-  fem.fric.forEach((f, i) => {
-    const C = -axial[f.bar];
-    if (!(C > 1e-9) || st?.slip[i]) return;
-    add([...f.da, ...(f.db ?? [-1, -1, -1])], rotSpring(fem.P.fricFactor * C * fem.P.ballR, f.axes), 6);
-  });
-  // tirante esticado: N/L·(I − d·dᵀ) nas translações (a tração estabiliza)
+  return M;
+}
+
+/** Mudança da rigidez de uma barra (12×12, graus do nó) pela força normal N: flexão exata e braços retos. */
+export function barShift(fem: Fem, bi: number, N: number, linear = false): Float64Array {
+  const b = fem.bars[bi];
+  const { EA } = fem.P;
+  let k: Float64Array;
+  if (linear) k = localGeometric(N, b.Lf);
+  else {
+    k = localColumn(EA, b.EI, b.EI, b.Lf, N);
+    const k0 = localStiffness(EA, b.EI, b.EI, b.Lf);
+    for (let i = 0; i < 144; i++) k[i] -= k0[i];
+  }
+  const M = congruent(k, b.A);
+  // trechos retos das pontas (esfera e ligação): também carregam N; girando θ, a ponta anda θ×r e a energia é
+  // N·a·|θ⊥|²/2 → N·a·(I − d·dᵀ) nas rotações da ponta (sem isso, um pilar quase rígido sobre a RC sairia com k/L_f)
+  for (const [arm, r] of [[b.oa, 3], [b.ob, 9]] as const)
+    for (let p = 0; p < 3; p++) for (let q = 0; q < 3; q++) M[(r + p) * 12 + r + q] += N * arm * ((p === q ? 1 : 0) - b.d[p] * b.d[q]);
+  return M;
+}
+
+/**
+ * Soma em K o que as forças normais λ·`axial` fazem. Devolve false se uma mola passa da carga que flamba com as duas
+ * pontas presas (aí não há equilíbrio reto).
+ */
+function addAxial(fem: Fem, K: Skyline, axial: ArrayLike<number>, st: FemState, lambda: number): boolean {
+  for (let i = 0; i < fem.bars.length; i++) {
+    const b = fem.bars[i];
+    if (!st.buckled[i] && -lambda * axial[i] >= clampedLoad(b.EI, b.Lf) * (1 - 1e-9)) return false;
+  }
+  addForces(fem, K, axial, st, lambda, 1, false);
+  return true;
+}
+
+function addForces(fem: Fem, K: Skyline, axial: ArrayLike<number>, st: FemState, f: number, sign: number, linear: boolean) {
   const nb = fem.bars.length;
+  for (let i = 0; i < nb; i++) {
+    const N = f * axial[i];
+    if (!(Math.abs(N) > 1e-12)) continue;
+    const b = fem.bars[i];
+    // mola flambada (M15): a flexão dela já é a flambagem; para o conjunto, só a corda (P-Δ entre as esferas)
+    addTo(K, b.dofs, st.buckled[i] ? chord(N, b.L, b.d, 12) : barShift(fem, i, N, linear), 12, sign);
+  }
+  // giro da ponta na esfera (M14): a compressão aperta a ponta contra a esfera e a segura mais (2·fator·C·r)
+  fem.fric.forEach((x, i) => {
+    const C = -f * axial[x.bar];
+    if (C > 1e-12 && !st.slip[i]) addTo(K, [...x.da, ...(x.db ?? [-1, -1, -1])], rotSpring(fem.P.rollC * C, x.axes), 6, sign);
+  });
+  // tirante esticado: a tração estabiliza
   fem.ties.forEach((t, i) => {
-    const N = axial[nb + i];
-    if (!(N > 1e-9) || (taut && !taut[i])) return;
+    const N = f * axial[nb + i];
+    if (!(N > 1e-12) || !st.taut[i]) return;
     const L = Math.hypot(...[0, 1, 2].map((k) => fem.pos[3 * t.b + k] - fem.pos[3 * t.a + k]));
-    const M = new Float64Array(36);
-    for (let p = 0; p < 3; p++)
-      for (let q = 0; q < 3; q++) {
-        const v = (N / L) * ((p === q ? 1 : 0) - t.d[p] * t.d[q]);
-        M[p * 6 + q] = v;
-        M[(p + 3) * 6 + q + 3] = v;
-        M[p * 6 + q + 3] = -v;
-        M[(p + 3) * 6 + q] = -v;
-      }
-    add(t.dofs, M, 6);
-  });
-  return G;
-}
-
-/** Autovalores e vetores de uma simétrica pequena (Jacobi). */
-function jacobi(A: number[][]): { values: number[]; vectors: number[][] } {
-  const n = A.length;
-  const a = A.map((r) => r.slice());
-  const v: number[][] = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => Number(i === j)));
-  for (let sweep = 0; sweep < 60; sweep++) {
-    let off = 0;
-    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) off += a[i][j] ** 2;
-    if (off < 1e-24) break;
-    for (let p = 0; p < n; p++)
-      for (let q = p + 1; q < n; q++) {
-        if (Math.abs(a[p][q]) < 1e-300) continue;
-        const th = (a[q][q] - a[p][p]) / (2 * a[p][q]);
-        const t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1));
-        const c = 1 / Math.sqrt(t * t + 1);
-        const s = t * c;
-        for (let k = 0; k < n; k++) {
-          const akp = a[k][p], akq = a[k][q];
-          a[k][p] = c * akp - s * akq;
-          a[k][q] = s * akp + c * akq;
-        }
-        for (let k = 0; k < n; k++) {
-          const apk = a[p][k], aqk = a[q][k];
-          a[p][k] = c * apk - s * aqk;
-          a[q][k] = s * apk + c * aqk;
-        }
-        for (let k = 0; k < n; k++) {
-          const vkp = v[k][p], vkq = v[k][q];
-          v[k][p] = c * vkp - s * vkq;
-          v[k][q] = s * vkp + c * vkq;
-        }
-      }
-  }
-  return { values: a.map((r, i) => r[i]), vectors: v };
-}
-
-/**
- * K para a estabilidade: o giro na esfera que ainda segura entra inteiro; o que escorregou não; a mola flambada sem o
- * eixo (o estado da estática). Tirantes: os esticados inteiros; os frouxos só pelos milésimos de milímetro dos pilares
- * que encurtaram, pela metade (ao começar a tombar, eles esticam e seguram).
- */
-function stabilityK(fem: Fem, st: FemState | null, taut: Uint8Array | undefined, u?: Float64Array): Skyline {
-  const stretch = u ? tieStretch(fem, u) : null;
-  return withState(fem, st ?? freshState(fem), (i) => {
-    const t = fem.ties[i];
-    if (!taut || taut[i]) return t.k;
-    return stretch && stretch[i] > t.gap - 0.01 ? t.k / 2 : 0;
+    addTo(K, t.dofs, chord(N, L, t.d, 6), 6, sign);
   });
 }
 
 /**
- * Carga crítica do conjunto. `axial`: força normal de cada barra e tirante (N, + tração), da estática; `taut`: os
- * tirantes esticados; `u`: os deslocamentos da estática. Devolve null se não há compressão que importe.
- *
- * Tirantes: o esticado entra inteiro; o que está frouxo só pelos milésimos de milímetro que os pilares encurtaram
- * (sem folga de verdade) entra pela metade: ao começar a tombar, ele estica e segura (num X, um de cada lado; é a
- * mesma ideia da 1ª frequência). O que tem folga (`diagonal_folga_mm`) não segura um começo de tombamento.
+ * K do estado com as forças normais (segunda ordem), ou null se uma mola passa da carga de pontas presas. `base`: o
+ * estado da parte sem forças normais, quando é outro (a dinâmica põe as molas flambadas por fora).
  */
-export function buckling(fem: Fem, axial: ArrayLike<number>, state?: FemState | Uint8Array, u?: Float64Array): Buckling | null {
+export function tangent(fem: Fem, st: FemState, axial: ArrayLike<number>, tieK?: (i: number) => number, base = st): Skyline | null {
+  const K = withState(fem, base, tieK);
+  return addAxial(fem, K, axial, st, 1) ? K : null;
+}
+
+/** Esticada com mais de 0,1 mm (≈ 0,2 N): segura para os dois lados. */
+const FIRM = 0.1;
+/** Frouxa por mais de 1 mm: não chega a segurar. */
+const FAR = 1;
+
+/**
+ * Tirantes na estabilidade: `firm` = esticados de verdade (seguram para os dois lados); `loose` = os que estão perto de
+ * zero (num X sem força, todos): só seguram o lado que estica (`ties.ts`).
+ */
+export function tieGroups(fem: Fem, u: Float64Array): { firm: Uint8Array; loose: number[] } {
+  const s = tieStretch(fem, u);
+  const firm = Uint8Array.from(s, (v, i) => (v - fem.ties[i].gap > FIRM ? 1 : 0));
+  const loose = fem.ties.map((_, i) => i).filter((i) => !firm[i] && s[i] > fem.ties[i].gap - FAR);
+  return { firm, loose };
+}
+const tieStiffness = (fem: Fem, g: { firm: Uint8Array; loose: number[] }, part: number) => {
+  const k = Float64Array.from(fem.ties, (t, i) => (g.firm[i] ? t.k : 0));
+  for (const i of g.loose) k[i] = part * fem.ties[i].k;
+  return (i: number) => k[i];
+};
+
+/** A estrutura cai só porque as diagonais frouxas não seguram o pior lado (com a média dos dois, ela ficaria de pé)? */
+export function onlyLean(fem: Fem, axial: ArrayLike<number>, st: FemState, u: Float64Array): boolean {
+  const g = tieGroups(fem, u);
+  return g.loose.length > 0 && !!tangent(fem, st, axial, tieStiffness(fem, g, 0.5))?.factor();
+}
+
+/** Com estas forças normais, os tirantes que só puxam seguram o pior lado? (R < 1; `ties.ts`) */
+export function tiesHold(fem: Fem, axial: ArrayLike<number>, st: FemState, u: Float64Array): boolean {
+  const g = tieGroups(fem, u);
+  if (!g.loose.length) return true;
+  const K1 = tangent(fem, st, axial, tieStiffness(fem, g, 1));
+  return !!K1 && K1.factor() && worstLean(fem, tieSpace(fem, K1, g.loose)).R < 1;
+}
+
+/** Equilíbrio de segunda ordem quando as diagonais esticadas de agora não seguram sozinhas (`settle`). */
+export function leanTo(fem: Fem, st: FemState, axial: ArrayLike<number>, rhs: Float64Array, u: Float64Array): Float64Array | null {
+  const s = tieStretch(fem, u);
+  const loose = fem.ties.map((_, i) => i).filter((i) => s[i] > fem.ties[i].gap - FAR);
+  if (!loose.length) return null;
+  const K1 = tangent(fem, st, axial, tieStiffness(fem, { firm: new Uint8Array(fem.ties.length), loose }, 1));
+  if (!K1 || !K1.factor()) return null;
+  const T = tieSpace(fem, K1, loose);
+  const w = worstLean(fem, T);
+  if (w.R >= 1) return null;
+  // um empurrão de centésimos de milímetro no pior sentido, para não parar no equilíbrio reto (instável)
+  return settle(fem, K1, T, rhs, Float64Array.from(loose, (i, j) => s[i] + 0.02 * w.s[j]));
+}
+
+/**
+ * Carga crítica do conjunto. `axial`: força normal de cada barra e tirante (N, + tração); `st` e `u`: o estado e os
+ * deslocamentos da estática. Devolve null se não há compressão que importe.
+ */
+export function buckling(fem: Fem, axial: ArrayLike<number>, st: FemState, u: Float64Array): Buckling | null {
   const n = fem.K.n;
-  const st = state && !(state instanceof Uint8Array) ? state : null;
-  const taut = state instanceof Uint8Array ? state : st?.taut;
   const nb = fem.bars.length;
-  let compressed = false;
-  for (let i = 0; i < nb; i++) if (axial[i] < -1e-6) compressed = true;
-  if (!compressed || n === 0) return null;
-  const K = stabilityK(fem, st, taut, u);
-  const Kf = K.clone();
-  if (!Kf.factor()) return { lambda: 0, node: -1 };
-  const G = geometric(fem, axial, taut, st);
-  const p = Math.min(6, n);
-  // começo: vetores pseudoaleatórios fixos (o resultado não muda de uma conta para outra)
-  let seed = 12345;
-  const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff) - 0.5;
-  let X: Float64Array[] = Array.from({ length: p }, () => Float64Array.from({ length: n }, rnd));
-  let best = 0;
-  let mode: Float64Array = X[0];
-  for (let it = 0; it < 40; it++) {
-    const Y = X.map((x) => Kf.solve(G.mul(x)));
-    const KY = Y.map((y) => K.mul(y));
-    const GY = Y.map((y) => G.mul(y));
-    const dot = (a: Float64Array, b: Float64Array) => {
-      let s = 0;
-      for (let i = 0; i < n; i++) s += a[i] * b[i];
-      return s;
-    };
-    const Kr = Y.map((yi) => KY.map((ky) => dot(yi, ky)));
-    const Gr = Y.map((yi) => GY.map((gy) => dot(yi, gy)));
-    // Kr = L·Lᵀ; C = L⁻¹·Gr·L⁻ᵀ (simétrica); μ = autovalores de C; λ = 1/μ
-    const L: number[][] = Array.from({ length: p }, () => new Array(p).fill(0));
-    let ok = true;
-    for (let i = 0; i < p && ok; i++)
-      for (let j = 0; j <= i; j++) {
-        let s = Kr[i][j];
-        for (let k = 0; k < j; k++) s -= L[i][k] * L[j][k];
-        if (i === j) {
-          if (!(s > 1e-300)) ok = false;
-          else L[i][i] = Math.sqrt(s);
-        } else L[i][j] = s / L[j][j];
-      }
-    if (!ok) {
-      // vetores ficaram dependentes: recomeça com um pouco de ruído
-      X = Y.map((y) => Float64Array.from(y, (v) => v + 1e-6 * rnd()));
-      continue;
-    }
-    const inv = (b: number[]) => {
-      const x = new Array(p).fill(0);
-      for (let i = 0; i < p; i++) {
-        let s = b[i];
-        for (let k = 0; k < i; k++) s -= L[i][k] * x[k];
-        x[i] = s / L[i][i];
-      }
-      return x;
-    };
-    const W = Gr.map((row) => inv(row)); // (L⁻¹·Gr)ᵀ por linhas, pois Gr é simétrica
-    const C = Array.from({ length: p }, (_, i) => inv(W.map((w) => w[i])));
-    for (let i = 0; i < p; i++) for (let j = 0; j < i; j++) C[i][j] = C[j][i] = 0.5 * (C[i][j] + C[j][i]);
-    const { values, vectors } = jacobi(C);
-    const order = values.map((_, i) => i).sort((a, b) => values[b] - values[a]);
-    // z = L⁻ᵀ·w
-    const back = (w: number[]) => {
-      const z = new Array(p).fill(0);
-      for (let i = p - 1; i >= 0; i--) {
-        let s = w[i];
-        for (let k = i + 1; k < p; k++) s -= L[k][i] * z[k];
-        z[i] = s / L[i][i];
-      }
-      return z;
-    };
-    X = order.map((oi) => {
-      const z = back(vectors.map((r) => r[oi]));
-      const x = new Float64Array(n);
-      for (let j = 0; j < p; j++) for (let i = 0; i < n; i++) x[i] += z[j] * Y[j][i];
-      let m = 0;
-      for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(x[i]));
-      if (m > 0) for (let i = 0; i < n; i++) x[i] /= m;
-      return x;
-    });
-    const mu = values[order[0]];
-    mode = X[0];
-    if (it > 3 && Math.abs(mu - best) <= 1e-7 * Math.abs(mu)) {
-      best = mu;
-      break;
-    }
-    best = mu;
+  // nenhuma mola passa da carga de pontas presas: começo da busca por cima; por baixo, a carga de cada mola sozinha
+  let top = Infinity;
+  let guess = Infinity;
+  for (let i = 0; i < nb; i++) {
+    const C = -axial[i];
+    if (!(C > 1e-6) || st.buckled[i]) continue;
+    const b = fem.bars[i];
+    top = Math.min(top, clampedLoad(b.EI, b.Lf) / C);
+    guess = Math.min(guess, criticalOf(fem, i, st.slip) / C);
   }
-  if (!(best > 0)) return { lambda: Infinity, node: -1 };
-  // Conferência exata (3.1.0): K − λ·K_G é positiva definida para λ abaixo da carga crítica. A iteração em subespaço dá
-  // um λ que nunca é menor que o de verdade (Rayleigh–Ritz) e, com muitos modos parecidos (vários pavimentos), pode
-  // parar longe dele: se K − λ·K_G não fatorar um pouco abaixo dele, bisseção pela fatoração, e o modo por iteração
-  // inversa logo abaixo da crítica.
-  let lam = 1 / best;
+  const compressed = top < Infinity || st.buckled.some((x) => x);
+  if (!compressed || n === 0) return null;
+  const groups = tieGroups(fem, u);
+  // tirantes frouxos pela metade: é a média dos dois lados do tombamento, um limite por cima do λ certo
+  const K = withState(fem, st, tieStiffness(fem, groups, 0.5));
   const at = (l: number): Skyline | null => {
     const A = K.clone();
-    for (let i = 0; i < A.val.length; i++) A.val[i] -= l * G.val[i];
-    return A.factor() ? A : null;
+    return addAxial(fem, A, axial, st, l) ? A : null;
   };
-  if (!at(lam * (1 - 1e-3))) {
+  const stable = (l: number) => {
+    const A = at(l);
+    return A && A.factor() ? A : null;
+  };
+  const Kf = K.clone();
+  if (!Kf.factor()) return { lambda: 0, node: -1, bar: -1 };
+  // chute por cima: −K_G linear, no mesmo perfil de K
+  const G = K.clone();
+  G.val.fill(0);
+  addForces(fem, G, axial, st, 1, -1, true);
+  const first = subspace(Kf, (x) => G.mul(x), 1e-4);
+  let mode = first.mode;
+  let hi = Math.min(first.mu > 0 ? 1 / first.mu : Infinity, top);
+  if (!(hi < Infinity)) return { lambda: Infinity, node: -1, bar: -1 };
+  let lam = hi;
+  if (hi >= top || !stable(hi * (1 - 1e-3))) {
+    // o certo é mais baixo: cerca com fatorações; de cada λ firme, o modo sai por iteração inversa e o quociente de
+    // Rayleigh dele dá um novo limite por cima (qualquer forma dá um λ maior ou igual ao crítico)
     let lo = 0;
-    let hi = lam;
-    let A: Skyline | null = null;
-    for (let it = 0; it < 40 && hi - lo > 2e-3 * hi; it++) {
-      const mid = lo > 0 ? Math.sqrt(lo * hi) : hi / 8;
-      const F = at(mid);
-      if (F) (lo = mid), (A = F);
-      else hi = mid;
-      if (hi < 1e-4) break;
-    }
-    lam = hi;
-    if (A) {
-      let x = Float64Array.from({ length: n }, rnd);
-      for (let it = 0; it < 12; it++) {
-        const y = A.solve(G.mul(x));
-        let m = 0;
-        for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(y[i]));
-        if (!(m > 0)) break;
-        for (let i = 0; i < n; i++) y[i] /= m;
-        x = y;
+    let L: Skyline = Kf;
+    let x = Float64Array.from(mode);
+    let trial = guess < hi ? guess * 0.97 : hi / 2;
+    for (let it = 0; it < 40 && hi - lo > 1e-3 * hi; it++) {
+      const F = stable(trial);
+      if (!F) {
+        hi = trial;
+        trial = lo > 0 ? (lo + hi) / 2 : hi / 4;
+        if (hi < 1e-5) break;
+        continue;
+      }
+      lo = trial;
+      L = F;
+      // forma do modo: iteração inversa com a diferença de K entre lo e um pouco acima
+      const step = Math.min(0.02 * lo, 0.5 * (hi - lo));
+      const A0 = at(lo)!;
+      const A1 = at(lo + step);
+      if (!A1) {
+        trial = (lo + hi) / 2;
+        continue;
+      }
+      for (let k = 0; k < 6; k++) {
+        const g0 = A0.mul(x);
+        const g1 = A1.mul(x);
+        for (let i = 0; i < n; i++) g0[i] -= g1[i];
+        x = unit(L.solve(g0));
       }
       mode = x;
+      // raiz de xᵀ·K(λ)·x por secante, dentro da cerca
+      let a = lo;
+      let qa = dotv(x, A0.mul(x));
+      let b = lo + step;
+      let qb = dotv(x, A1.mul(x));
+      for (let k = 0; k < 4 && qa !== qb; k++) {
+        const c = b - (qb * (b - a)) / (qb - qa);
+        if (!(c > lo) || !(c < hi)) break;
+        const Ac = at(c);
+        if (!Ac) break;
+        [a, qa, b, qb] = [b, qb, c, dotv(x, Ac.mul(x))];
+        if (Math.abs(b - a) < 1e-4 * b) break;
+      }
+      if (qb <= 1e-9 * Math.abs(qa) || Math.abs(b - a) < 1e-3 * b) hi = Math.min(hi, b * (1 + 1e-6));
+      trial = Math.max(hi * (1 - 8e-4), lo + 0.5 * (hi - lo));
     }
-    best = 1 / lam;
+    lam = hi;
   }
-  // nó que mais anda no modo (só as translações dos nós)
+  if (groups.loose.length) {
+    // o pior lado (ties.ts): o λ em que R = 1, com as diagonais frouxas segurando só quando esticam
+    const all = tieStiffness(fem, groups, 1);
+    const scaled = new Float64Array(axial.length);
+    let warm: Float64Array | null = null;
+    const lean = (l: number) => {
+      for (let i = 0; i < scaled.length; i++) scaled[i] = l * axial[i];
+      const K1 = tangent(fem, st, scaled, all);
+      if (!K1 || !K1.factor()) return { R: 2, T: null, s: warm };
+      const T = tieSpace(fem, K1, groups.loose);
+      const w = worstLean(fem, T, warm);
+      return { R: w.R, T, s: w.s };
+    };
+    let top = lean(lam * (1 - 2e-3));
+    if (top.R > 1) {
+      warm = top.s;
+      let lo = 0;
+      let glo = -1; // 1 − 1/R: negativo de pé, positivo caindo
+      let hi = lam;
+      let ghi = 1 - 1 / top.R;
+      let known = false;
+      for (let it = 0; it < 30 && hi - lo > 2e-3 * hi; it++) {
+        const c = known ? hi - (ghi * (hi - lo)) / (ghi - glo) : hi * 0.7;
+        const l = Math.min(Math.max(c, lo + 0.02 * (hi - lo)), hi - 0.02 * (hi - lo));
+        const x = lean(l);
+        const g = x.R > 0 ? 1 - 1 / x.R : -10;
+        if (x.R > 1) (hi = l), (ghi = g), (top = x), (warm = x.s ?? warm);
+        else {
+          // confere com todos os começos antes de dizer que segura
+          const again: { R: number; s: Float64Array } | null = x.T ? worstLean(fem, x.T) : null;
+          if (again && again.R > 1) (hi = l), (ghi = 1 - 1 / again.R), (warm = again.s), (top = { R: again.R, T: x.T, s: again.s });
+          else (lo = l), (glo = g), (known = true);
+        }
+        if (hi < 1e-5) break;
+      }
+      lam = hi;
+      if (top.T && top.s) {
+        const m = new Float64Array(n);
+        top.T.ids.forEach((id, j) => {
+          const c = fem.ties[id].k * Math.min(0, top.s![j]);
+          for (let i = 0; i < n; i++) m[i] += c * top.T!.Z[j][i];
+        });
+        mode = unit(m);
+      }
+    }
+  }
+  // quem anda no modo: os nós ou o meio de uma mola?
   let node = -1;
   let big = 0;
   fem.nodes.forEach((_, i) => {
@@ -288,22 +319,29 @@ export function buckling(fem: Fem, axial: ArrayLike<number>, state?: FemState | 
     }
     if (s > big) (big = s), (node = i);
   });
-  return { lambda: 1 / best, node, mode };
+  let bar = -1;
+  let bow = 3 * Math.sqrt(big);
+  for (let i = 0; i < nb; i++) {
+    if (!(axial[i] < -1e-6) || st.buckled[i]) continue;
+    const m = bowOf(fem, i, lam * axial[i], mode);
+    if (m > bow) (bow = m), (bar = i);
+  }
+  return { lambda: lam, node, bar, mode };
 }
 
-/**
- * Segunda ordem (P-Δ, 3.1.0, regra M10): com as forças normais da primeira solução, (K − K_G)·u = F. A compressão
- * amolece a estrutura e o deslocamento de lado cresce (≈ 1/(1 − 1/λ)). Devolve null se não fatorar (λ < 1: não fica
- * de pé; a conferência da flambagem do conjunto diz isso).
- */
-export function secondOrder(fem: Fem, F: Float64Array, st: FemState, axial: ArrayLike<number>, u0: Float64Array): Float64Array | null {
-  const K = stabilityK(fem, st, st.taut, u0);
-  const G = geometric(fem, axial, st.taut, st);
-  for (let i = 0; i < K.val.length; i++) K.val[i] -= G.val[i];
-  const rhs = Float64Array.from(F);
-  stateForces(fem, st, rhs);
-  if (!K.factor()) return null;
-  const u = K.solve(rhs);
-  for (let i = 0; i < u.length; i++) if (!Number.isFinite(u[i])) return null;
-  return u;
+/** Quanto o meio da mola sai da reta entre as esferas, na forma `x`, com a força normal N. */
+function bowOf(fem: Fem, bi: number, N: number, x: Float64Array): number {
+  const b = fem.bars[bi];
+  const ue = Array.from(b.dofs, (d) => (d >= 0 ? x[d] : 0));
+  const ul = (r: number) => {
+    let s = 0;
+    for (let k = 0; k < 12; k++) s += b.A[r * 12 + k] * ue[k];
+    return s;
+  };
+  const h = columnShapes(b.EI, Math.max(N, -clampedLoad(b.EI, b.Lf) * 0.999), b.Lf, b.Lf / 2);
+  const v = ul(1) * h[0] + ul(5) * h[1] + ul(7) * h[2] + ul(11) * h[3];
+  const w = ul(2) * h[0] - ul(4) * h[1] + ul(8) * h[2] - ul(10) * h[3];
+  const R = b.R;
+  const mid = (r: number) => [0, 1, 2].reduce((s, k) => s + (R[r + k] * (ue[k] + ue[6 + k])) / 2, 0);
+  return Math.hypot(v - mid(3), w - mid(6));
 }

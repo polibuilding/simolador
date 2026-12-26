@@ -97,9 +97,19 @@ export function validateSupport(cat: Catalog, inv: InventoryConfig, model: Model
 
 // ---------------- Barras e diagonais ----------------
 
+/** Estoque para pôr mais uma peça: o que falta dela e as esferas que sobram (contado uma vez para muitas posições). */
+export interface MemberStock {
+  errors: string[];
+  balls: number;
+}
+export const memberStock = (cat: Catalog, inv: InventoryConfig, model: Model, code: string): MemberStock => ({
+  errors: stockErrors(cat, inv, model, code),
+  balls: remaining(cat, inv, model, "C"),
+});
+
 export function validateMember(
   cat: Catalog, inv: InventoryConfig, model: Model, code: string, fromId: string, toPos: Vec3,
-  opts: { free?: boolean } = {},
+  opts: { free?: boolean; stock?: MemberStock } = {},
 ): Check {
   const s = cat.settings;
   const piece = cat.pieces[code];
@@ -207,8 +217,9 @@ export function validateMember(
     if (blocked(fromId, dir) || blocked(target?.id, scale(dir, -1))) errors.push("A diagonal sairia pelo canto de uma RC90: tire a RC90 ou use outro canto.");
   }
 
-  errors.push(...stockErrors(cat, inv, model, code));
-  if (!target && remaining(cat, inv, model, "C") < 1) errors.push("Acabaram as esferas (C) do estoque.");
+  const stock = opts.stock ?? memberStock(cat, inv, model, code);
+  errors.push(...stock.errors);
+  if (!target && stock.balls < 1) errors.push("Acabaram as esferas (C) do estoque.");
   if (!target && toPos[1] < EPS) warnings.push("Esfera apoiada direto na chapa, sem ligação de base.");
   return result(errors, warnings);
 }

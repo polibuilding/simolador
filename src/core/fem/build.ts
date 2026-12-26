@@ -18,11 +18,12 @@
 // rigidez real) tiram os giros sem rigidez (torção de uma barra solta entre duas rótulas); uma estrutura que é mecanismo
 // aparece com deslocamentos enormes e é marcada como tal.
 import type { Catalog } from "../catalog";
-import { isRigidConn, type Model, type Vec3 } from "../model";
+import type { Model, Vec3 } from "../model";
 import { structureOf } from "../struct/elements";
 import { lumpedMasses } from "../sim/forces";
 import { worldOf } from "../sim/setup";
 import { congruent, frameOf, localStiffness, offsetMap } from "./beam";
+import { criticalOf } from "./member";
 import { rcm, Skyline } from "./skyline";
 
 export interface FemParams {
@@ -52,9 +53,10 @@ export interface FemParams {
   capGcSlide: number;
   mu: number;
   /** giro da ponta da mola na esfera: fator × (ímã + compressão) × raio (0 = rótula perfeita) */
-  fricFactor: number;
   /** rigidez desse giro sem carga (N·mm/rad) = fator × ímã × raio */
   kFric: number;
+  /** quanto a rigidez do giro cresce por newton de compressão (mm/rad): 2·fator·r (ver FemFric) */
+  rollC: number;
   zeta: number;
   tableMass: number;
   tableK: number;
@@ -91,7 +93,7 @@ export function femParams(cat: Catalog): FemParams {
     capGcUp: g("gc_chapa_arrancar_N", 5),
     capGcSlide: g("gc_chapa_escorregar_N", 1),
     mu: g("atrito_contato", 0.3),
-    fricFactor: g("esfera_giro_fator", 1),
+    rollC: 2 * g("esfera_giro_fator", 1) * (g("esfera_diametro_mm", 15) / 2),
     kFric: g("esfera_giro_fator", 1) * g("ima_mola_esfera_N", 1.5) * (g("esfera_diametro_mm", 15) / 2),
     zeta: g("amortecimento_fracao", 0.03),
     tableMass: g("mesa_massa_g", 2100),
@@ -117,9 +119,7 @@ export interface FemBar {
   oa: number;
   ob: number;
   EI: number;
-  /** pontas com ligação rígida (RC, CC…): mudam o comprimento de flambagem */
-  rigidEnds: number;
-  /** carga de flambagem (N) */
+  /** carga de flambagem (N) com as esferas das pontas paradas e o que segura o giro delas (`member.ts`) */
   Pcr: number;
   /** só a parte axial de K (para a mola flambada, que perde a rigidez no eixo) */
   Kax: Float64Array;
@@ -151,8 +151,12 @@ export interface FemSpring {
 /**
  * Giro da ponta da mola na esfera (3.1.0, regra M14). A face plana do ímã encosta na esfera; ao girar, ela rola na
  * esfera e a força que aperta as duas (ímã + compressão) a traz de volta para o centro: uma mola de rotação de
- * fator·(ímã + compressão)·r entre a ponta e a esfera (que ganha 3 rotações). A parte do ímã está em K (`kFric`); a da
- * compressão cresce com a carga e entra na flambagem do conjunto. Passando de μ·(ímã + compressão)·r, a ponta
+ * fator·(ímã + 2·compressão)·r entre a ponta e a esfera (que ganha 3 rotações). A parte do ímã está em K (`kFric`); a da
+ * compressão cresce com a carga e entra na segunda ordem (`rollC`).
+ *
+ * O 2 (3.2.4): rolando θ, o contato sai r·θ do eixo da mola (momento C·r·θ) e a própria mola fica r·θ para o lado em
+ * que ela encostou, o que alivia outro tanto. É a conta do bloco sobre um cilindro, que fica em pé enquanto a metade
+ * da espessura é menor que o raio: com o giro em volta do centro da esfera, isso pede C·2r. Passando de μ·(ímã + compressão)·r, a ponta
  * escorrega: vira rótula, com o momento do atrito constante (na estática).
  */
 export interface FemFric {
@@ -161,8 +165,8 @@ export interface FemFric {
   /** rotações da ponta da barra e da esfera (null = GC: a chapa não gira) */
   da: Int32Array;
   db: Int32Array | null;
-  /** dois eixos de flexão (perpendiculares à mola); o giro em torno da própria mola fica livre */
-  axes: [Vec3, Vec3];
+  /** eixos de flexão (perpendiculares à mola) que nenhuma ligação trava; o giro em torno da própria mola fica livre */
+  axes: Vec3[];
   k: number;
 }
 /** Ligação rígida para o desenho (2.0.0): onde está e em que pontas de mola ela pega. */
@@ -390,23 +394,35 @@ export function buildFem(cat: Catalog, model: Model, opts: BuildOptions = {}): F
     }
   }
 
-  // atrito nas esferas (M14): as pontas sem ligação rígida; na esfera, com 2 ou mais; na GC, cada uma contra a chapa
-  type FricDraft = { node: number; bar: number; ga: number; gn: number };
+  // giro na esfera (M14): o ímã da ponta continua encostado na esfera (ou na GC) com ou sem ligação. No eixo que uma
+  // RC ou CC trava, a rigidez dela (medida com o ímã junto) já conta tudo; nos outros, a ponta rola na esfera como a
+  // de uma mola sem ligação (3.2.4: antes, uma RC deixava a ponta mais solta fora do plano dela do que sem RC).
+  type FricDraft = { node: number; bar: number; ga: number; gn: number; axes: Vec3[] };
   const fricDrafts: FricDraft[] = [];
   if (P.kFric > 0) {
-    const free = new Map<number, { bar: number; g: number }[]>();
+    const free = new Map<number, { bar: number; g: number; axes: Vec3[] }[]>();
+    const held = new Map<number, Vec3[]>();
+    for (const s of springDrafts) if (s.cap) for (const g of [s.ga, s.gb]) if (g >= 0) held.set(g, [...(held.get(g) ?? []), ...s.axes]);
     barDrafts.forEach((d, bi) => {
       for (const [node, g] of [[d.a, d.ga], [d.b, d.gb]] as const) {
-        if (rigidAt.get(nodes[node])?.has(d.member)) continue;
-        (free.get(node) ?? free.set(node, []).get(node)!).push({ bar: bi, g });
+        const dir = norm(sub(X(d.b), X(d.a)));
+        const hs = held.get(g) ?? [];
+        let axes: Vec3[] = perp2(dir);
+        if (hs.length) {
+          // sobra o eixo perpendicular à mola e ao que está travado; dois eixos travados diferentes = nenhum
+          const h = hs[0];
+          axes = hs.some((x) => Math.hypot(...cross(h, x)) > 0.05) ? [] : [norm(cross(dir, h))];
+        }
+        if (!axes.length) continue;
+        (free.get(node) ?? free.set(node, []).get(node)!).push({ bar: bi, g, axes });
       }
     });
     for (const [node, ends] of free) {
       if (support[node]) {
-        for (const e of ends) fricDrafts.push({ node, bar: e.bar, ga: e.g, gn: -1 });
+        for (const e of ends) fricDrafts.push({ node, bar: e.bar, ga: e.g, gn: -1, axes: e.axes });
       } else if (ends.length >= 2 && model.nodes[nodes[node]].kind === "sphere") {
         const gn = newGroup(3);
-        for (const e of ends) fricDrafts.push({ node, bar: e.bar, ga: e.g, gn });
+        for (const e of ends) fricDrafts.push({ node, bar: e.bar, ga: e.g, gn, axes: e.axes });
         link([gn, ...ends.map((e) => e.g)]);
       }
     }
@@ -469,12 +485,8 @@ export function buildFem(cat: Catalog, model: Model, opts: BuildOptions = {}): F
       dofs[6 + j] = nd[3 * d.b + j];
       dofs[9 + j] = gd(d.gb, j);
     }
-    const rigidEnds = (rigidA ? 1 : 0) + (rigidB ? 1 : 0);
-    // comprimento de flambagem: rótula–rótula 1; com ligações (que são molas, não engastes) 0,85 e 0,7
-    const Kb = rigidEnds === 0 ? 1 : rigidEnds === 1 ? 0.85 : 0.7;
-    const Pcr = (Math.PI ** 2 * EI) / (Kb * Lf) ** 2;
     const Kax = congruent(localStiffness(P.EA, 0, 0, Lf), A);
-    return { member: d.member, code: d.code, a: d.a, b: d.b, dofs, K, A, k, R, d: dir, L, Lf, oa, ob, EI, rigidEnds, Pcr, Kax };
+    return { member: d.member, code: d.code, a: d.a, b: d.b, dofs, K, A, k, R, d: dir, L, Lf, oa, ob, EI, Pcr: 0, Kax };
   });
   const ties: FemTie[] = tieDrafts.map((t) => {
     const pa = X(t.a);
@@ -489,10 +501,7 @@ export function buildFem(cat: Catalog, model: Model, opts: BuildOptions = {}): F
     return { member: t.member, code: t.code, a: t.a, b: t.b, dofs, d: norm(v), k, gap, cap, rope: t.rope };
   });
   const springs: FemSpring[] = springDrafts.map((s) => ({ conn: s.conn, code: s.code, node: s.node, da: tri(s.ga), db: s.gb >= 0 ? tri(s.gb) : null, axes: s.axes, k: s.k, cap: s.cap }));
-  const fric: FemFric[] = fricDrafts.map((f) => {
-    const b = bars[f.bar];
-    return { node: f.node, bar: f.bar, da: tri(f.ga), db: f.gn >= 0 ? tri(f.gn) : null, axes: perp2(b.d), k: P.kFric };
-  });
+  const fric: FemFric[] = fricDrafts.map((f) => ({ node: f.node, bar: f.bar, da: tri(f.ga), db: f.gn >= 0 ? tri(f.gn) : null, axes: f.axes, k: P.kFric }));
   const plates: FemPlate[] = plateDrafts.map((p) => ({ id: p.id, dofs: Int32Array.from([0, 1, 2, 3, 4, 5].map((k) => gd(p.g, k))), center: p.center, corners: p.corners }));
   const legs: FemLeg[] = [];
   plates.forEach((p, pi) => {
@@ -597,11 +606,13 @@ export function buildFem(cat: Catalog, model: Model, opts: BuildOptions = {}): F
     M[tableDof] = m * 1e-6;
   }
 
-  return {
+  const fem: Fem = {
     cat, model, P, n, nodes, index, pos, nd, support, massG,
     bars, barOf: new Map(bars.map((b, i) => [b.member, i])), ties, springs, fric, conns, legs, plates,
     tableDof, tableAxis, K, M, size,
   };
+  bars.forEach((b, i) => (b.Pcr = criticalOf(fem, i)));
+  return fem;
 }
 
 /** Mola de rotação k nos eixos dados, entre as rotações a (3) e b (3): bloco 6×6. */
@@ -628,6 +639,4 @@ export function nodeDisp(fem: Fem, u: Float64Array, i: number): Vec3 {
   }
   return o;
 }
-
-export const isRigidCode = isRigidConn;
 export { cross, dot, norm, sub };

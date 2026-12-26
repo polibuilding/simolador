@@ -5,11 +5,6 @@ import { catalog } from "../core/catalog";
 import { printCheck } from "../core/printShape";
 import { useApp } from "./store";
 
-export const isCreatedPlate = (code: string) => {
-  const p = catalog.pieces[code];
-  return !!p && p.origin === "user" && p.type === "plate" && !!p.outline;
-};
-
 /** A peça criada se imprime (placa ou RC)? `null`: não tem impressão; `{ error }`: tem, mas o ímã não cabe. */
 export const printable = (code: string) => printCheck(catalog, code);
 

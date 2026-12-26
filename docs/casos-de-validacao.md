@@ -1,6 +1,6 @@
 # Casos de validação da simulação (linha 3.x)
 
-Versão 1.4 · 23/12/2026 (1.4: V4 com força na 3.1.0, giro da ponta na esfera; 1.3: V6 e V7 conferidos na 3.0.0; 1.2: V1 conferido no cálculo da 2.0.0-beta.29; 1.1: V8, a mesa da competição). Lista dos casos que a simulação precisa reproduzir antes de ser publicada. Eles viram testes automáticos em `tests/core/sim/` e, quando der, modelos de exemplo em `examples/validacao/`. Física das peças: `fisica-das-pecas.md`. Plano: `plano-simolador.md` §10.
+Versão 1.5 · 26/12/2026 (1.5: casos da literatura, §5, e V4, V6 e V7 com as contas da 3.2.4; 1.4: V4 com força na 3.1.0, giro da ponta na esfera; 1.3: V6 e V7 conferidos na 3.0.0; 1.2: V1 conferido no cálculo da 2.0.0-beta.29; 1.1: V8, a mesa da competição). Lista dos casos que a simulação precisa reproduzir antes de ser publicada. Eles viram testes automáticos em `tests/core/sim/` e, quando der, modelos de exemplo em `examples/validacao/`. Física das peças: `fisica-das-pecas.md`. Plano: `plano-simolador.md` §10.
 
 Há três famílias:
 
@@ -21,9 +21,9 @@ Etapa: em que versão da 3.x o caso passa a valer (3.0 estaticidade, 3.1 estáti
 | V1 | B6 em balanço: GC + RC90 presa na vertical, mola horizontal | 11 g (0,108 N) na ponta | flecha **8,0 mm** (±10 %) | TFG §5.1 | ✅ 2.0.0-beta.29 (`calculo.test.ts`; a rigidez da RC90 foi calibrada nele, 175 N·mm/rad) |
 | V2 | mola apoiada em dois apoios, vão 110 mm (deve ser B12) | 84,2 g no meio / 132 g no meio | flecha **7–8 mm** / **13 mm** | TFG §4.3 | 3.1 |
 | V3 | B6 em balanço como V1, **só com uma esfera na ponta** | peso próprio | estimativa 6–11 mm; vale o T3 da equipe | ensaio T3 | 3.1 |
-| V4 | pórtico B6–B12–B6, GC sem RC90, topo em esferas | empurrão lateral | **mecanismo** (tomba) | TFG Fig. 11 | já na 1.7 (geometria); ✅ 3.1.0 com força: o pórtico de B6 tomba com menos de 30 g de lado e, para fora do plano, com 0,89× o peso próprio (giro da ponta na esfera, M14; `calculo.test.ts`) |
+| V4 | pórtico B6–B12–B6, GC sem RC90, topo em esferas | empurrão lateral | **mecanismo** (tomba) | TFG Fig. 11 | já na 1.7 (geometria); ✅ 3.1.0 com força: o pórtico de B6 tomba com menos de 30 g de lado e, para fora do plano, com 0,96× o peso próprio (3.2.4) (giro da ponta na esfera, M14; `calculo.test.ts`) |
 | V5 | V4 + uma diagonal | empurrão lateral | **rígido** para o lado em que a diagonal traciona; mecanismo para o outro | TFG Fig. 12 | ✅ 2.0.0-beta.20 (E2i, geometria); força na 3.2 |
-| V6 | B12 vertical, GC embaixo e esfera em cima | peso no topo | flamba; estimativa 95–110 g; vale o T5 | §5.1 da física; T5 | ✅ 3.0.0: conferência de cada mola (Euler, trecho flexível): 123 g travada de lado |
+| V6 | B12 vertical, GC embaixo e esfera em cima | peso no topo | flamba; estimativa 95–110 g; vale o T5 | §5.1 da física; T5 | ✅ 3.2.4: 95 g com a rótula perfeita, 124 g com o giro na esfera (M14) |
 | V7 | B12 vertical em GC + RC90, topo livre | peso no topo | flamba; estimativa 23–28 g; vale o T5 | idem | ✅ 3.0.0: flambagem do conjunto, 30,6 g (com a mola de rotação da RC90; `calculo.test.ts`). Antes, a conferência de cada mola dava 207 g |
 | V8 | mesa da competição: tampo com as duas chapas sobre molas, torre de ≈ 6 pavimentos do vídeo | bola na rampa, batida no meio da lateral menor | tampo a **≈ 3,5 Hz**, ζ ≈ 10 %, ≈ 5 mm de amplitude; o topo da torre continua oscilando depois que a mesa para. Com o T15 (massas e vídeo sem torre), vira caso com número para a mesa sozinha | vídeo da equipe (ABECE Mola 2026); `fisica-das-pecas.md` §5.4 | 3.4 |
 
@@ -95,3 +95,29 @@ Nos pórticos planos, Oliveira usou **dois tirantes do topo até a chapa** para 
   São testes de sinal e de proporção. Não dependem do valor exato de EI.
 - **Número (V)**: tolerância de ±10 % (a dispersão do próprio kit, segundo o TFG), ajustável quando os ensaios da equipe chegarem.
 - **Comparar com a foto** (ideia de Oliveira, 2008): na 3.6, o programa pode sobrepor a foto do kit montado à deformada simulada, com a câmera na mesma vista. É a validação dele, automatizada, e a forma mais fácil de a equipe conferir qualquer estrutura nova.
+
+## 5. Casos da literatura (L, desde a 3.2.4)
+
+Com ligações ideais (esfera sem raio, terminal zero, RC quase rígida), o programa tem de dar a resposta da teoria. São testes automáticos em `tests/core/calculo-literatura.test.ts`.
+
+| Caso | O que confere | Valor de referência | Fonte |
+|---|---|---|---|
+| L1 | coluna com as quatro condições de ponta; presa num plano só | 1 · 2,0457 · 4 vezes π²EI/L²; no plano fraco, 1 | Timoshenko e Gere, *Theory of Elastic Stability*, cap. 2 |
+| L2 | pilar em balanço | π²EI/4L² | idem |
+| L3 | balanço com carga em cima e de lado | M/HL = tan α/α = 2,273 (α = 1,226) | AISC 360, problema de referência 2; [verificação do STAAD.Pro](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v21/en/GUID-4E631D44-D7D9-497E-85C5-ABFA4E11CF76.html) |
+| L4 | coluna rotulada com carga distribuída de lado | 5qL⁴/384EI · 12(2·sec u − 2 − u²)/5u⁴ | AISC 360, problema 1; Timoshenko e Gere, cap. 1 |
+| L5 | pórtico que anda de lado, base rotulada | kL·tan kL = 6 → 1,82 EI/L² | Timoshenko e Gere, cap. 2 |
+| L6 | idem, base engastada | kL·cot kL = −6 → 7,38 EI/L² | idem |
+| L7 | quadro quadrado travado de lado (flamba uma mola, com as esferas paradas) | 16,47 EI/L² | idem; [verificação do SolidWorks](https://help.solidworks.com/2025/English/simconntutorial/Buckling_of_a_Frame.htm) |
+| L8 | pórtico com força de lado e com carga na viga | Hh³/6EI + Hh²L/12EI; Hh³/12EI·(3k+2)/(6k+1); empuxo qL²/4h(2k+3) | método dos deslocamentos; Kleinlogel, *Rigid Frame Formulas* |
+| L9 | a compressão abaixa a frequência | (f/f₀)² = 1 − P/Pcr | [Virgin, Duke University](https://nonlineardynamics.pratt.duke.edu/sites/nonlineardynamics.pratt.duke.edu/files/u32/Workshop6.pdf); Blevins |
+| L10 | vibração livre amortecida | decremento logarítmico | dinâmica das estruturas (Clough e Penzien; Chopra) |
+| L11 | ressonância na mesa vibratória | amplitude 1/(2ζ) vezes a da base | idem |
+| L12 | quadro rotulado travado por um X que só puxa, com pilares que encurtam | a diagonal e o pilar em série (o pior lado) | conta fechada nossa (energia), no teste |
+| L13 | giro da ponta na esfera | P = F·r/(L − 2r); coluna emendada 2F·r/(L − 4r) | conta do bloco sobre o cilindro: em pé se a espessura é menor que o diâmetro ([Harvard](https://sciencedemonstrations.fas.harvard.edu/presentations/rectangle-cylinder)) |
+
+**Métodos:** funções de estabilidade de Livesley e Chandler (1956) e contagem de Wittrick e Williams (1970).
+
+**Leis gerais** em estruturas sorteadas (`tests/core/calculo-leis.test.ts`): a chapa segura exatamente as cargas; girar a estrutura não muda nada; Maxwell–Betti e superposição; λ é a fronteira entre a matriz ser ou não positiva definida; o que fica de pé por pouco (λ ≈ 1,1) continua de pé depois de um empurrão no ensaio no tempo.
+
+**Programa independente** (26/12/2026, fora do repositório): pórtico espacial em Python, com cada mola dividida em 4 a 6 pedaços, conferido com a teoria e com o OpenSees. Em 200 estruturas sorteadas: deslocamentos, forças e frequências com diferença máxima de 0,3 %; λ ≤ 0,1 % nas que ficam de pé e ≤ 1,6 % nas que não ficam.
