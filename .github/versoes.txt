@@ -84,3 +84,4 @@ v3.2.0 6850d23 Modo 2D e símbolos da resistência dos materiais
 v3.2.1 55eedf7 Duas cores para compressão e tração
 v3.2.2 dfbc307 Sem os pontos roxos de cúpula
 v3.2.3 0bb88bf Carga distribuída em molas e placas
+v3.2.4 f8415be Revisão geral do cálculo e do código
